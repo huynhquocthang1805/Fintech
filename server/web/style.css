@@ -137,19 +137,64 @@ header.side{--focus:#a2c6ff;position:sticky;top:0;height:100dvh;display:flex;fle
 .kpis small{font-weight:400;display:block}
 
 /* danh mục */
-.home{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-areas:"wealth day" "own day" "jobs jobs" "held held" "perf past"}
-.home>*{border-bottom:1px solid var(--line)}
-.home .wealth{grid-area:wealth}.home .today{grid-area:day;border-inline-start:1px solid var(--line)}
-.home .own{grid-area:own}.home .jobs{grid-area:jobs}
-.home .held{grid-area:held}.home .perf{grid-area:perf}.home .past{grid-area:past;border-inline-start:1px solid var(--line)}
-.home .hero{font-size:60px;font-stretch:112%;font-weight:700;letter-spacing:-.025em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
-.story{font-size:16px;color:var(--ink2)}
-.chg{display:flex;flex-wrap:wrap;gap:2px 26px;font-size:16px}
-.mix{display:flex;gap:2px;height:8px;margin-top:16px}
+main:has(>[data-body]>.home){background:var(--canvas);padding:var(--gap)}
+.home{display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr) minmax(360px,32%);grid-template-areas:"wealth day" "own day" "jobs jobs" "held held" "perf past"}
+.home .wealth{grid-area:wealth}
+.home .today{grid-area:day}
+.home .own{grid-area:own;overflow:hidden}
+.home .jobs{grid-area:jobs}
+.home .held{grid-area:held;overflow:hidden;padding:0}
+.home .perf{grid-area:perf}
+.home .past{grid-area:past}
+.portfolio-risk{margin-top:var(--gap)}
+.portfolio-risk:empty,.home .held:not(:has(table,.cell)),.home .past:empty{display:none}
+.home .hero{font-size:clamp(34px,3.4vw,54px);font-weight:690;letter-spacing:-.02em;margin:10px 0 6px}
+.recap-link,.home a.end{display:inline-flex;align-items:center;gap:6px;font-size:var(--small);font-weight:570;color:var(--accent);text-decoration:none}
+.home a.end:hover{text-decoration:underline}
+.recap-link svg{width:16px;height:16px}
+.summary-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.summary-foot .tiny{align-items:center;gap:6px;flex:none}
+.summary-foot .tiny svg{width:18px;height:32px}
+.summary-foot .tiny b{font-size:14px}
+.story{font-size:14px;color:var(--ink2);text-wrap:pretty}
+.chg{display:flex;flex-wrap:wrap;gap:4px 24px}
+.chg>span{display:inline-flex;align-items:baseline;gap:6px}
+.mix{display:flex;gap:3px;height:6px;margin-top:18px;border-radius:4px;overflow:hidden}
 .mix i{background:var(--mine)}
 .mix .cash{background:var(--press)}
-.home .kpis{margin-top:10px;gap:12px 30px}
-.home .kpis dd{font-size:17px}
+.home .kpis{margin-top:14px;gap:10px 16px;justify-content:space-between}
+.home .kpis dd{font-size:16px;margin-top:2px}
+.home .own:has(.holdings){padding:var(--pad);display:flex;flex-direction:column;gap:14px}
+.return-label{display:none}
+.holdings{flex:1;display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:10px}
+.holding{display:flex;flex-direction:column;gap:4px;padding:14px;background:var(--raise);border:1px solid var(--line);border-radius:10px;text-decoration:none}
+.holding:hover{border-color:var(--accent)}
+.holding .asset,.holding .last,.holding .returns{display:flex;justify-content:space-between;align-items:baseline;gap:3px 8px;flex-wrap:wrap}
+.holding .asset b{font-size:20px;letter-spacing:.01em}
+.holding .last b{font-size:17px}
+.holding .last span{font-size:14px;font-weight:620}
+.holding .spark{flex:1;display:grid;place-items:center;margin-block:4px}
+.holding .spark svg{width:100%;max-width:280px}
+.holding .spark .line path{stroke:currentColor;stroke-width:2}
+.holding .spark .line circle{fill:currentColor}
+.holding .returns{font-size:14px;padding-top:8px;border-top:1px solid var(--line)}
+.holding .returns small{width:100%}
+.section-title{display:flex;align-items:center;gap:8px}
+.section-title svg{color:var(--accent)}
+.jobs .todo li+li,.home .movers li+li{border-top:1px solid var(--line)}
+.jobs .todo .urgent .sym{color:var(--down)}
+.jobs .todo button{color:var(--accent);border-color:var(--line)}
+.home .movers li{padding-block:6px;font-weight:540}
+.home .movers .sym:hover{text-decoration:underline}
+.home .ixline>b{font-size:28px}
+.home .day{margin-block:12px;max-width:100%}
+.home .day .fill{opacity:.1}
+.home .crowd{border-radius:6px;overflow:hidden}
+.home .session-empty{padding:20px 0}
+.home [data-held]{scrollbar-width:thin}
+.home [data-held] th:first-child,.home [data-held] td:first-child{position:sticky;left:0;background:var(--page);z-index:1}
+.home [data-held] th:first-child{background:var(--raise)}
+.home [data-held] .name{max-width:132px}
 
 /* bản đồ danh mục: màu đậm theo giá hôm nay, chữ trắng trên mọi ô */
 .home.fresh{grid-template-areas:"wealth day" "own day";grid-template-rows:auto minmax(330px,1fr);min-height:calc(100dvh - 48px - var(--notice,0px))}
@@ -174,9 +219,9 @@ header.side{--focus:#a2c6ff;position:sticky;top:0;height:100dvh;display:flex;fle
 .tile .val{position:absolute;left:14px;top:62px;line-height:1.2}
 .tile .val b{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
 .tile .pl{position:absolute;left:14px;bottom:10px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.3}
-.tile .pl.side{left:auto;right:58px;text-align:right}
+.tile .pl.beside{left:auto;right:58px;text-align:right}
 .tile .hill{position:absolute;left:0;bottom:0}
-.tile .hill path{fill:#fff;opacity:.13}
+.tile .hill path{fill:#fff;opacity:.06}
 .tile .nen{position:absolute;right:14px;top:14px;color:#fff}
 
 /* cây nến của từng mã */
@@ -523,7 +568,7 @@ th[data-term] button{text-decoration:inherit}
 }
 @media(max-width:1300px){
   .home{grid-template-columns:minmax(0,1fr) 340px}
-  .home .hero{font-size:50px}
+  .home .hero{font-size:40px}
 }
 @media(max-width:1180px){
   .path{grid-template-columns:minmax(0,1fr)}
@@ -533,7 +578,6 @@ th[data-term] button{text-decoration:inherit}
   .home{grid-template-columns:minmax(0,1fr);grid-template-areas:"wealth" "own" "day" "jobs" "held" "perf" "past"}
   .home.fresh{grid-template-areas:"wealth" "own" "day";grid-template-rows:none;min-height:0}
   .field{height:420px}
-  .home>*{border-inline-start:0!important}
   .lab2,.watch,.review,.two,.chatty,.newsy,.labby{grid-template-columns:minmax(0,1fr)}
   .chat{position:static;height:min(620px,80vh);border-inline-start:0}
   .chair{grid-template-columns:minmax(0,1fr)}
@@ -624,7 +668,42 @@ th[data-term] button{text-decoration:inherit}
   .cmp{display:block;overflow-x:auto}
   .tight .score{grid-template-columns:52px 44px;gap:6px}
   .tight th,.tight td{padding-inline-end:9px!important}
-  [data-held] .name,[data-held] :is(th,td):is(:nth-child(3),:nth-child(6),:nth-child(7),:nth-child(9),:nth-child(10)){display:none}
+  :root{--gap:10px;--pad:14px}
+  .home .cell{padding:14px}
+  .home .hero{font-size:clamp(26px,8.8vw,38px);margin-block:5px}
+  .home .hero .roll{white-space:normal;overflow-wrap:anywhere}
+  .home .chg,.home .chg>span{display:flex;width:100%;justify-content:space-between;gap:2px;font-size:14px}
+  .home .chg b{text-align:right}
+  .home .mix{margin-top:12px}
+  .home .kpis{gap:7px 10px}
+  .home .kpis dd{font-size:15px;overflow-wrap:anywhere}
+  .home .kpis>div:last-child{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .home .summary-foot{flex-wrap:wrap;gap:5px;margin-top:10px;padding-top:9px}
+  .home .story{font-size:13px}
+  .summary-foot .tiny svg{display:none}
+  .summary-foot .tiny b{display:inline;margin-right:4px}
+  .home .own:has(.holdings){gap:4px}
+  .home .own .bar{gap:2px 6px}
+  .home .own .sub{font-size:12px}
+  .home .basis{display:none}
+  .home .return-label{display:block}
+  .holdings{display:grid;grid-template-columns:minmax(52px,auto) 1fr auto auto;grid-auto-flow:row;gap:0 9px}
+  .holding{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;padding:6px 0;background:transparent;border:0;border-radius:0;font-stretch:90%}
+  .holding+.holding{border-top:1px solid var(--line)}
+  .holding .asset,.holding .last,.holding .returns{display:grid;gap:0;padding:0;border:0;justify-content:stretch}
+  .holding .returns,.holding .last{text-align:right}
+  .holding .asset b{font-size:16px}
+  .holding .last b{font-size:15px}
+  .holding .last span,.holding .returns{font-size:13px}
+  .holding .asset,.holding .returns,.holding .last{overflow-wrap:anywhere;max-width:31vw}
+  .holding .returns small{position:absolute;clip-path:inset(50%);width:1px}
+  .holding .spark{grid-area:1/2;width:100%;overflow:hidden;margin:0}
+  .holding .spark .line path{vector-effect:non-scaling-stroke;stroke-width:1.4}
+  .home [data-held] .name{display:none}
+  .jobs .todo li{padding-block:12px}
+  .begin .start li{flex-wrap:wrap}
+  .home .movers li{gap:6px;padding-block:9px}
+  .home .movers a{padding-block:3px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(pointer:coarse){
@@ -1166,15 +1245,11 @@ html:has(body.mini){scrollbar-gutter:auto;overflow:hidden}
 .path>li.now{box-shadow:none}
 .path>li.done h3{color:var(--up)}
 
-/* danh mục: chuỗi kỷ luật ở góc phải */
-.home .wealth{position:relative}
-.home .aside{position:absolute;right:var(--pad);top:18px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 input[type=range]{width:100%;accent-color:var(--ink)}
 [data-calm] *,[data-calm] *::before,[data-calm] *::after{animation:none!important;transition:none!important}
 
 @media(max-width:1700px){.watch{grid-template-columns:minmax(0,1fr)}.watch>*+*{border-inline-start:0;border-top:1px solid var(--line)}}
 @media(max-width:1180px){.stage-bar{margin:-16px calc(var(--pad)*-1) 14px}}
-@media(max-width:900px){.home .aside{position:static;flex-direction:row;align-items:flex-end;justify-content:space-between;margin-bottom:14px}}
 @media(max-width:760px){
   .feed li{grid-template-columns:42px minmax(0,1fr)}
   .hits{grid-column:2;justify-content:flex-start;margin-top:4px}

@@ -1,5 +1,5 @@
 // Trang Danh mục: tiền đang có, phiên đang chạy, bản đồ những gì bạn giữ, việc cần làm.
-import { $, $$, S, api, clock, dayName, dir, dm, gain, html, icon, link, money, num, pct, price, qty, roll, seg, signed, slot, spct, tone, weekday } from './lib.js'
+import { $, $$, S, api, base, clock, dayName, dir, dm, gain, html, icon, link, money, num, pct, price, qty, roll, seg, signed, slot, spct, tone, weekday } from './lib.js'
 import { lineChart } from './charts.js'
 import { paperForm } from './forms.js'
 import { danger } from './risk.js'
@@ -39,7 +39,7 @@ export const home = {
     if (!body) return
     if (!st.count) {
       this.drop()
-      if (!$('.fresh', body)) body.innerHTML = html`<div class="home fresh"><section class="cell wealth" data-first></section><section class="cell today" data-day></section><section class="own" data-own></section></div>`
+      if (!$('.fresh', body)) body.innerHTML = html`<div class="home fresh"><section class="panel cell wealth" data-first></section><section class="panel cell today" data-day></section><section class="panel own" data-own></section></div>`
       slot($('[data-first]'), first())
       live ? Session.tick() : Session.paint()
       return this.whole()
@@ -48,19 +48,19 @@ export const home = {
       map.stop()
       body.innerHTML = ''
       slot(body, html`<div class="home">
-        <section class="cell wealth" data-sum></section><section class="cell today" data-day></section>
-        <section class="own" data-own></section><section class="cell jobs" data-jobs></section>
-        <section class="held"><div data-queue></div><div class="scroll" data-held></div></section>
-        <section class="cell perf"><div class="bar"><h2>Hiệu suất so với ${S.m === 'vn' ? 'VN-Index' : 'Bitcoin'}</h2><div class="end" data-range></div></div>
+        <section class="panel cell wealth" data-sum></section><section class="panel cell today" data-day></section>
+        <section class="panel own" data-own></section><section class="panel cell jobs" data-jobs></section>
+        <section class="panel held"><div data-queue></div><div class="scroll" data-held></div></section>
+        <section class="panel cell perf"><div class="bar"><h2>Hiệu suất so với ${S.m === 'vn' ? 'VN-Index' : 'Bitcoin'}</h2><div class="end" data-range></div></div>
           <div class="legend" data-legend style="margin:6px 0 4px;min-height:20px"></div><div class="chart" data-chart></div></section>
-        <section class="cell past" data-log></section></div><section data-risk></section>`)
+        <section class="panel cell past" data-log></section></div><section class="panel portfolio-risk" data-risk></section>`)
       this.ranges()
     }
     // giá dồn dập thì tổng tài sản lăn mỗi giây một lần là vừa mắt
     if (!live || Date.now() - this.rolled > 950) { this.rolled = Date.now(); slot($('[data-sum]'), summary(st, this.kept)) }
     live ? Session.tick() : Session.paint()
     if (st.positions.length) { if ($('[data-map]')) { map.stop(); $('[data-own]').innerHTML = '' } slot($('[data-own]'), own(st, this.sparks)) } else this.whole()
-    slot($('[data-jobs]'), html`<h2>Cần xử lý</h2><ul class="todo">${tasks(st)}</ul>`)
+    slot($('[data-jobs]'), html`<h2 class="section-title">${icon('list')} Cần xử lý</h2><ul class="todo">${tasks(st)}</ul>`)
     slot($('[data-log]'), recent(st.log ?? []))
     slot($('[data-held]'), positions(st.positions, this.sparks))
     slot($('[data-queue]'), waiting(st.queue))
@@ -138,26 +138,40 @@ function story(st) {
 function summary(st, kept) {
   const s = st.summary, g = s.equity - s.invested, now = st.session === 'closed' ? 'Phiên gần nhất' : S.m === 'vn' ? 'Hôm nay' : '24 giờ qua'
   const w = s.equity > 0 ? s.stock / s.equity : 0
-  return html`<div class="aside">${tiny(kept)}<a class="sub" href="#nhin-lai/${st.now.slice(0, 7)}">Kể lại tháng ${+st.now.slice(5, 7)}</a></div><p class="story">${story(st)}</p><p class="hero">${roll(money(s.equity))}</p>
-    <div class="chg"><span><b class="${dir(s.day)}">${gain(s.day)}</b> <span class="sub">${now.toLowerCase()}</span></span><span><b class="${dir(g)}">${gain(g)}${s.invested > 0 ? ` (${spct(g / s.invested)})` : ''}</b> <span class="sub">từ lúc nạp vốn</span></span></div>
-    <div class="mix" role="img" aria-label="Cổ phiếu ${pct(w, 0)}, tiền mặt ${pct(1 - w, 0)}"><i style="flex:${w}"></i><i class="cash" style="flex:${Math.max(0, 1 - w)}"></i></div>
+  return html`<div class="bar"><h2>Tổng tài sản</h2><a class="end recap-link" href="#nhin-lai/${st.now.slice(0, 7)}">${icon('nhin-lai')} Nhìn lại tháng ${+st.now.slice(5, 7)} ${icon('next')}</a></div>
+    <p class="hero">${roll(money(s.equity))}</p>
+    <div class="chg"><span><span class="sub">${now}</span> <b class="${dir(s.day)}">${gain(s.day)}</b></span><span><span class="sub">Từ lúc nạp vốn</span> <b class="${dir(g)}">${gain(g)}${s.invested > 0 ? ` (${spct(g / s.invested)})` : ''}</b></span></div>
+    <div class="mix" role="img" aria-label="Đang đầu tư ${pct(w, 0)}, tiền mặt ${pct(1 - w, 0)}"><i style="flex:${w}"></i><i class="cash" style="flex:${Math.max(0, 1 - w)}"></i></div>
     <dl class="kpis"><div><dt>Đang đầu tư ${pct(w, 0)}</dt><dd>${money(s.stock)}</dd></div>
     <div><dt>Tiền dùng được</dt><dd class="${s.free < -1 ? 'down' : ''}">${money(s.free)}${s.hold > 0 ? html`<small>giữ ${money(s.hold)} cho lệnh chờ</small>` : ''}${s.due?.map(([d, v]) => html`<small>${money(v)} về trưa ${dm(d)}</small>`)}</dd></div>
     <div><dt>Chưa chốt</dt><dd class="${dir(s.unreal)}">${gain(s.unreal)}</dd></div>
     <div><dt>Đã chốt</dt><dd class="${dir(s.realized)}">${gain(s.realized)}</dd></div>
-    <div><dt>Nếu mọi dừng lỗ cùng chạm</dt><dd>${s.at_risk ? gain(-s.at_risk) : money(0)}</dd></div></dl>`
+    <div><dt>Nếu tất cả chạm dừng lỗ</dt><dd>${s.at_risk ? gain(-s.at_risk) : money(0)}</dd></div></dl>
+    <div class="summary-foot"><p class="story">${story(st)}</p>${tiny(kept)}</div>`
+}
+
+/** Ít mã thì tách biến động phiên khỏi lãi lỗ lũy kế. */
+function holdings(rows, sparks) {
+  return html`<div class="bar"><h2>Đang nắm giữ</h2><span class="sub end basis">Tỷ trọng trên tổng tài sản</span><span class="sub end return-label">Lãi/lỗ từ lúc mua</span></div>
+    <div class="holdings">${rows.map(r => html`<a class="holding" href="#phan-tich/${r.symbol}" data-peek="${r.symbol}">
+      <div class="asset"><b>${base(r.symbol)}</b><small>${pct(r.weight, 1)}</small></div>
+      <div class="last ${tone(r.quote)}"><b data-px="t-${r.symbol}">${price(r.price)}</b> ${change(r.quote)}</div>
+      <div class="spark ${tone(r.quote)}">${line(sparks[r.symbol], 180, 40) || rail(r.quote)}</div>
+      <div class="returns"><small>Từ lúc mua</small><b class="${dir(r.pnl)}">${gain(r.pnl)}</b><span class="${dir(r.ret)}">${spct(r.ret)}</span></div>
+    </a>`)}</div>`
 }
 
 /** Bản đồ những mã đang giữ: ô to theo số tiền, màu theo giá hôm nay, trong ô là cây nến đang chạy. */
 function own(st, sparks) {
-  const el = $('[data-own]'), W = Math.max(300, el.clientWidth), H = innerWidth < 760 ? 344 : innerWidth < 1180 ? 260 : Math.max(250, el.clientHeight), rows = st.positions
+  const el = $('[data-own]'), W = el.clientWidth, H = innerWidth < 760 ? 344 : 280, rows = st.positions
+  if (rows.length <= 4) return holdings(rows, sparks)
   return html`<div class="tiles" style="height:${H}px">${squarify([...rows].sort((a, b) => b.value - a.value), r => r.value, 0, 0, W, H).map(([r, x, y, w, h]) => {
     const q = r.quote, ch = q?.ref ? q.price / q.ref - 1 : 0, big = w > 170 && h > 158, side = !big && w > 250 && h > 96, mid = w > 96 && h > 62
-    return html`<a class="tile ${tone(q) || 'none'}" href="#phan-tich/${r.symbol}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${(w - 2).toFixed(1)}px;height:${(h - 2).toFixed(1)}px;--k:${ch ? depth(ch) : 0}%">
+    return html`<a class="tile ${tone(q) || 'none'}" aria-label="${r.symbol}, ${price(r.price)}, ${spct(ch, 2)}" href="#phan-tich/${r.symbol}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${(w - 2).toFixed(1)}px;height:${(h - 2).toFixed(1)}px;--k:${ch ? depth(ch) : 0}%">
       ${(big || side) && sparks[r.symbol] ? area(sparks[r.symbol], w - 2, (h - 2) * .5) : ''}
       <span class="who"><b>${r.symbol}</b>${mid ? html`<span>${pct(r.weight, 0)} tài sản</span>` : ''}</span>
       ${mid ? html`<span class="val"><b data-px="t-${r.symbol}">${price(r.price)}</b><span>${spct(ch, 2)}</span></span>` : ''}
-      ${big || side ? html`<span class="pl ${side ? 'side' : ''}">${gain(r.pnl)}<span>${spct(r.ret)} từ lúc mua</span></span>${candle(q, h - 28, 30)}` : ''}</a>`
+      ${big || side ? html`<span class="pl ${side ? 'beside' : ''}">${gain(r.pnl)}<span>${spct(r.ret)} từ lúc mua</span></span>${candle(q, h - 28, 30)}` : ''}</a>`
   })}</div>`
 }
 const area = (c, w, h) => {

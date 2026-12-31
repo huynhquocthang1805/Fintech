@@ -39,12 +39,12 @@ export const Session = {
     if (!el) return
     const st = S.st, vn = S.m === 'vn', ix = vn ? feed.ix.VNINDEX : this.d?.crowd && [, , , , ...this.d.crowd], d = this.d, q = st.index
     if (!q?.ref || d && !vn !== !!d.roll) return slot(el, '')
-    const w = Math.max(260, el.clientWidth - 48), h = 168, ch = q.price / q.ref - 1
+    const w = Math.max(220, el.clientWidth - 2 * parseFloat(getComputedStyle(el).paddingLeft)), h = 158, ch = q.price / q.ref - 1
     slot(el, html`<div class="bar"><h2>${!vn ? '24 giờ qua' : st.session === 'closed' && d ? `Phiên ${d.day === st.now.slice(0, 10) ? 'hôm nay' : dm(d.day)}` : 'Phiên hôm nay'}</h2>${vn ? html`<span class="end sub">${clock(st)}</span>` : ''}</div>
       <p class="ixline"><b class="${dir(ch)}" data-px="hero-ix">${num(q.price, 2)}</b> <span class="${dir(ch)}">${spct(ch, 2)}</span> <span class="sub">${vn ? 'VN-Index' : 'Bitcoin'}</span>${d?.mine ? html`<span class="end"><span class="key" style="color:var(--mine)"></span><span class="sub">Danh mục</span> <b class="${dir(d.mine.at(-1))}">${spct(d.mine.at(-1), 2)}</b></span>` : ''}</p>
-      ${d ? draw(d, w, h) : html`<div style="height:${h}px"></div>`}
+      ${d ? draw(d, w, h) : html`<p class="sub session-empty ${this.at ? '' : 'busy'}">${this.at ? 'Chưa có dữ liệu trong phiên.' : 'Đang lấy diễn biến trong phiên'}</p>`}
       ${ix?.[4] + ix?.[5] ? crowd(ix) : ''}
-      ${d?.hot?.length ? html`<h3 class="hot">${vn ? 'Chạy mạnh nhất phiên' : 'Chạy mạnh nhất'}</h3><ul class="movers ${vn ? '' : 'coin'}">${d.hot.map(r => { const x = { ...r, ...st.quotes[r.s] }; return html`<li><a class="sym" href="#phan-tich/${r.s}">${base(r.s)}</a>${rail(x, 150, 18)}<span class="${tone(x)}" data-px="hot-${r.s}">${price(x.price)}</span><span class="${tone(x)}">${spct(x.price / x.ref - 1, 2)}</span></li>` })}</ul>` : ''}`)
+      ${d?.hot?.length ? html`<h3 class="hot">${vn ? 'Biến động mạnh trong phiên' : 'Biến động mạnh nhất'}</h3><ul class="movers ${vn ? '' : 'coin'}">${d.hot.map(r => { const x = { ...r, ...st.quotes[r.s] }; return html`<li><a class="sym" href="#phan-tich/${r.s}">${base(r.s)}</a>${rail(x, 150, 18)}<span class="${tone(x)}" data-px="hot-${r.s}">${price(x.price)}</span><span class="${tone(x)}">${spct(x.price / x.ref - 1, 2)}</span></li>` })}</ul>` : ''}`)
   },
 }
 /** Câu nói phiên đang ở đâu: còn bao lâu nữa đóng, mở. */
