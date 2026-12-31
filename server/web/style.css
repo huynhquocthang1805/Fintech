@@ -1694,3 +1694,26 @@ tr.grand .how{font-weight:400}
   .game .pick span{overflow-wrap:anywhere}
   .game .play-top .play-px{font-size:clamp(20px,6vw,28px)}
 }
+
+.strategy [data-top]>p{color:var(--ink2)}
+.strategy .rule-title{border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
+.strategy .buy-rule{color:var(--up)}
+.strategy .sell-rule{color:var(--down)}
+.strategy .tags{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.strategy .tags button{min-height:44px;border-radius:var(--radius);line-height:1.35}
+.strategy .cond{border:0;padding:4px 0}
+.strategy .cond select{flex-basis:180px}
+.strategy [data-more-cond]{color:var(--accent);gap:6px}
+.strategy [data-more-cond] svg{width:16px;height:16px}
+.strategy :is([data-param],[data-set]){font-variant-numeric:tabular-nums}
+.strategy [data-go]{padding-top:12px;border-top:1px solid var(--line)}
+.strategy [data-out]{scroll-margin-top:calc(var(--bar) + var(--gap))}
+.strategy [data-out].loading{opacity:1;box-shadow:inset 0 3px var(--accent)}
+.strategy [data-out] .cmp{display:block;overflow:auto}
+@media(max-width:760px){
+  .strategy .cond{display:grid;grid-template-columns:1fr auto;gap:6px 10px;background:var(--raise);border-radius:var(--radius);padding:8px}
+  .strategy .cond+.cond{margin-top:8px}
+  .strategy .cond [data-cond]{width:100%;grid-column:1/-1}
+  .strategy .cond [data-less]{width:42px;min-height:42px;grid-column:2}
+  .strategy [data-go] button{flex:1;white-space:normal;min-height:44px}
+}
