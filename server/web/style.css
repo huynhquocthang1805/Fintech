@@ -1584,3 +1584,28 @@ tr.grand .how{font-weight:400}
   .cal-grid.weekend{overflow:auto;grid-template-columns:repeat(7,minmax(62px,1fr));padding:3px}
   .assessment .pulls.wide li{grid-template-columns:minmax(0,1fr) minmax(36px,18%) auto}
 }
+
+.watch .cell.bar{padding-block:14px}
+.watch .adder input{width:136px}
+.watch .end.bar{gap:8px}
+.watch .list{margin-top:10px}
+.watch th{padding-block:2px}
+.watch th button{min-height:40px}
+.watch th[aria-sort=ascending] button::after{content:" ↑"}
+.watch th[aria-sort=descending] button::after{content:" ↓"}
+.watch :is(td,th):first-child{position:sticky;left:0;z-index:1;box-shadow:1px 0 var(--line);background:var(--raise)}
+.watch tr:not(:hover) td:first-child{background:var(--page)}
+.watch .owned{font-size:12px;color:var(--accent)}
+.watch td:nth-child(2){font-weight:650}
+.watch .name{max-width:180px}
+.watch [data-alert-title]{scroll-margin-block:80px}
+@media(min-width:1701px){.watch [data-see-alerts]{display:none}}
+@media(max-width:760px){
+  .watch .end.bar{display:grid;grid-template-columns:auto 1fr;width:100%}
+  .watch .adder{grid-column:1/-1}
+  .watch .adder input{width:auto;flex:1}
+  .watch :is(th,td){padding-inline:7px}
+  .watch .name{max-width:108px}
+  .watch .score{grid-template-columns:40px 30px;gap:4px}
+  .watch [data-unwatch],.watch [data-unalert]{width:42px;min-height:42px}
+}
