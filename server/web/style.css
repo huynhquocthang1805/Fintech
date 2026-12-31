@@ -1520,8 +1520,8 @@ tr.grand .how{font-weight:400}
 .workspace summary{padding-block:9px}
 .history [data-sum]{padding-block:16px}
 .history .kind{font-size:var(--small);font-weight:650}
-.history .buy{color:var(--up)}
-.history .sell{color:var(--down)}
+.history [data-kind=buy]{color:var(--up)}
+.history [data-kind=sell]{color:var(--down)}
 .history .orders td:nth-child(6){font-weight:600}
 @media(max-width:700px){
   .workspace .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin-top:12px}
