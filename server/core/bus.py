@@ -6,13 +6,14 @@ import traceback
 from collections import deque
 
 from .db import stamp
+from .fmt import APP
 
 
 class Bus:
     def __init__(self, db):
         self.db, self.n, self.rows, self.ears, self.guard = db, 0, deque(maxlen=60), [], threading.Lock()
 
-    def say(self, text, to="", level=1, key=None, kind="note", title="Sổ giao dịch"):
+    def say(self, text, to="", level=1, key=None, kind="note", title=APP):
         """level 1: hiện trong phần mềm. 2: báo thêm ra Windows và điện thoại. 3: như 2 nhưng gấp.
 
         Có key thì mỗi chuyện chỉ báo một lần, kể cả sau khi tắt mở lại phần mềm.

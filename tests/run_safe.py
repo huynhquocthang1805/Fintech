@@ -1,4 +1,4 @@
-"""Chạy Sổ giao dịch trên dữ liệu thử, không bao giờ mở sổ thật.
+"""Chạy T - Trading trên dữ liệu thử, không bao giờ mở sổ thật.
 
     python tests/run_safe.py
 
@@ -103,7 +103,7 @@ def running(proxy=None, echo=False):
         reader = threading.Thread(target=read, daemon=True)
         reader.start()
         try:
-            url = wait_for(r"Sổ giao dịch: (http://127\.0\.0\.1:\d+)/", lines, log)
+            url = wait_for(r"T - Trading: (http://127\.0\.0\.1:\d+)/", lines, log)
             check(wait_for(r"Dữ liệu: (.+)", lines, log), root / "du-lieu")
             check(json.loads(ask(f"{url}/api/vault?market=vn")[2])["folder"], root)
             yield SimpleNamespace(url=url, log=log, process=p)

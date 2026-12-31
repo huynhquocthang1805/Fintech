@@ -49,7 +49,7 @@ class Guard(unittest.TestCase):
         started, start = [], subprocess.Popen
         with tempfile.TemporaryDirectory() as tmp:
             fake = Path(tmp) / "app.py"
-            fake.write_text('import time\nprint("Sổ giao dịch: http://127.0.0.1:1/")\nprint("Dữ liệu: C:/SoGiaoDich/du-lieu.db")\ntime.sleep(60)\n', encoding="utf-8")
+            fake.write_text('import time\nprint("T - Trading: http://127.0.0.1:1/")\nprint("Dữ liệu: C:/SoGiaoDich/du-lieu.db")\ntime.sleep(60)\n', encoding="utf-8")
             with mock.patch.object(run_safe, "APP", fake), mock.patch.object(subprocess, "Popen", side_effect=lambda *a, **k: started.append(start(*a, **k)) or started[0]):
                 with self.assertRaises(run_safe.Unsafe), run_safe.running():
                     pass
@@ -95,7 +95,7 @@ class Smoke(unittest.TestCase):
                 code, kind, raw = run_safe.ask(self.server.url + path)
                 self.assertEqual(code, 200)
                 if path == "/":
-                    self.assertIn("<title>Sổ giao dịch", raw.decode("utf-8"))
+                    self.assertRegex(raw.decode("utf-8"), "<title>(T - Trading|Sổ giao dịch)")      # tên cũ còn tới khi nhánh giao diện đổi xong
                 link = LINKS.get(kind.split(";")[0])
                 if link:
                     todo += [urljoin(path, x) for x in re.findall(link, raw.decode("utf-8"))]

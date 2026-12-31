@@ -1,4 +1,4 @@
-"""Sổ giao dịch: máy chủ nhỏ chạy trên máy bạn. Mặc định chỉ máy này vào được, bật thêm thì điện thoại đã ghép mới vào được.
+"""T - Trading: máy chủ nhỏ chạy trên máy bạn. Mặc định chỉ máy này vào được, bật thêm thì điện thoại đã ghép mới vào được.
 
 Chạy: python app.py            Tùy chọn: --port 8765  --no-browser
 """
@@ -128,7 +128,7 @@ ROUTES = {
     ("POST", "phone/on"): lambda u, s, m, q, b: u.door.set(b.get("on")),
     ("POST", "phone/drop"): lambda u, s, m, q, b: u.door.drop(b.get("id")),
     ("POST", "push/set"): lambda u, s, m, q, b: u.push.set(b),
-    ("POST", "push/test"): lambda u, s, m, q, b: u.push.put("Sổ giao dịch", "Báo thử thành công. Từ giờ cảnh báo giá, dừng lỗ và tin quan trọng sẽ tới đây.") or {},
+    ("POST", "push/test"): lambda u, s, m, q, b: u.push.put(fmt.APP, "Báo thử thành công. Từ giờ cảnh báo giá, dừng lỗ và tin quan trọng sẽ tới đây.") or {},
     ("GET", "vault"): lambda u, s, m, q, b: vault.about(u.sv.db),
     ("POST", "vault/on"): lambda u, s, m, q, b: u.sv.db.put("vault", {**(u.sv.db.get("vault") or {}), "on": bool(b.get("on"))}) or vault.about(u.sv.db),
     ("POST", "vault/save"): lambda u, s, m, q, b: u.daily.save(),
@@ -265,7 +265,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(413, {"error": "File quá lớn."})
         raw = self.rfile.read(size) if size else b""
         if not self.trusted():
-            return self.reply(403, {"error": "Yêu cầu không đến từ Sổ giao dịch."})
+            return self.reply(403, {"error": f"Yêu cầu không đến từ {fmt.APP}."})
         url = urlsplit(self.path)
         path, q = unquote(url.path), {k: v[-1] for k, v in parse_qs(url.query).items()}
         try:
@@ -442,7 +442,7 @@ def main():
     for s in (sys.stdout, sys.stderr):
         if hasattr(s, "reconfigure"):
             s.reconfigure(encoding="utf-8", errors="replace")
-    ap = argparse.ArgumentParser(description="Sổ giao dịch")
+    ap = argparse.ArgumentParser(description=fmt.APP)
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--desktop", action="store_true", help="chạy bên trong cửa sổ phần mềm")
@@ -456,7 +456,7 @@ def main():
             break
         except OSError:
             if not a.desktop and running(port):
-                print(f"Sổ giao dịch đang chạy sẵn ở http://127.0.0.1:{port}/")
+                print(f"{fmt.APP} đang chạy sẵn ở http://127.0.0.1:{port}/")
                 return show(port)
     if not server:
         sys.exit("Không mở được cổng nào để chạy.")
@@ -465,7 +465,7 @@ def main():
     start()
     if a.desktop:
         threading.Thread(target=follow_parent, daemon=True).start()
-    print(f"Sổ giao dịch: http://127.0.0.1:{port}/\nDữ liệu: {db.path}\nGiữ cửa sổ này mở khi dùng, đóng lại để thoát.", flush=True)
+    print(f"{fmt.APP}: http://127.0.0.1:{port}/\nDữ liệu: {db.path}\nGiữ cửa sổ này mở khi dùng, đóng lại để thoát.", flush=True)
     threading.Timer(0.4, show, [port]).start()
     try:
         server.serve_forever()

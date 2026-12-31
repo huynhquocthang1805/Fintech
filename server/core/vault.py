@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 from . import sheet
+from .fmt import APP
 from .market import now_vn
 
 NAME = re.compile(r"^so-giao-dich-(\d{4}-\d\d-\d\d)\.db$")
@@ -101,7 +102,7 @@ def about(db):
 def restore(db, raw):
     """Thay dữ liệu đang có bằng một bản sao, sau khi đã cất bản hiện tại. Khóa AI, điện thoại đã ghép và giá đã lưu trên máy này được giữ nguyên."""
     if not raw.startswith(b"SQLite format 3\0"):
-        raise ValueError("File này không phải bản sao lưu của Sổ giao dịch.")
+        raise ValueError(f"File này không phải bản sao lưu của {APP}.")
     with tempfile.TemporaryDirectory() as tmp:
         f = Path(tmp) / "vao.db"
         f.write_bytes(raw)
@@ -109,7 +110,7 @@ def restore(db, raw):
         try:
             have = {r[0] for r in src.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             if not {"tx", "plan", "setting", "watch"} <= have:
-                raise ValueError("File này không phải bản sao lưu của Sổ giao dịch.")
+                raise ValueError(f"File này không phải bản sao lưu của {APP}.")
             count = src.execute("SELECT COUNT(*) FROM tx").fetchone()[0]
             before(db)
             with db.lock:

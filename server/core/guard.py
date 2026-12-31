@@ -58,7 +58,7 @@ class Guard:
                 self.fire(m, a, px, name)
         day, loud = now_vn().date().isoformat(), 2 if session(m) == "open" else 1
         for book, stop, target in r[1]:
-            whose, title = (" ở tài khoản luyện tập", "Tài khoản luyện tập") if book == "paper" else ("", "Sổ giao dịch")
+            whose, title = (" ở tài khoản luyện tập", "Tài khoản luyện tập") if book == "paper" else ("", fmt.APP)
             if stop and px <= stop:
                 if self.bus.say(f"{name}{whose}: giá {fmt.price(m, px)} đã thủng dừng lỗ {fmt.price(m, stop)}. Theo kế hoạch bạn đặt là bán.", f"{m}/phan-tich/{s}", max(loud, 1) + (loud == 2), f"dung.{m}.{book}.{s}.{stop}.{day}", "stop", title):
                     self.books[book].jot(m, "stop", f"{name} thủng dừng lỗ {fmt.price(m, stop)}, giá {fmt.price(m, px)}", s)
