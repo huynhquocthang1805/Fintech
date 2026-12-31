@@ -14,6 +14,10 @@ export function dialog(content, wide = false) {
   live = null
   dlg.className = wide ? 'wide' : ''
   dlg.innerHTML = content
+  const title = $('h2', dlg)
+  if (title) dlg.setAttribute('aria-label', title.textContent)
+  else dlg.removeAttribute('aria-label')
+  dlg.scrollTop = 0
   if (!dlg.open) dlg.showModal()
   for (const b of $$('[data-close]', dlg)) b.onclick = () => dlg.close()
   return $('form', dlg)
@@ -54,40 +58,52 @@ export function txForm(seed = {}) {
   if (paper && !(seed.kind in PAPER_KINDS)) seed = { ...seed, kind: 'buy' }
   const t = { kind: 'buy', ts: localNow(), ...seed }
   const conf = S.st.conf, auto = { fee: !old, tax: !old }
-  const form = dialog(html`<form novalidate>${head(old ? 'Sửa giao dịch' : 'Ghi giao dịch')}
+  const form = dialog(html`<form novalidate class="order-form">${head(old ? 'Sửa giao dịch' : 'Ghi giao dịch')}
+    <p class="book-name">${icon(paper ? 'luyen-tap' : 'danh-muc')} ${paper ? 'Luyện tập · Tiền ảo' : S.st.demo ? 'Dữ liệu mẫu · Lệnh giả' : 'Sổ thật'} · ${vn ? 'Cổ phiếu' : 'Crypto'}</p>
     <div class="kinds" role="radiogroup" aria-label="Loại giao dịch">${Object.entries(kinds).map(([k, v]) => html`<label><input type="radio" name="kind" value="${k}" ${t.kind === k ? html`checked` : ''}><span>${v}</span></label>`)}</div>
     ${paper ? html`<p class="note">${S.st.session === 'open' ? 'Lệnh khớp ngay theo giá thị trường, thêm 0,1% trượt giá, tiền trừ cộng ngay lúc khớp.' : S.st.session === 'break' ? 'Đang nghỉ trưa. Lệnh được ghi và giữ tiền ngay, khớp khi phiên chiều mở cửa.' : `Ngoài giờ giao dịch. Lệnh được ghi và giữ tiền ngay, khớp ở giá mở cửa ${dayName(S.st.next ?? S.st.now).toLowerCase()}.`} Dừng lỗ và lý do là bắt buộc khi mua.</p>` : ''}
-    <div class="tx"><div class="fields">
-      <label data-for="buy sell div bonus"><span>Mã</span><input name="symbol" value="${t.symbol ? base(t.symbol) : ''}" style="text-transform:uppercase"></label>
-      <label data-real><span>Ngày giờ</span><input name="ts" type="datetime-local" value="${t.ts.slice(0, 16)}"></label>
+    <div class="tx"><div class="fields order-fields">
+      <label data-for="buy sell div bonus"><span>Mã</span><input name="symbol" placeholder="${vn ? 'FPT' : 'BTC'}" value="${t.symbol ? base(t.symbol) : ''}" style="text-transform:uppercase"></label>
+      <label class="date-field" data-real><span>Ngày giờ</span><input name="ts" type="datetime-local" value="${t.ts.slice(0, 16)}"></label>
       <label data-for="buy sell bonus"><span>Khối lượng</span><input name="qty" inputmode="decimal" value="${t.qty ? qty(t.qty) : ''}" autocomplete="off"></label>
       <label data-for="buy sell" data-real><span>Giá ${vn ? '(nghìn đồng)' : '(USDT)'}</span><input name="price" inputmode="decimal" value="${t.price ? plainNum(t.price) : ''}" autocomplete="off"></label>
       <div class="full quick" data-for="buy sell" data-quick></div>
       <label data-for="buy"><span>Dừng lỗ</span><input name="stop" inputmode="decimal" value="${plainNum(t.stop)}" autocomplete="off"></label>
       <label data-for="buy"><span>Mục tiêu</span><input name="target" inputmode="decimal" value="${plainNum(t.target)}" autocomplete="off"></label>
       <label data-for="deposit withdraw div"><span>Số tiền ${vn ? '(đồng)' : '(USDT)'}</span><input name="amount" inputmode="decimal" value="${t.amount ? qty(t.amount) : ''}" autocomplete="off"></label>
-      <label data-for="buy sell" data-real><span>Phí</span><input name="fee" inputmode="decimal" value="${old ? qty(t.fee) : ''}" autocomplete="off"></label>
-      <label data-for="sell div" data-real><span>Thuế</span><input name="tax" inputmode="decimal" value="${old ? qty(t.tax) : ''}" autocomplete="off"></label>
+      <label data-for="buy sell" data-real class="fee-field"><span>Phí ${vn ? '(đồng)' : '(USDT)'}</span><input name="fee" inputmode="decimal" value="${old ? qty(t.fee) : ''}" autocomplete="off"></label>
+      <label data-for="sell div" data-real><span>Thuế ${vn ? '(đồng)' : '(USDT)'}</span><input name="tax" inputmode="decimal" value="${old ? qty(t.tax) : ''}" autocomplete="off"></label>
       <label data-for="buy" class="full"><span>Lý do vào lệnh</span><input name="tag" value="${t.tag || ''}" list="tags" placeholder="Ví dụ: vượt đỉnh, theo xu hướng"></label>
       <label class="full"><span>Ghi chú</span><textarea name="note" rows="2">${t.note || ''}</textarea></label>
-    </div><aside><div class="deal" data-deal></div><div data-share></div><dl class="sum"></dl></aside></div>
+    </div><aside class="order-summary">
+      <h3>Tóm tắt giao dịch</h3>
+      <div class="deal" data-deal></div>
+      <dl class="sum" aria-live="polite"></dl>
+      <p class="sub order-hint"></p>
+      <div data-share></div>
+    </aside></div>
     <datalist id="tags">${['Theo xu hướng', 'Vượt đỉnh', 'Bắt đáy', 'Theo tin', 'Tích lũy dài hạn'].map(x => html`<option value="${x}">`)}</datalist>
-    <p class="err" role="alert"></p>
-    <footer><button type="button" class="quiet" data-close>Hủy</button><button class="primary" data-go>${old ? 'Lưu thay đổi' : 'Ghi vào sổ'}</button></footer></form>`, true)
+    <footer><p class="err" role="alert"></p><div class="order-total" data-total></div>
+      <button type="button" class="quiet" data-close>Hủy</button><button class="primary" data-go>${old ? 'Lưu thay đổi' : 'Ghi vào sổ'}</button></footer></form>`, true)
   const f = form.elements, kind = () => f.kind.value
   suggest(f.symbol)
-  let quote = null, asked = ''
+  let quote = null, asked = '', filledPrice = ''
   const symbol = () => { const s = f.symbol.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); return !s || vn ? s : /USD[TC]$/.test(s) ? s : s + 'USDT' }
   const held = () => S.st.positions.find(p => p.symbol === symbol())
 
   async function look() {
     const s = symbol()
-    if (s.length < (vn ? 3 : 5) || s === asked) return
+    if (s === asked) return
     asked = s
+    quote = null
+    if (filledPrice && f.price.value === filledPrice) f.price.value = ''
+    filledPrice = ''
+    draw()
+    if (s.length < (vn ? 3 : 5)) return
     const st = await api('state', { q: { symbol: s } }).catch(() => null)
     if (asked !== s) return
     quote = st?.quotes[s] ?? null
-    if (quote && !f.price.value && !old && new Date(localNow()) - new Date(f.ts.value) < 864e5) f.price.value = plainNum(quote.price)
+    if (quote && !f.price.value && !old && new Date(localNow()) - new Date(f.ts.value) < 864e5) f.price.value = filledPrice = plainNum(quote.price)
     draw()
   }
   function values() {
@@ -97,22 +113,23 @@ export function txForm(seed = {}) {
   }
   function draw() {
     const k = kind()
-    for (const el of $$('[data-for]', form)) el.hidden = !el.dataset.for.split(' ').includes(k)
+    form.dataset.kind = k
+    for (const el of $('[data-for]', form)) el.hidden = !el.dataset.for.split(' ').includes(k)
     if (paper) { for (const el of $$('[data-real]', form)) el.hidden = true; if (quote) f.price.value = plainNum(quote.price) }
-    const v = values(), value = v.qty && v.price ? v.qty * v.price * unit() : 0, r = vn ? Math.round : x => +x.toFixed(4), p = held()
+    const v = values(), value = (k === 'buy' || k === 'sell') && v.qty && v.price ? v.qty * v.price * unit() : 0, r = vn ? Math.round : x => +x.toFixed(4), p = held()
     if (auto.fee) f.fee.value = value && (k === 'buy' || k === 'sell') ? qty(r(value * conf[k === 'buy' ? 'fee_buy' : 'fee_sell'] / 100)) : ''
     if (auto.tax) f.tax.value = k === 'sell' && value ? qty(r(value * conf.tax_sell / 100)) : k === 'div' && v.amount && vn ? qty(Math.round(v.amount * .05)) : ''
     const fee = parse(f.fee.value, vn) || 0, tax = parse(f.tax.value, vn) || 0
     const q = quote && { ...quote, ...S.st.quotes[v.symbol] }
     slot($('[data-deal]', form), q && ['buy', 'sell'].includes(k) ? html`${candle(q, 52, 18)}<div><p><b>${base(v.symbol)}</b> <span class="sub">${S.names[S.m]?.find(r => r.s === v.symbol)?.n ?? ''}</span></p><p class="fig ${tone(q)}"><b data-px="deal">${price(q.price)}</b> ${q.ref ? spct(q.price / q.ref - 1, 2) : ''}</p></div>${q.ceil ? html`<dl><dt>Trần</dt><dd class="ceil">${price(q.ceil)}</dd><dt>Tham chiếu</dt><dd class="ref">${price(q.ref)}</dd><dt>Sàn</dt><dd class="floor">${price(q.floor)}</dd></dl>` : ''}` : '')
-    slot($('[data-quick]', form), k === 'sell' ? p ? html`<span class="sub">Đang giữ ${qty(p.qty)}${p.pending ? `, ${qty(p.pending)} chưa về` : ''}</span>${[.25, .5, 1].map(x => html`<button type="button" class="slim" data-part="${x}">${x === 1 ? 'Bán hết' : pct(x, 0)}</button>`)}` : ''
+    slot($('[data-quick]', form), k === 'sell' ? p ? html`<span class="sub available">Đang giữ ${qty(p.qty)}${p.pending ? `, ${qty(p.pending)} chưa về` : ''}</span>${[.25, .5, 1].map(x => html`<button type="button" class="slim" data-part="${x}">${x === 1 ? 'Bán hết' : pct(x, 0)}</button>`)}` : ''
       : html`<span class="sub">Dùng</span>${[.25, .5, 1].map(x => html`<button type="button" class="slim" data-part="${x}">${pct(x, 0)} tiền</button>`)}<button type="button" class="slim" data-part="risk" ${v.stop && v.stop < v.price ? '' : html`disabled`} title="Khối lượng để chạm dừng lỗ thì chỉ mất ${num(conf.risk, 1)}% tài sản">Theo rủi ro ${num(conf.risk, 1)}%</button>`)
     const rows = []
     if (value) rows.push(['Giá trị', money(value)])
     const free = S.st.summary.free
     if (k === 'buy' && value) {
       rows.push(['Tổng tiền trả', money(value + fee)])
-      if (!old && (paper || S.st.summary.invested > 0)) rows.push(['Tiền dùng được sau lệnh này', html`<span class="${free - value - fee < 0 ? 'down' : ''}">${money(free - value - fee)}</span>`])
+      if (!old && (paper || S.st.summary.invested > 0)) rows.push(['Còn dùng được', html`<span class="${free - value - fee < 0 ? 'down' : ''}">${money(free - value - fee)}</span>`])
       if (v.stop && v.stop < v.price) {
         const lose = (v.price - v.stop) * v.qty * unit() + fee + v.stop * v.qty * unit() * (conf.fee_sell + conf.tax_sell) / 100, eq = S.st.summary.equity
         rows.push(['Mất nếu chạm dừng lỗ', html`<span class="down">${money(lose)}</span>${eq > 0 ? ` (${pct(lose / eq)} tài sản)` : ''}`])
@@ -126,6 +143,9 @@ export function txForm(seed = {}) {
     if (k === 'div' && v.amount) rows.push(['Thực nhận sau thuế', money(v.amount - tax)])
     if (k === 'bonus' && p && v.qty && !old) rows.push(['Giá vốn sau khi nhận', price(p.cost / (p.qty + v.qty) / unit())])
     slot($('.sum', form), html`${rows.map(([a, b]) => html`<dt>${a}</dt><dd>${b}</dd>`)}`)
+    const total = rows[value ? 1 : 0]
+    slot($('[data-total]', form), total ? html`<small>${total[0]}</small><b>${total[1]}</b>` : '')
+    slot($('.order-hint', form), rows.length ? '' : k === 'buy' || k === 'sell' ? 'Nhập mã và khối lượng để xem tổng tiền.' : k === 'bonus' ? 'Chọn mã đang giữ và nhập số cổ phiếu thưởng để xem giá vốn mới.' : 'Nhập số tiền để xem tóm tắt.')
     slot($('[data-share]', form), share(k, v, value, p, old))
     const go = $('[data-go]', form)
     go.className = `primary ${k === 'buy' ? 'buy' : k === 'sell' ? 'sell' : ''}`
@@ -148,6 +168,7 @@ export function txForm(seed = {}) {
   })
   live = () => { if (S.st.quotes[symbol()]) draw() }
   form.addEventListener('input', e => { if (e.target.name in auto) auto[e.target.name] = false; fail(form, ''); draw(); if (e.target.name === 'symbol') look() })
+  f.price.addEventListener('input', () => { filledPrice = '' })
   f.symbol.addEventListener('change', look)
   form.onsubmit = async e => {
     e.preventDefault()

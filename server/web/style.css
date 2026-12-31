@@ -402,16 +402,42 @@ dialog::backdrop{background:rgb(5 16 41/.56);backdrop-filter:blur(3px)}
 dialog form{padding:22px var(--pad);display:flex;flex-direction:column;gap:16px}
 dialog header{display:flex;align-items:center;justify-content:space-between}
 dialog h2{font-size:20px}
-.kinds{display:flex;flex-wrap:wrap;gap:6px}
-.kinds label{cursor:pointer}
-.kinds input{position:absolute;opacity:0}
-.kinds span{display:block;margin:0;padding:6px 13px;border:1px solid var(--edge);border-radius:4px;font-size:15px;color:var(--ink)}
-.kinds input:checked+span{background:var(--ink);color:var(--page);border-color:var(--ink);font-weight:600}
-.kinds input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
-.tx{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px 26px;align-items:start}
-.tx aside{display:flex;flex-direction:column;gap:16px;position:sticky;top:0}
-.tx aside:not(:has(.deal:not(:empty),.sum:not(:empty))){display:none}
-.tx:not(:has(aside .deal:not(:empty),aside .sum:not(:empty))){grid-template-columns:minmax(0,1fr)}
+/* Phiếu lệnh: ô nhập giữ nguyên vị trí khi báo giá đến. */
+#dlg:has(.order-form){width:min(904px,calc(100vw - 24px));scroll-padding-block:12px 112px;overscroll-behavior:contain}
+.order-form{padding-block:16px;gap:14px}
+.order-form h2{font-size:23px}
+.book-name{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--accent);margin-top:-10px;font-weight:570}
+.book-name svg{width:16px;height:16px}
+.kinds{display:flex;flex-wrap:wrap;gap:5px;padding:4px;background:var(--raise);border-radius:10px}
+.kinds label{cursor:pointer;position:relative;flex:1 1 auto}
+.kinds input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.kinds span{display:grid;place-items:center;margin:0;min-height:38px;padding:4px 9px;border:1px solid transparent;border-radius:7px;font-size:14px;font-weight:580;color:var(--ink2);text-align:center}
+.kinds label:hover span{background:var(--press)}
+.kinds input:checked+span{background:var(--action);color:white;font-weight:650}
+.kinds input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
+.tx{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px 22px;align-items:start}
+.tx aside{display:flex;flex-direction:column;gap:14px;position:sticky;top:8px}
+.order-summary{padding:16px;border-radius:12px;background:var(--raise);border:1px solid var(--line)}
+.order-summary h3{font-size:17px}
+.order-summary .sum{border-top:1px solid var(--line);padding:12px 0 0;gap:8px 12px;color:var(--ink2);grid-template-columns:minmax(0,1fr) minmax(0,auto)}
+.order-summary .sum dd{color:var(--ink);font-weight:580;overflow-wrap:anywhere}
+.order-summary .sum dt:nth-child(3),.order-summary .sum dd:nth-child(4){font-weight:690;color:var(--ink);font-size:16px}
+.order-summary [data-share]:empty,.order-hint:empty,.order-total{display:none}
+.order-summary [data-share]{border-top:1px solid var(--line);padding-top:16px}
+.order-summary .share-bar{height:9px}
+.order-summary .share-bar i{border-radius:2px}
+.order-summary .share p{margin-top:10px}
+.order-fields input,.order-fields textarea{font-weight:520}
+.order-fields input[name=symbol]{font-weight:670;letter-spacing:.03em}
+.order-fields .quick{margin-top:-4px}
+.order-fields .quick button{border-color:var(--line);font-size:13px;min-height:34px}
+.order-fields .quick button:enabled{color:var(--accent);background:var(--tint);border-color:transparent}
+.order-fields .quick button:enabled:hover{border-color:currentColor}
+.order-form[data-kind=buy] .order-fields .fee-field{grid-column:1/-1}
+.order-form footer{z-index:1;margin:0 calc(-1 * var(--pad)) -16px;padding:12px var(--pad);border-top:1px solid var(--line);flex-wrap:wrap}
+.order-form footer .err{flex:1 1 280px;font-size:14px}
+.order-form footer button{min-height:44px}
+.order-form footer .primary{min-width:150px}
 .kinds input[value=buy]:checked+span{background:var(--t-up);border-color:var(--t-up);color:#fff}
 .kinds input[value=sell]:checked+span{background:var(--t-down);border-color:var(--t-down);color:#fff}
 .deal{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:12px;align-items:center;font-variant-numeric:tabular-nums}
@@ -715,7 +741,37 @@ th[data-term] button{text-decoration:inherit}
   input:not([type=radio],[type=file],[type=checkbox]),select,textarea{font-size:16px}
   #toasts{inset-inline:12px;max-width:none}
   .pairing,.tx{grid-template-columns:minmax(0,1fr)}
+  #dlg:has(.order-form){width:100%;max-height:96dvh;border-radius:18px 18px 0 0}
+  .order-form{padding-block:12px;gap:12px}
+  .order-form h2{font-size:21px}
+  .order-form .book-name{font-size:13px}
+  .order-form .kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+  .order-form .kinds:not(:has(input[value=div])){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .order-form .kinds span{padding:4px 2px;min-height:40px;font-stretch:90%;font-size:clamp(12px,3.5vw,14px);line-height:1.2}
   .tx aside{position:static}
+  .order-fields{gap:10px}
+  /* Chừa ba cột để ngày giờ và nút lịch không bị cắt. */
+  .order-fields:has(.date-field:not([hidden])):has(label:first-child:not([hidden])){
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    & label:where(:not(.full)){grid-column:span 2}
+    & label:first-child{grid-column:span 1}
+    & label.date-field{grid-column:span 3}
+  }
+  .order-fields input:not([type=radio]){padding-inline:8px;min-height:44px}
+  .order-fields .date-field input[type=datetime-local]{padding-inline:6px;font-stretch:92%;font-size:16px}
+  .order-fields .quick{gap:4px;justify-content:space-between;margin:0}
+  .order-fields .quick .sub:not(.available){position:absolute;clip-path:inset(50%);width:1px}
+  .order-fields .quick button{min-height:40px;padding-inline:6px;flex:auto;font-size:13px;font-stretch:90%}
+  .order-form footer{margin-bottom:-12px;gap:6px;padding-block:10px max(12px,env(safe-area-inset-bottom));box-shadow:0 -3px 10px rgb(13 33 72/.05)}
+  .order-form footer .primary{min-width:0;padding-inline:12px}
+  .order-form footer .err{flex-basis:100%}
+  .order-total:not(:empty){display:grid;flex:1;line-height:1.4;overflow-wrap:anywhere;font-size:14px}
+  .order-total small{font-size:12px}
+  .order-summary{padding:12px}
+  .order-summary .deal{gap:8px}
+  .order-summary .deal dl{column-gap:6px}
+  .order-summary .sum{font-size:14px}
+  .order-summary .deal .fig b{font-size:18px}
   .screener input[type=search]{flex:1 1 150px}
   td .name{max-width:120px}
   .cmp{display:block;overflow-x:auto}
