@@ -37,8 +37,8 @@ function frame() {
   $('.brand span').textContent = paper ? 'Luyện tập' : 'Sổ giao dịch'
   $('#open-book span').textContent = paper ? 'Về sổ thật' : 'Luyện tập'
   $('#open-book').setAttribute('aria-pressed', paper)
-  slot($('#notice'), html`${paper ? html`<div class="paper"><span>Tài khoản luyện tập: tiền ảo, giá thật. Không ảnh hưởng tới sổ thật.</span><button class="slim" data-book-go>Về sổ thật</button></div>` : ''}${st.demo ? html`<div><span>Đang xem dữ liệu mẫu, giá là giá thật còn lệnh là giả. Lệnh ghi lúc này cũng sẽ bị xóa cùng dữ liệu mẫu.</span><button class="slim" data-demo-clear>Xóa dữ liệu mẫu</button></div>` : ''}
-    ${st.error ? html`<div>Không lấy được giá mới, đang dùng dữ liệu lưu gần nhất. Kiểm tra kết nối mạng.</div>` : ''}`)
+  slot($('#notice'), html`${paper ? html`<div class="paper"><span>Tài khoản luyện tập: tiền ảo, giá thật. Không ảnh hưởng tới sổ thật.</span><button class="slim" data-book-go>Về sổ thật</button></div>` : ''}${st.demo ? html`<div class="sample">${sign('info')}<span><b>Dữ liệu mẫu</b> · Giá thật, lệnh giả. Xóa mẫu sẽ xóa cả lệnh vừa ghi.</span><button class="slim" data-demo-clear aria-label="Xóa dữ liệu mẫu">Xóa mẫu</button></div>` : ''}
+    ${st.error ? html`<div class="offline">${sign('warn')}Không lấy được giá mới, đang dùng dữ liệu lưu gần nhất. Kiểm tra kết nối mạng.</div>` : ''}`)
   document.documentElement.style.setProperty('--notice', $('#notice').offsetHeight + 'px')
   strip()
 }
@@ -57,6 +57,7 @@ async function go() {
   for (const d of $$('#find[open], #more[open]')) d.close()
   for (const a of $$('nav a, .tools a')) (a.dataset.view ?? a.getAttribute('href').slice(1)) === next ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
   for (const b of $$('[data-market]')) b.setAttribute('aria-pressed', b.dataset.market === S.m)
+  $('[data-more]').toggleAttribute('data-current', !$('.dock a[aria-current]'))
   document.title = `${TITLES[next] ?? $(`nav [data-view=${next}]`)?.textContent.trim() ?? ''} | Sổ giao dịch`
   try {
     if (S.st?.market !== S.m || S.st.book !== S.book) { const st = await api('state'); if (mine !== turn) return; S.st = st; frame() }
