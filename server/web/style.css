@@ -316,17 +316,46 @@ th[aria-sort] button{color:var(--ink);font-weight:650}
 .div i{position:absolute;inset-block:0;background:currentColor}
 
 /* phân tích */
-.lab2{grid-template-columns:minmax(0,1fr) 340px}
-.quote{display:flex;flex-wrap:wrap;align-items:end;gap:6px 22px}
-.quote .find{width:130px}
-.quote .find input{font-weight:700;font-size:20px;text-transform:uppercase;min-height:44px}
-.quote .px{font-size:34px;font-weight:650;line-height:1.1}
-.quote .who{flex:1 1 220px;align-self:center}
-.ohlc{position:absolute;z-index:3;top:4px;left:12px;max-width:calc(100% - 90px);padding:2px 6px;pointer-events:none;font-size:13px;line-height:1.55;background:color-mix(in srgb,var(--page) 80%,transparent)}
-.lab2>aside>.plan{position:sticky;top:var(--bar)}
+.lab2{display:grid;gap:var(--gap);padding:var(--gap);grid-template-columns:minmax(0,1fr) 354px;grid-template-rows:auto 1fr;background:var(--canvas)}
+.lab2>aside{grid-column:2;grid-row:1/3}
+.lab2>aside>.plan{position:sticky;top:calc(var(--bar) + var(--gap));max-height:calc(100dvh - var(--bar) - 2 * var(--gap));overflow:auto;scrollbar-width:thin}
+.lab2:has(.quote .err) :is(.price-history,.stock-detail,aside){display:none}
+.lab2:has(.quote .err){grid-template-columns:1fr}
+.stock-chart,.stock-detail{align-self:start}
+.stock-detail{overflow:clip}
+.quote{display:grid;grid-template-columns:120px minmax(0,1fr) auto;align-items:center;gap:12px 18px;padding-block:16px}
+.quote .find{position:relative}
+.quote .find svg{position:absolute;top:50%;left:10px;transform:translateY(-50%);color:var(--ink2);pointer-events:none}
+.quote .find input{font-weight:680;font-size:19px;text-transform:uppercase;min-height:44px;padding-inline:35px 6px;background:var(--raise);border-color:var(--line)}
+.quote .px{font-size:32px;font-weight:690;line-height:1.15}
+.quote .who{display:contents}
+.last-quote{display:flex;align-items:center;gap:12px}
+.last-quote .bar{gap:2px 10px;font-weight:560}
+.last-quote .sub{margin-top:2px}
+.quote-stats{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
+.quote-stats:empty{display:none}
+.quote [data-deal]{grid-area:1/3;gap:8px}
+.quote [data-do=watch]{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px}
+.quote [data-do=watch][aria-pressed=true] svg{fill:var(--accent);color:var(--accent)}
+.chart-header{display:flex;align-items:center;gap:12px;padding:12px var(--pad)}
+.chart-header [data-frames]{flex:none}
+.ohlc{font-size:13px;line-height:1.6}
+.ohlc .legend{gap:1px 12px}
+.stock-chart .chart.tall{height:clamp(400px,53dvh,620px)}
+.stock-chart [data-tools]{padding-block:12px;border-top:1px solid var(--line);gap:8px 12px;font-size:14px}
+.stock-chart [data-tools] label{cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.stock-chart input[type=checkbox]{width:16px;height:16px;margin:0}
+.stock-chart [data-tools] .wide,.plan .note,.plan [data-loss]:not(:empty){border:none;padding:10px 12px;border-radius:var(--radius);background:var(--raise)}
+.plan [data-loss]:has(.down){background:color-mix(in srgb,var(--down) 6%,var(--page))}
+.plan h2 .glyph{vertical-align:-3px;margin-inline-end:4px;color:var(--accent)}
+.plan [data-result] dd{font-weight:600}
+.plan [data-result]{gap:6px 12px}
+.plan .bar{gap:8px}
+.plan .pair input{font-weight:600}
+.plan [data-why-size]:empty{display:none}
 .lab2 .why:last-child{border-bottom:0}
 .plan{display:flex;flex-direction:column;gap:14px}
-.plan .hero{font-size:36px;margin:0}
+.plan .hero{font-size:29px;margin:0}
 .plan .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .plan dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px}
 .plan dt{color:var(--ink2)}
@@ -581,7 +610,9 @@ th[data-term] button{text-decoration:inherit}
   .lab2,.watch,.review,.two,.chatty,.newsy,.labby{grid-template-columns:minmax(0,1fr)}
   .chat{position:static;height:min(620px,80vh);border-inline-start:0}
   .chair{grid-template-columns:minmax(0,1fr)}
-  .lab2>aside>.plan{position:static}
+  .lab2>aside{grid-area:auto}
+  .lab2>aside>.plan{position:static;max-height:none;overflow:visible}
+  .lab2{grid-template-rows:none}
   .split>*+*{border-inline-start:0;border-top:1px solid var(--line)}
 }
 @media(max-height:899px){
@@ -629,7 +660,31 @@ th[data-term] button{text-decoration:inherit}
   .why,.begin{grid-template-columns:minmax(0,1fr)}
   .field .bar .sub:not(.end){display:none}
   :root{--pad:16px}
-  .ohlc{position:static;max-width:none;padding:8px var(--pad)}
+  .lab2{padding-inline:0}
+  .lab2 .panel{border-radius:0;border-inline:0}
+  .quote{grid-template-columns:clamp(84px,26vw,118px) minmax(0,1fr);gap:9px 12px;padding-block:12px}
+  .quote .find input{font-size:17px;padding-left:29px}
+  .quote .find svg{width:16px;left:8px}
+  .last-quote{gap:6px}
+  .last-quote .bar{font-size:14px;gap:2px 8px}
+  .last-quote .px{font-size:26px}
+  .last-quote .sub{font-size:12px}
+  .last-quote .nen{display:none}
+  .quote [data-deal]{grid-area:auto/1/auto/-1}
+  .quote [data-deal] button{flex:1;min-height:42px;padding-inline:6px}
+  .quote [data-do=watch]{min-width:max-content}
+  .quote-stats .legend{justify-content:space-between;gap:3px 8px;width:100%}
+  .quote-stats .legend,.ohlc .legend{font-stretch:91%;font-size:12px}
+  .chart-header{flex-wrap:wrap;gap:6px;padding-block:8px}
+  .chart-header [data-frames]{width:100%}
+  .chart-header .seg{width:100%}
+  .chart-header .seg button{flex:1;min-height:36px}
+  .stock-chart .chart.tall{height:clamp(310px,47dvh,460px)}
+  .stock-chart [data-tools] label{min-height:36px}
+  .stock-chart [data-tools] .seg{width:100%}
+  .stock-chart [data-tools] button{flex:1}
+  .stock-chart [data-tools]{gap:4px 14px}
+  .plan .bar button{flex:auto;min-height:42px}
   .chart.tall{height:440px}
   .parts li{grid-template-columns:1fr 90px 34px}
   .voice{grid-template-columns:1fr 1fr}
@@ -1288,9 +1343,6 @@ html:has(body.mini){scrollbar-gutter:auto;overflow:hidden}
 .mini footer b{margin-inline-start:auto}
 
 /* phân tích, theo dõi */
-.quote .who{display:grid;grid-template-columns:26px minmax(0,1fr);gap:16px;align-items:center}
-.top-acts{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-.top-acts .bar{gap:6px;flex-wrap:nowrap}
 
 /* tin tức: vạch màu là nhãn tin, bên phải là mã được nhắc và giá đang chạy */
 .feed li{grid-template-columns:46px minmax(0,1fr) auto}
@@ -1331,8 +1383,6 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 @media(max-width:760px){
   .feed li{grid-template-columns:42px minmax(0,1fr)}
   .hits{grid-column:2;justify-content:flex-start;margin-top:4px}
-  .top-acts{align-items:stretch;width:100%}
-  .top-acts .bar button{flex:1}
   .big-v{font-size:36px}
 }
 

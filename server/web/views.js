@@ -67,16 +67,19 @@ const study = {
   async show(el, arg) {
     if (arg) { S.sym[S.m] = arg; save('sym', S.sym) }
     this.d = null
-    el.innerHTML = html`<h1 class="hide">Phân tích mã</h1><div class="split lab2"><div>
-      <section class="cell row" style="padding-block:14px"><div class="quote"><label class="find"><span>Mã</span><input name="sym" value="${base(S.sym[S.m])}" spellcheck="false" aria-label="Mã cần phân tích"></label>
-      <div class="who" data-who></div><div class="top-acts"><div class="bar" data-deal></div><div data-frames></div></div></div></section>
-      <section style="position:relative"><div class="ohlc" data-ohlc></div><div class="chart tall" data-chart></div>
-      <div class="cell bar row" style="padding-block:8px 12px" data-tools></div></section>
+    el.innerHTML = html`<h1 class="hide">Phân tích mã</h1><div class="lab2">
+      <div class="panel stock-chart">
+      <section class="cell row quote"><label class="find"><span class="hide">Mã</span>${icon('find')}<input name="sym" value="${base(S.sym[S.m])}" spellcheck="false" aria-label="Mã cần phân tích"></label>
+      <div class="who" data-who></div><div class="bar" data-deal></div></section>
+      <section class="price-history"><div class="chart-header"><div data-frames></div><div class="ohlc" data-ohlc></div></div><div class="chart tall" data-chart></div>
+      <div class="cell bar" data-tools></div></section></div>
+      <aside><div class="panel cell plan" data-plan></div></aside>
+      <div class="panel stock-detail">
       <section class="row" data-press></section>
       ${S.m === 'vn' ? html`<section class="row" data-joint></section><div class="split why"><section class="cell" data-ml></section><section class="cell" data-why></section></div><section class="row" data-peers></section>` : ''}
       <section class="cell row" data-council></section>
       ${S.m === 'vn' ? html`<div class="split why"><section class="cell" data-test></section><section class="cell" data-news></section></div>` : html`<div class="split why"><section class="cell" data-why></section><section class="cell" data-test></section></div><section class="cell" data-news></section>`}</div>
-      <aside><div class="cell plan" data-plan></div></aside></div>`
+      </div>`
     const input = $('[name=sym]', el)
     suggest(input)
     input.onfocus = () => input.select()
@@ -117,7 +120,7 @@ const study = {
       this.hide()
       this.d = null
       this.council = null
-      for (const k of ['who', 'deal', 'frames', 'ohlc', 'chart', 'tools', 'plan', 'why', 'test', 'ml', 'joint', 'press', 'council', 'news', 'peers']) { const el = $(`[data-${k}]`); if (el) slot(el, k === 'plan' ? html`<p class="err">${e.message}</p>` : '') }
+      for (const k of ['who', 'deal', 'frames', 'ohlc', 'chart', 'tools', 'plan', 'why', 'test', 'ml', 'joint', 'press', 'council', 'news', 'peers']) { const el = $(`[data-${k}]`); if (el) slot(el, k === 'who' ? html`<p role="alert" class="err">${e.message}</p>` : '') }
     } finally { main.classList.remove('loading') }
   },
   /** Các khung tự tải riêng: học máy, hội đồng, tin tức. Không phụ thuộc khung giờ đang xem. */
@@ -163,10 +166,10 @@ const study = {
   quote(q) {
     const d = this.d
     const held = S.st.positions.some(p => p.symbol === d.symbol), watched = S.st.watch.includes(d.symbol)
-    slot($('[data-deal]'), html`<button class="buy" data-do="buy" data-symbol="${d.symbol}">Mua</button>${held ? html`<button class="sell" data-do="sell" data-symbol="${d.symbol}">Bán</button>` : ''}<button data-do="watch" data-symbol="${d.symbol}" data-on="${watched ? '' : 1}">${watched ? 'Bỏ theo dõi' : 'Theo dõi'}</button>`)
-    slot($('[data-who]'), html`${candle(q, 78, 26)}<div><div class="bar" style="gap:4px 20px"><span class="px ${tone(q)}" data-px="${d.symbol}">${price(q.price)}</span><span class="${tone(q)}">${signed(q.price - q.ref, S.m === 'vn' ? 2 : q.price < 1 ? 5 : 2)} (${spct(q.price / q.ref - 1, 2)})</span>
-      ${q.ceil ? html`<span class="legend"><span>Trần <b class="ceil">${price(q.ceil)}</b></span><span>Sàn <b class="floor">${price(q.floor)}</b></span><span>Tham chiếu <b class="ref">${price(q.ref)}</b></span></span>` : ''}${q.traded ? html`<span class="legend"><span>Mở <b>${price(q.o)}</b></span><span>Cao <b>${price(q.h)}</b></span><span>Thấp <b>${price(q.l)}</b></span><span>Khối lượng <b>${short(q.vol)}</b></span></span>` : ''}</div>
-      <p class="sub">${[d.name, d.board === 'UPCOM' ? 'UPCoM' : d.board].filter(Boolean).join(', ')}</p></div>`)
+    slot($('[data-deal]'), html`<button class="buy" data-do="buy" data-symbol="${d.symbol}">Mua</button>${held ? html`<button class="sell" data-do="sell" data-symbol="${d.symbol}">Bán</button>` : ''}<button data-do="watch" data-symbol="${d.symbol}" aria-pressed="${watched ? 'true' : 'false'}" data-on="${watched ? '' : 1}">${icon('theo-doi')} ${watched ? 'Bỏ theo dõi' : 'Theo dõi'}</button>`)
+    slot($('[data-who]'), html`<div class="last-quote">${candle(q, 46, 15)}<div><div class="bar"><span class="px ${tone(q)}" data-px="${d.symbol}">${price(q.price)}</span><span class="${tone(q)}">${signed(q.price - q.ref, S.m === 'vn' ? 2 : q.price < 1 ? 5 : 2)} (${spct(q.price / q.ref - 1, 2)})</span></div>
+      <p class="sub">${[d.name, d.board === 'UPCOM' ? 'UPCoM' : d.board].filter(Boolean).join(', ')}</p></div></div>
+      <div class="quote-stats">${q.ceil ? html`<span class="legend"><span>Trần <b class="ceil">${price(q.ceil)}</b></span><span>Sàn <b class="floor">${price(q.floor)}</b></span><span>Tham chiếu <b class="ref">${price(q.ref)}</b></span></span>` : ''}${q.traded ? html`<span class="legend"><span>Mở <b>${price(q.o)}</b></span><span>Cao <b>${price(q.h)}</b></span><span>Thấp <b>${price(q.l)}</b></span><span>Khối lượng <b>${short(q.vol)}</b></span></span>` : ''}</div>`)
   },
   draw() {
     this.chart?.destroy()
@@ -189,10 +192,10 @@ const study = {
     const d = this.d, p = this.plan, el = $('[data-plan]'), h = S.st.positions.find(x => x.symbol === d.symbol), sig = d.signal
     const caution = !sig ? '' : { sell: 'Tín hiệu đang nghiêng bán nên quy tắc không mua lúc này. Phần dưới chỉ giúp tính khối lượng nếu bạn vẫn muốn vào lệnh.',
       none: 'Chưa đủ điểm để quy tắc mua. Phần dưới chỉ giúp tính khối lượng nếu bạn vẫn muốn vào lệnh.', wait: `Giá đang cao hơn MA20 tới ${num(sig.far, 1)} lần mức dao động một nến, dễ thành mua đuổi. Quy tắc chờ giá về gần MA20.` }[sig.key]
-    slot(el, html`${h ? html`<div class="held"><div class="bar"><h2>Đang giữ ${qty(h.qty)} ${units()}</h2></div>
+    slot(el, html`${h ? html`<div class="held"><div class="bar"><h2>${icon('danh-muc')} Đang giữ ${qty(h.qty)} ${units()}</h2></div>
         <p style="margin:4px 0 10px">Giá vốn ${price(h.avg)}, <b class="${dir(h.pnl)}">${gain(h.pnl)} (${spct(h.ret)})</b>. ${h.stop ? `Dừng lỗ ${price(h.stop)}` : 'Chưa đặt dừng lỗ'}${h.target ? `, mục tiêu ${price(h.target)}` : ''}.</p>
         <div class="bar"><button class="slim" data-do="sell" data-symbol="${d.symbol}">Ghi lệnh bán</button><button class="slim" data-do="plan" data-symbol="${d.symbol}">Sửa dừng lỗ</button></div></div>` : ''}
-      <h2>${h ? 'Kế hoạch mua thêm' : 'Kế hoạch mua'}</h2>
+      <h2>${icon('luyen-tap')} ${h ? 'Kế hoạch mua thêm' : 'Kế hoạch mua'}</h2>
       ${p ? html`${caution ? html`<p class="note">${caution}</p>` : ''}
       <div data-loss></div>
       <div class="pair">${[['entry', 'Giá vào'], ['stop', 'Dừng lỗ'], ['target', 'Mục tiêu'], ['risk', 'Rủi ro (% tài sản)']].map(([k, v]) => html`<label><span>${v}</span><input name="${k}" inputmode="decimal" autocomplete="off" value="${plainNum(p[k])}"></label>`)}</div>

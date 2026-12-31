@@ -108,13 +108,14 @@ class Shelf extends Zone {
 export function priceChart(el, legend, d, { plan, onDrag, rule, range, marks, zone: shelf0 }) {
   const chart = LC.createChart(el, { ...common(), timeScale: { ...common().timeScale, rightOffset: 13, timeVisible: intraday(d.bars.d[0]) } })
   const up = css('up'), down = css('down')
-  const view = intraday(d.bars.d[0]) ? 160 : 150
+  // Chừa chỗ cho nhãn giá và khoảng dự báo, vẫn có thể thu nhỏ để xem toàn bộ.
+  const view = Math.min(intraday(d.bars.d[0]) ? 160 : 150, Math.max(42, Math.floor((el.clientWidth - 64) / 4.5) - (range ? 21 : 13)))
   const small = d.price < 1, step = S.m === 'vn' ? .01 : d.tick
   const format = { type: 'custom', minMove: step, formatter: x => price(x) }
   const b = d.bars, T = b.d.map((x, i) => stamp(x, b.t[i]))
   let grab = null, fit = []
   const candles = chart.addSeries(LC.CandlestickSeries, { upColor: css('page'), borderUpColor: up, wickUpColor: up, downColor: down, borderDownColor: down, wickDownColor: down,
-    priceFormat: format, priceLineColor: css('edge'), priceLineStyle: 1, autoscaleInfoProvider: original => {
+    priceFormat: format, priceLineColor: css('ink2'), priceLineStyle: 1, autoscaleInfoProvider: original => {
       const r = original()   // nới trục giá để luôn thấy dừng lỗ và mục tiêu
       for (const v of fit) if (r?.priceRange && v) { r.priceRange.minValue = Math.min(r.priceRange.minValue, v); r.priceRange.maxValue = Math.max(r.priceRange.maxValue, v) }
       return r
@@ -189,7 +190,7 @@ export function priceChart(el, legend, d, { plan, onDrag, rule, range, marks, zo
   // kéo đường dừng lỗ và mục tiêu bằng chuột
   const near = e => {
     const y = e.clientY - el.getBoundingClientRect().top
-    return ['stop', 'target'].find(k => plan?.[k] && Math.abs(candles.priceToCoordinate(plan[k]) - y) < 6)
+    return ['stop', 'target'].find(k => plan?.[k] && Math.abs(candles.priceToCoordinate(plan[k]) - y) < (e.pointerType === 'touch' ? 12 : 6))
   }
   const free = on => chart.applyOptions({ handleScroll: on, handleScale: on })
   el.addEventListener('pointerdown', e => { grab = near(e); if (grab) { free(false); el.setPointerCapture(e.pointerId) } }, true)
