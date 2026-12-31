@@ -187,14 +187,19 @@ class Service:
         fired = self._fire(alerts, quotes)
         return {
             "market": market, "book": self.book, "conf": conf, "session": session(market), "next": ledger.trade_day(now_vn()).isoformat() if market == "vn" else None, "settle": ledger.settle_day(ledger.trade_day(now_vn()).isoformat()).isoformat() if market == "vn" else None, "now": now_vn().isoformat(timespec="minutes"), "log": self.recent(market, 8),
-            "holidays": holidays.warning(now_vn().date()) if market == "vn" else None,
             "index": self.mk.index_quote(market), "side": side, "error": self.mk.status[market],
             "summary": {"equity": equity, "cash": book["cash"], "free": book["cash"] - book["coming"] - hold, "coming": book["coming"], "due": book["due"], "hold": hold, "stock": stock, "unreal": sum(r["pnl"] for r in rows),
                         "realized": book["realized_total"], "invested": book["invested"], "day": sum(r["day"] for r in rows),
                         "at_risk": sum(r["at_risk"] or 0 for r in rows), "no_stop": sum(not r["stop"] for r in rows), "fees": book["fees"]},
-            "positions": rows, "todo": coach.todo(market, book, rows, equity, conf, side, INDEX_NAME[market], assumed) if txs else [],
+            "positions": rows, "todo": coach.todo(market, book, rows, equity, conf, side, INDEX_NAME[market], assumed) + self._calendar(market) if txs else [],
             "watch": watch, "quotes": quotes, "alerts": alerts, "fired": fired, "count": len(txs), "demo": any(t["demo"] for t in txs),
         }
+
+    @staticmethod
+    def _calendar(market):
+        """Thiếu lịch nghỉ lễ thì nói ra ở mục Cần xử lý và trong bản tin, không lẳng lặng tính bừa ngày hàng và tiền về."""
+        say = market == "vn" and holidays.warning(now_vn().date())
+        return [{"level": 1, "symbol": None, "text": say, "action": None}] if say else []
 
     @staticmethod
     def _today(p, px, ref, since):

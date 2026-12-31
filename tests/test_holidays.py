@@ -71,6 +71,12 @@ class Missing(unittest.TestCase):
     def test_a_year_without_a_list_still_knows_the_fixed_days(self):
         self.assertEqual([ledger.working(date.fromisoformat(d)) for d in ("2028-05-01", "2028-05-02", "2025-11-24", "2028-11-24")], [False, True, True, False])
 
+    def test_the_to_do_list_says_so_for_shares_only(self):
+        with mock.patch.object(service, "now_vn", return_value=datetime(2027, 12, 20, 9, 30, tzinfo=VN)):
+            self.assertEqual([[x["text"] for x in service.Service._calendar(m)] for m in ("vn", "crypto")], [[holidays.warning(date(2027, 12, 20))], []])
+        with mock.patch.object(service, "now_vn", return_value=datetime(2027, 6, 1, 9, 30, tzinfo=VN)):
+            self.assertEqual(service.Service._calendar("vn"), [])
+
     def test_the_daily_job_tells_once_per_missing_year(self):
         said, box = [], {"vault": {"on": False}, "daily.conf": {"on": False}}
         d = daily.Daily(SimpleNamespace(db=SimpleNamespace(get=box.get), mk=None), None, None, None, SimpleNamespace(say=lambda text, *a, **k: said.append((text, *a, k))))
