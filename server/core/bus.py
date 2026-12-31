@@ -1,0 +1,35 @@
+"""Nơi mọi phần báo chuyện vừa xảy ra: khớp lệnh, chạm giá, tin mới. Trang đang mở, cửa sổ Windows và điện thoại cùng nghe từ đây."""
+from __future__ import annotations
+
+import threading
+import traceback
+from collections import deque
+
+from .db import stamp
+
+
+class Bus:
+    def __init__(self, db):
+        self.db, self.n, self.rows, self.ears, self.guard = db, 0, deque(maxlen=60), [], threading.Lock()
+
+    def say(self, text, to="", level=1, key=None, kind="note", title="Sổ giao dịch"):
+        """level 1: hiện trong phần mềm. 2: báo thêm ra Windows và điện thoại. 3: như 2 nhưng gấp.
+
+        Có key thì mỗi chuyện chỉ báo một lần, kể cả sau khi tắt mở lại phần mềm.
+        """
+        with self.guard:
+            if key:
+                said = self.db.get("said") or {}
+                if key in said:
+                    return False
+                said[key] = stamp()[:10]
+                self.db.put("said", dict(sorted(said.items(), key=lambda x: x[1])[-500:]))
+            self.n += 1
+            row = {"id": self.n, "at": stamp(), "text": text, "to": to, "level": level, "kind": kind, "title": title}
+            self.rows.append(row)
+        for f in list(self.ears):
+            try:
+                f(row)
+            except Exception:
+                traceback.print_exc()
+        return True

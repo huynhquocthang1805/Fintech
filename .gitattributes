@@ -1,0 +1,8 @@
+# Mã nguồn luôn xuống dòng kiểu LF, kể cả khi Git trên Windows đặt core.autocrlf=true.
+* text=auto eol=lf
+
+# File nhị phân: giữ nguyên từng byte.
+*.npz binary
+*.woff2 binary
+*.png binary
+*.ico binary

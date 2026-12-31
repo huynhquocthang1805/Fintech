@@ -1,0 +1,7 @@
+{
+  "name": "so-giao-dich",
+  "productName": "Sổ giao dịch",
+  "version": "2.5.0",
+  "description": "Theo dõi giao dịch, bot phân tích và luyện tập đầu tư",
+  "main": "main.js"
+}

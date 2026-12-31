@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sổ giao dịch</title>
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme:dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+</head>
+<body>
+<header class="side">
+  <a class="brand" href="#danh-muc"><svg class="logo" viewBox="0 0 20 28" aria-hidden="true"><path d="M10 1v26"/><rect x="4" y="7" width="12" height="14"/></svg><span>Sổ giao dịch</span></a>
+  <button type="button" class="primary" id="open-tx">Ghi lệnh</button>
+  <div class="seg" role="group" aria-label="Thị trường">
+    <button type="button" data-market="vn">Cổ phiếu</button>
+    <button type="button" data-market="crypto">Crypto</button>
+  </div>
+  <nav aria-label="Các trang">
+    <a href="#danh-muc" data-view="danh-muc">Danh mục</a>
+    <a href="#nhat-ky" data-view="nhat-ky">Lịch sử</a>
+    <a href="#danh-gia" data-view="danh-gia">Đánh giá</a>
+    <a href="#bang-gia" data-view="bang-gia" class="gap">Bảng giá</a>
+    <a href="#phan-tich" data-view="phan-tich">Phân tích</a>
+    <a href="#theo-doi" data-view="theo-doi">Theo dõi</a>
+    <a href="#xu-huong" data-view="xu-huong">Xu hướng</a>
+    <a href="#tin-tuc" data-view="tin-tuc">Tin tức</a>
+    <a href="#bot" data-view="bot" class="gap">Bot AI</a>
+    <a href="#choi" data-view="choi">Chơi trực tiếp</a>
+    <a href="#thu-chien-luoc" data-view="thu-chien-luoc">Thử chiến lược</a>
+    <a href="#hoc" data-view="hoc">Học</a>
+  </nav>
+  <div class="foot">
+    <button type="button" id="open-book" aria-pressed="false"><span>Luyện tập</span></button>
+    <div class="tools"><a href="#bang-dien" data-sign="bang-dien" aria-label="Bảng điện toàn màn hình" title="Bảng điện toàn màn hình"></a><button type="button" id="open-mini" data-sign="mini" aria-label="Cửa sổ mini luôn nổi" title="Cửa sổ mini luôn nổi" hidden></button><button type="button" id="mute" data-sign="tieng" aria-label="Tiếng báo" title="Tiếng báo"></button><a href="#cai-dat" id="open-settings" data-sign="cai-dat" aria-label="Cài đặt" title="Cài đặt"></a></div>
+  </div>
+</header>
+<div class="page">
+  <div class="tick" id="tick" aria-label="Chỉ số thị trường"><button type="button" class="icon back" data-back disabled></button><button type="button" class="finder" data-find aria-label="Tìm nhanh"><span data-sign="find"></span><span class="long">Tìm mã, trang, việc cần làm</span><kbd class="long">Ctrl K</kbd></button><div class="ixs" data-ix></div><span class="sub now" data-now></span></div>
+  <div id="notice" role="status"></div>
+  <main id="main" tabindex="-1"></main>
+</div>
+<nav class="dock" aria-label="Thanh dưới">
+  <a href="#danh-muc" data-view="danh-muc">Danh mục</a>
+  <a href="#bang-gia" data-view="bang-gia">Bảng giá</a>
+  <button type="button" class="add" data-add aria-label="Ghi lệnh"></button>
+  <a href="#tin-tuc" data-view="tin-tuc">Tin tức</a>
+  <button type="button" data-more data-sign="them">Thêm</button>
+</nav>
+<div id="toasts" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+<dialog id="find" aria-label="Tìm nhanh"></dialog>
+<dialog id="more" aria-label="Mọi trang"></dialog>
+<dialog id="zone" aria-label="Danh sách mã theo ngành"></dialog>
+<script src="vendor/lightweight-charts.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
