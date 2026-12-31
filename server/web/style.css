@@ -1556,3 +1556,31 @@ tr.grand .how{font-weight:400}
   .workspace .orders td:last-child{padding:0;text-align:end}
   .orders td:last-child:empty,.orders td.wrap:empty{display:none}
 }
+
+.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
+.workspace :is([data-cal],.stack):empty{display:none}
+.assessment .cal{align-items:stretch}
+.assessment .cal-day .pulls{border-block:1px solid var(--line);padding-block:10px;margin-block:12px}
+.assessment .cal-sum{padding:10px 0;border-top:1px solid var(--line);margin:12px 0 4px}
+.assessment .cal-sum a{color:var(--accent);font-weight:600}
+.assessment .cal-grid{gap:4px}
+.cal-grid>button,.cal-grid>.none{border-radius:6px}
+.cal-grid>button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:0;box-shadow:inset 0 0 0 2px var(--page)}
+.cal-grid>button:focus-visible{outline:3px solid var(--focus);outline-offset:1px;z-index:1}
+.assessment .hero{font-size:clamp(28px,3vw,38px);margin-block:8px}
+.assessment .kpis{border-top:1px solid var(--line);padding-top:16px}
+.assessment .habit:first-of-type{padding-top:16px}
+@media(max-width:760px){
+  .assessment .cal>.panel:first-child{padding-inline:10px}
+  .assessment .cal .end.bar{width:100%;gap:4px;justify-content:space-between}
+  .assessment .cal .seg{margin-left:auto}
+  .assessment .cal-name{min-width:0;font-size:14px}
+  .assessment [data-turn]{min-width:34px;min-height:42px}
+  .assessment .cal-grid{gap:3px}
+  .cal-grid>button{padding:5px 3px;font-stretch:86%;min-height:64px}
+  .cal-grid .no{gap:2px}
+  .cal-grid .no i{padding:0 3px}
+  .cal-grid .sub{font-size:12px}
+  .cal-grid.weekend{overflow:auto;grid-template-columns:repeat(7,minmax(62px,1fr));padding:3px}
+  .assessment .pulls.wide li{grid-template-columns:minmax(0,1fr) minmax(36px,18%) auto}
+}

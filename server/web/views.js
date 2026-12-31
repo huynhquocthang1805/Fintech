@@ -347,7 +347,7 @@ const watch = {
 // ======================================================= đánh giá
 const review = {
   async show(el) {
-    el.innerHTML = html`<h1 class="hide">Đánh giá</h1><div data-cal></div><div data-body></div>`
+    el.innerHTML = html`<h1 class="hide">Đánh giá</h1><div class="workspace assessment"><div data-cal></div><div class="stack" data-body></div></div>`
     // cùng một sổ thì lịch vẫn ở tháng, ngày đang xem dở
     const of = `${S.m}.${S.book}`, old = this.cal
     this.cal = new Calendar($('[data-cal]'))
@@ -361,11 +361,11 @@ const review = {
 }
 function judged(r, h) {
   const s = r.stats
-  if (!s.n) return html`<section class="cell row">${panel(h)}</section><div class="empty"><h2>Chưa có vị thế nào đã đóng</h2><p>Trang này rút ra điểm mạnh, điểm yếu từ các lệnh bạn đã mua rồi bán hết. Bán xong vị thế đầu tiên là bắt đầu có số liệu.</p></div>`
+  if (!s.n) return html`<section class="cell panel">${panel(h)}</section><div class="panel empty"><h2>Chưa có vị thế nào đã đóng</h2><p>Trang này rút ra điểm mạnh, điểm yếu từ các lệnh bạn đã mua rồi bán hết. Bán xong vị thế đầu tiên là bắt đầu có số liệu.</p></div>`
   const sure = s.n >= 30 ? '' : ` Mới có ${s.n} vị thế nên khoảng sai số còn rộng, từ 30 trở lên mới đáng tin.`
   const groups = (title, rows) => html`<table><thead><tr><th>${title}</th><th>Vị thế</th><th>Thắng</th><th>Lãi/lỗ TB</th><th>Tổng</th></tr></thead><tbody>${rows.map(x => html`<tr><td>${link(x.name)}</td><td>${num(x.n)}</td><td>${pct(x.win_rate, 0)}</td><td class="${dir(x.ret)}">${spct(x.ret)}</td><td class="${dir(x.total)}">${gain(x.total)}</td></tr>`)}</tbody></table>`
-  return html`<div class="split half"><section class="cell">${panel(h)}</section><section class="cell">${reasons(r.tags)}</section></div>
-    <div class="split review"><section class="cell"><p class="lab">Trung bình mỗi vị thế đã đóng</p><p class="hero ${dir(s.expect)}">${gain(s.expect)}</p>
+  return html`<div class="split half"><section class="cell panel">${panel(h)}</section><section class="cell panel">${reasons(r.tags)}</section></div>
+    <div class="split review"><section class="cell panel"><p class="lab">Trung bình mỗi vị thế đã đóng</p><p class="hero ${dir(s.expect)}">${gain(s.expect)}</p>
       <p>${num(s.n)} vị thế, tổng <b class="${dir(s.total)}">${gain(s.total)}</b> sau phí và thuế</p>
       <h3 style="margin-top:22px">Tỷ lệ thắng ${pct(s.win_rate, 0)}${s.breakeven != null ? `, cần ${pct(s.breakeven, 0)} để hòa vốn` : ''}</h3>
       <div class="rate" role="img" aria-label="Tỷ lệ thắng ${pct(s.win_rate, 0)}, khoảng tin cậy ${pct(s.ci[0], 0)} đến ${pct(s.ci[1], 0)}"><span class="track"></span><span class="ci" style="left:${s.ci[0] * 100}%;width:${(s.ci[1] - s.ci[0]) * 100}%"></span>
@@ -375,11 +375,11 @@ function judged(r, h) {
       <div><dt>Lãi/lỗ theo rủi ro đặt trước</dt><dd>${s.avg_r == null ? '–' : signed(s.avg_r, 2) + ' lần'}<small>${s.with_r}/${s.n} vị thế có dừng lỗ</small></dd></div>
       <div><dt>Phí và thuế đã trả</dt><dd>${money(s.fees)}</dd></div>
       <div><dt>Sụt giảm sâu nhất</dt><dd>${pct(r.dd)}<small>${r.index_name} ${pct(r.index_dd)}</small></dd></div></dl></section>
-    <section class="cell"><h2>Nhận xét từ lệnh của bạn</h2>${r.habits.length ? r.habits.map(h => html`<div class="habit"><span class="${{ good: 'up', bad: 'down', warn: 'ref' }[h.level]}">${icon(h.level)}</span><div><h3>${h.title}</h3><p>${h.text}</p></div></div>`) : html`<p class="sub" style="margin-top:6px">Cần ít nhất 5 vị thế đã đóng để bắt đầu nhận xét.</p>`}</section></div>
-    <div class="split review"><section><div class="cell" style="padding-bottom:4px"><h2>Theo mã</h2></div><div class="scroll">${groups('Mã', r.symbols)}</div></section>
-    <section><div class="cell" style="padding-bottom:4px"><h2>Theo tháng</h2></div><div class="scroll"><table><thead><tr><th>Tháng</th><th>Danh mục</th><th>${r.index_name}</th><th>Đã chốt</th></tr></thead>
+    <section class="cell panel"><h2>Nhận xét từ lệnh của bạn</h2>${r.habits.length ? r.habits.map(h => html`<div class="habit"><span class="${{ good: 'up', bad: 'down', warn: 'ref' }[h.level]}">${icon(h.level)}</span><div><h3>${h.title}</h3><p>${h.text}</p></div></div>`) : html`<p class="sub" style="margin-top:6px">Cần ít nhất 5 vị thế đã đóng để bắt đầu nhận xét.</p>`}</section></div>
+    <div class="split review"><section class="panel"><div class="cell" style="padding-bottom:4px"><h2>Theo mã</h2></div><div class="scroll">${groups('Mã', r.symbols)}</div></section>
+    <section class="panel"><div class="cell" style="padding-bottom:4px"><h2>Theo tháng</h2></div><div class="scroll"><table><thead><tr><th>Tháng</th><th>Danh mục</th><th>${r.index_name}</th><th>Đã chốt</th></tr></thead>
     <tbody>${r.months.map(x => html`<tr><td>${x.month.split('-').reverse().join('/')}</td><td class="${dir(x.mine)}">${spct(x.mine)}</td><td class="${dir(x.index)}">${spct(x.index)}</td><td class="${dir(x.realized)}">${x.realized ? gain(x.realized) : ''}</td></tr>`)}</tbody></table></div></section></div>
-    <section><div class="cell" style="padding-bottom:4px"><h2>Các vị thế đã đóng</h2></div><div class="scroll"><table><thead><tr><th>Mã</th><th>Mua</th><th>Bán hết</th><th>Số ngày</th><th>Khối lượng</th><th>Giá vốn</th><th>Giá bán sau phí</th><th>Lãi/lỗ</th><th>So với rủi ro</th><th class="l">Lý do</th></tr></thead>
+    <section class="panel"><div class="cell" style="padding-bottom:4px"><h2>Các vị thế đã đóng</h2></div><div class="scroll"><table><thead><tr><th>Mã</th><th>Mua</th><th>Bán hết</th><th>Số ngày</th><th>Khối lượng</th><th>Giá vốn</th><th>Giá bán sau phí</th><th>Lãi/lỗ</th><th>So với rủi ro</th><th class="l">Lý do</th></tr></thead>
     <tbody>${r.closed.map(x => html`<tr><td>${link(x.symbol)}</td><td>${dmy(x.opened)}</td><td>${dmy(x.closed)}</td><td>${num(x.days)}</td><td>${qty(x.qty)}</td><td>${price(x.buy)}</td><td>${price(x.sell)}</td><td class="${dir(x.pnl)}">${gain(x.pnl)}<small class="${dir(x.pnl)}">${spct(x.ret)}</small></td><td>${x.r == null ? '' : signed(x.r, 1) + ' lần'}</td><td class="l">${x.tag}</td></tr>`)}</tbody></table></div></section>`
 }
 
