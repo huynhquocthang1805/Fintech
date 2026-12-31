@@ -488,8 +488,14 @@ class Forum:
         g = self.read()
         return self._keep(g, self.plain(g)) if g else None
 
+    def on(self):
+        """Bản web cho quản trị viên tắt phòng họp. Trên máy cá nhân luôn mở."""
+        return (self.db.get("forum.conf") or {}).get("on", True)
+
     def auto(self):
         """Mỗi chiều, khi bảng học máy của phiên vừa đóng đã xong thì tự họp một lần bằng số liệu. Trả về cuộc họp nếu là lần mới."""
+        if not self.on():
+            return None
         ix = self.mk.index("vn")
         day = ix["d"][last_closed("vn", "1d", ix)] if ix["d"] else None
         if not day or not self.k or self.db.all("SELECT 1 FROM forum WHERE day=? AND mode='so'", day) or self.ai.ml.kept().get("day") != day:
@@ -498,7 +504,7 @@ class Forum:
 
     def page(self):
         """Lần họp gần nhất (AI đứng trước nếu cùng phiên), các lần trước, và bảng điểm."""
-        now = self.quick()
+        now = self.quick() if self.on() else None
         rows = self.db.all("SELECT id, day, at, mode, px, p, body FROM forum ORDER BY day DESC, mode='ai' DESC, id DESC LIMIT 60")
         last = {**json.loads(rows[0]["body"]), "at": rows[0]["at"]} if rows else now
         if last:

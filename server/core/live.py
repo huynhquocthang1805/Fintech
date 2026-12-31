@@ -28,6 +28,7 @@ NAMES = {"VNINDEX": "VN-Index", "VN30": "VN30", "HNX": "HNX", "UPCOM": "UPCoM"}
 PX, REF, CEIL, FLOOR, O, H, L, VOL, VAL, BUY, SELL, FOREIGN, BID, ASK = range(14)
 WHALE = 1.0         # tỷ đồng: từ mức này thì gọi là lệnh lớn
 QUIET = 45          # chừng này giây không nhận được gì thì coi như đứt
+WIDE = 200          # quá chừng này coin thì nhận luôn bảng mọi coin, một kết nối không ghép thêm tên được nữa
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 
@@ -130,7 +131,11 @@ class Sub:
     def __init__(self, who, market, everyone, symbols, focus=None):
         self.who, self.m, self.all, self.syms, self.focus = who, market, everyone, frozenset(symbols), focus
         self.dirty, self.tape, self.notes, self.ix, self.depth, self.ev, self.seen = set(), deque(maxlen=400), deque(maxlen=40), True, False, threading.Event(), None
-        self.big = deque(maxlen=60)
+        self.big, self.gone = deque(maxlen=60), False      # gone: thôi đẩy, đóng kết nối của trang này
+
+    def cut(self):
+        self.gone = True
+        self.ev.set()
 
 
 class Live:
@@ -159,8 +164,8 @@ class Live:
         """Các mã phải nhận giá dù trang không hỏi, gộp của mọi người. Ai đang mở trang thì kèm cả mã người đó theo dõi."""
         at, got = self.basis[m]
         if time.time() - at > 4:
-            here = {s.who for s in list(self.subs) if s.m == m}
-            got = {g: set(g.symbols(m) if g in here else g.vital(m)) for g in list(self.patrol.guards)}
+            here, got = {s.who for s in list(self.subs) if s.m == m}, {}
+            self.patrol.each(lambda g: got.update({g: set(g.symbols(m) if g in here else g.vital(m))}))
             self.basis[m] = (time.time(), got)
         return set().union(*got.values())
 
@@ -531,19 +536,22 @@ class Live:
 
     def _hold_crypto(self, host):
         want = self.wanted("crypto")
-        names = ["!miniTicker@arr"] if "*" in want else [f"{s.lower()}@miniTicker" for s in sorted(want)][:200]
+        every = "*" in want or len(want) > WIDE
+        names = ["!miniTicker@arr"] if every else [f"{s.lower()}@miniTicker" for s in sorted(want)]
         w = Wire(f"{host}/stream?streams=" + "/".join(names))
         try:
             self._set("crypto", "live")
-            self.joined["crypto"] = want
+            self.joined["crypto"] = want | {"*"} if every else want
             heard, looked = time.time(), time.time()
             while True:
                 now = time.time()
                 if now - looked > 1:
                     looked = now
                     new = self.wanted("crypto")
-                    if not self.active("crypto") or ("*" in new) != ("*" in want) or not (new <= want or "*" in want):
+                    if not self.active("crypto") or ("*" in new or len(new) > (WIDE * 0.75 if every else WIDE)) != every or not (every or new <= want):
                         return
+                    if every:
+                        self.joined["crypto"] = new | {"*"}
                 if now - heard > QUIET:
                     raise Closed("im lặng quá lâu")
                 if not w.ready(0.5):
@@ -567,7 +575,7 @@ class Live:
         was = r and r[PX]
         new = [px, o, None, None, o, num(x.get("h")), num(x.get("l")), num(x.get("v")), num(x.get("q")), None, None, None, None, None]
         if r is None:
-            if "*" in self.joined["crypto"] and s not in self.board.coin_memo[1] and s not in self.always("crypto"):
+            if "*" in self.joined["crypto"] and s not in self.joined["crypto"] and s not in self.board.coin_memo[1] and s not in self.always("crypto"):
                 return      # đồng ổn định giá, cặp quá ít giao dịch: bảng không hiện nên bỏ qua
             rows[s] = new
         elif r != new:
@@ -605,7 +613,7 @@ class Live:
                 self.quotes("crypto", sorted(want), 2)
             self.last["crypto"] = time.time()
             return
-        if len(want) > 300:
+        if len(want) > 135:
             self.board.live()
             want = self.always("vn")
         part = sorted(want)[:135]

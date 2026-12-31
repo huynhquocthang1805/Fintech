@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from . import coach, facts, fmt, llm, outlook, peers
 from .board import Board
 from .forum import Forum
-from .info import Info
+from .info import Info, kept
 from .ml.bot import Learner
 from .market import COINS, INDEX_NAME, VN_TZ, NotFound, Offline, clean, last_closed, now_vn, session
 from .pressure import Pressure
@@ -197,8 +197,8 @@ class Minds(Speaker):
 class Bots(Speaker):
     """Phần của một người: kết nối AI, hội đồng, nhận định, trợ lý và bảng chấm điểm. Số liệu thị trường lấy từ minds."""
 
-    def __init__(self, db, market, minds):
-        super().__init__(llm.Settings(db))
+    def __init__(self, db, market, minds, conf=None):
+        super().__init__(conf or llm.Settings(db))
         self.db, self.mk = db, market
         self.info, self.board, self.ml, self.press, self.view, self.forum = minds.info, minds.board, minds.ml, minds.press, minds.view, minds.forum
 
@@ -550,7 +550,7 @@ class Bots(Speaker):
                 p = (r["right"] * r["n"] + 0.5 * PRIOR) / (r["n"] + PRIOR)
                 out[back[r["name"]]] = {"n": r["n"], "right": round(r["right"], 3), "w": round(max(0.4, min(2.5, p / (1 - p))), 2)}
             return out
-        return self.info._keep(f"trust.{market}", 6 * 3600, load) or {}
+        return kept(self.db, f"trust.{market}", 6 * 3600, load) or {}
 
     def vote(self, market, done):
         """Gộp lập trường các bot, bot đúng nhiều hơn thì nặng hơn, chắc hơn thì nặng hơn. Thang −1 đến 1."""

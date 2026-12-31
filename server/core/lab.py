@@ -240,13 +240,12 @@ def score(curve, dates):
     return {"total": float(curve[-1] - 1), "cagr": float(curve[-1] ** (250 / max(n, 60)) - 1) if curve[-1] > 0 else -1.0, "dd": float((curve / top - 1).min())}
 
 
-class Lab:
-    def __init__(self, db, market, board):
-        self.db, self.mk, self.board = db, market, board
-        self.path = db.path.parent / "lich-su-dai.npz"
-        self.busy, self.step, self.error, self.lock, self.deep = False, "", None, threading.Lock(), None
+class Past:
+    """Kho lịch sử dài của mọi mã, nặng nên cả phần mềm chỉ giữ một bản."""
 
-    # ----- kho lịch sử dài -----
+    def __init__(self, market, board, path):
+        self.mk, self.board, self.path = market, board, path
+        self.busy, self.step, self.error, self.lock, self.deep = False, "", None, threading.Lock(), None
 
     def load(self):
         if self.deep is None and self.path.exists():
@@ -313,6 +312,15 @@ class Lab:
             self.error = f"Phần tải lịch sử gặp lỗi: {type(e).__name__}."
         finally:
             self.busy = False
+
+
+class Lab:
+    """Chiến lược của một người và phần chạy thử trên kho lịch sử dài."""
+
+    def __init__(self, db, market, board, past=None):
+        self.db, self.mk, self.board = db, market, board
+        self.past = past or Past(market, board, db.path.parent / "lich-su-dai.npz")
+        self.load, self.status, self.fetch = self.past.load, self.past.status, self.past.fetch
 
     # ----- chạy thử -----
 

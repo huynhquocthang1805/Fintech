@@ -35,7 +35,7 @@ class Newsroom:
         """everyone(): mọi mã đang niêm yết. core: nhóm mã lớn, nhắc tên trống không cũng nhận."""
         self.db, self.info, self.patrol, self.everyone, self.core = db, info, patrol, everyone, core
         self.pool, self.tags, self.at, self.bad, self.turn, self.born = ThreadPoolExecutor(6), {}, {"vn": 0.0, "crypto": 0.0}, {}, threading.Lock(), time.time()
-        self.seen_by = 0.0        # lần cuối có người mở phần mềm
+        self.seen_by, self.beat = 0.0, 0.0        # lần cuối có người mở phần mềm, lần cuối vòng đọc tin còn chạy
 
     # ----- đọc nguồn -----
 
@@ -173,6 +173,7 @@ class Newsroom:
 
     def loop(self):
         while True:
+            self.beat = time.time()
             for m in ("vn", "crypto"):
                 h = mk.now_vn().hour
                 gap = 60 if time.time() - self.seen_by < 180 else 150 if 6 <= h < 23 else 900

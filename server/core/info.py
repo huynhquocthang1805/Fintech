@@ -92,6 +92,19 @@ def rss(data, source):
     return out
 
 
+def kept(db, key, ttl, load):
+    """Lấy bản lưu trong db nếu còn mới, hỏng mạng thì dùng tạm bản cũ."""
+    at, body = db.cached(key)
+    if body is not None and time.time() - at < ttl:
+        return body
+    try:
+        body = load()
+        db.keep(key, body)
+    except (mk.Offline, mk.NotFound, ET.ParseError, KeyError, TypeError, ValueError, IndexError):
+        pass
+    return body
+
+
 class Info:
     def __init__(self, db):
         self.db = db
@@ -99,16 +112,7 @@ class Info:
         self.room, self.last_market = None, "vn"      # room: phòng tin, xem newsroom.py
 
     def _keep(self, key, ttl, load):
-        """Lấy bản lưu nếu còn mới, hỏng mạng thì dùng tạm bản cũ."""
-        at, body = self.db.cached(key)
-        if body is not None and time.time() - at < ttl:
-            return body
-        try:
-            body = load()
-            self.db.keep(key, body)
-        except (mk.Offline, mk.NotFound, ET.ParseError, KeyError, TypeError, ValueError, IndexError):
-            pass
-        return body
+        return kept(self.db, key, ttl, load)
 
     def ratios(self, symbol):
         """{mã chỉ số: (giá trị, ngày)}; rỗng nếu không có."""

@@ -43,7 +43,7 @@ class Service:
 
     def __init__(self, db, market, bus=None):
         self.db, self.mk, self.bus = db, market, bus
-        self.memo, self.guard = {}, threading.Lock()
+        self.memo, self.guard = market.signed if market else {}, threading.Lock()
         self.watcher = None        # người canh giá, xem guard.py
 
     # ---------- nhật ký và sổ tiền ----------
@@ -114,7 +114,7 @@ class Service:
             return old
         if k != 1:
             bars = {**bars, **{f: [round(x * k, 4) for x in bars[f]] for f in "ohlc"}}
-        ind, reg = signals.indicators(bars), signals.regime(index)
+        ind, reg = signals.indicators(bars), self.regime(market, tf, index)
         sc = signals.scores(bars, ind, reg)
         ok = i >= 0 and sc[i] is not None
         out = {"bars": bars, "src": src, "k": k, "index": index, "ind": ind, "reg": reg, "sc": sc, "i": i, "score": math.trunc(sc[i]) if ok else None,   # cắt phần lẻ để số hiện ra luôn khớp với ngưỡng mua bán
@@ -122,6 +122,13 @@ class Service:
                "far": signals.far_from_ma(i, bars, ind) if ok else 0.0}
         self.memo[key] = out
         return out
+
+    def regime(self, market, tf, index):
+        """Thị trường chung từng ngày. Mọi mã dùng chung một bảng, chỉ số có nến mới thì mới tính lại."""
+        old = self.memo.get((market, "regime", tf))
+        if not old or old[0] is not index:
+            old = self.memo[market, "regime", tf] = (index, signals.regime(index))
+        return old[1]
 
     def basis(self, symbol):
         """Tối trước ngày giao dịch không hưởng quyền, nguồn lịch sử đã hạ mọi giá cũ còn bảng giá vẫn giữ giá vừa đóng cửa.
@@ -182,8 +189,7 @@ class Service:
         for r in rows:
             r["weight"] = r["value"] / equity if equity > 0 else 0.0
         rows.sort(key=lambda r: -r["value"])
-        reg = signals.regime(ix)
-        side = reg.get(ix["d"][-1]) if ix["d"] else None
+        side = self.regime(market, "1d", ix).get(ix["d"][-1]) if ix["d"] else None
         fired = self._fire(alerts, quotes)
         return {
             "market": market, "book": self.book, "conf": conf, "session": session(market), "next": ledger.trade_day(now_vn()).isoformat() if market == "vn" else None, "settle": ledger.settle_day(ledger.trade_day(now_vn()).isoformat()).isoformat() if market == "vn" else None, "now": now_vn().isoformat(timespec="minutes"), "log": self.recent(market, 8),
@@ -272,7 +278,7 @@ class Service:
     def side(self, market):
         """Chỉ số chung đang (trên MA50, trên MA200) hay không."""
         ix = self.mk.index(market)
-        return signals.regime(ix).get(ix["d"][-1]) if ix["d"] else None
+        return self.regime(market, "1d", ix).get(ix["d"][-1]) if ix["d"] else None
 
     def analyze(self, market, symbol, tf):
         symbol = clean(market, symbol)
@@ -370,8 +376,8 @@ class Service:
         return f and {"h": f["h"], "q": [[round(v * px / f["at"], 6) for v in row] for row in f["q"]], "check": f["check"]}
 
     def _test(self, market, symbol, tf, sg, conf, board):
-        key = (market, symbol, tf, "test")
-        stamp = (sg["i"], tuple(conf[k] for k in ("fee_buy", "fee_sell", "tax_sell")), board)
+        key = (market, symbol, tf, "test", *(conf[k] for k in ("fee_buy", "fee_sell", "tax_sell")))
+        stamp = (sg["i"], board)
         old = self.memo.get(key)
         if old and old[0] is sg["bars"] and old[1] == stamp:
             return old[2]
@@ -447,7 +453,7 @@ class Service:
         """Giá cổ phiếu lưu theo nghìn đồng; ai gõ 47100 thì hiểu là 47,1."""
         if market != "vn" or not x:
             return x
-        _, body = self.db.cached(f"bars.vn.{symbol}.1d")
+        _, body = self.mk.db.cached(f"bars.vn.{symbol}.1d")
         near = body["c"][-1] if body and body.get("c") else None
         if near:
             return min((x, x / 1000), key=lambda v: abs(math.log(v / near)))

@@ -31,6 +31,8 @@ Cả bài không quá 200 chữ."""}
 
 
 class Daily:
+    alone = True      # sổ này là của cả máy: tự sao lưu ra thư mục của chủ máy và dọn luôn kho giá. Bản web làm hai việc đó theo cách khác, xem cloud/
+
     def __init__(self, sv, pr, ai, guard, bus):
         self.sv, self.pr, self.ai, self.guard, self.bus, self.db = sv, pr, ai, guard, bus, sv.db
         self.busy, self.step, self.lock = False, "", threading.Lock()
@@ -127,10 +129,10 @@ class Daily:
         if holidays.missing(n.date()):
             self.bus.say(holidays.warning(n.date()), "vn/danh-muc", 1, f"lich-nghi.{holidays.missing(n.date())}", title="Lịch nghỉ giao dịch")
         stale = (v.get("last") or "")[:10] < n.date().isoformat() or (n.hour >= 15 and (v.get("last") or "") < n.date().isoformat() + "T15:00")
-        if v.get("on", True) and stale and (v.get("tried") or "") < (n - timedelta(minutes=30)).isoformat()[:16]:
+        if self.alone and v.get("on", True) and stale and (v.get("tried") or "") < (n - timedelta(minutes=30)).isoformat()[:16]:
             self.save()
         if tidy.due(self.db):
-            tidy.sweep(self.db, self.sv.mk)
+            tidy.sweep(self.db, self.sv.mk if self.alone else None)
 
     def save(self):
         self.db.put("vault", {**(self.db.get("vault") or {}), "tried": now_vn().isoformat()[:16]})
@@ -146,7 +148,7 @@ class Rounds:
     """Một vòng lặp cho mọi người: việc của từng người trước, rồi tới việc chung."""
 
     def __init__(self, people, arena, forum):
-        self.people, self.arena, self.forum = people, arena, forum
+        self.people, self.arena, self.forum, self.beat = people, arena, forum, 0.0      # beat: lần gần nhất đi hết một vòng
 
     def common(self):
         self.arena.step()
@@ -162,6 +164,7 @@ class Rounds:
                 pass
             except Exception:
                 traceback.print_exc()
+        self.beat = time.time()
 
     def loop(self):
         time.sleep(25)          # nhường lúc mới mở cho trang hiện lên trước

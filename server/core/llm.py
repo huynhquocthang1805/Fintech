@@ -88,11 +88,16 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None   # không để khóa API đi theo sang máy chủ khác
 
 
+outside = None      # bản web gán hàm chỉ nối tới địa chỉ công khai, xem cloud/net.py
+
+
 def _open(url, headers, body=None, timeout=60):
     local = urllib.parse.urlsplit(url).hostname in ("127.0.0.1", "localhost", "::1")
     parts = [_NoRedirect(), urllib.request.HTTPSHandler(context=mk._CTX)] + ([urllib.request.ProxyHandler({})] if local else [])
     data = None if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(url, data=data, headers={"User-Agent": "so-giao-dich", "Accept": "application/json", **({"Content-Type": "application/json"} if data else {}), **headers})
+    if outside:
+        return outside(req, timeout)
     return urllib.request.build_opener(*parts).open(req, timeout=timeout)
 
 
@@ -488,27 +493,34 @@ def capabilities(cfg):
 
 class Settings:
     """Nhà cung cấp, model và khóa đang dùng. Khóa được mã hóa, không bao giờ trả ngược ra giao diện."""
+    providers = PROVIDERS
 
     def __init__(self, db):
         self.db = db
+
+    def seal(self, key, provider, host):
+        return secret.seal(key)
+
+    def unseal(self, stored, provider, host):
+        return secret.unseal(stored)
 
     def load(self, role="main"):
         """role: main cho mọi bot, critic cho bot phản biện nếu người dùng chọn AI khác hãng."""
         c, conn = self.db.get("ai"), self.db.get("ai.conn") or {}
         if role == "critic":
             c = conn.get(self.db.get("ai.critic")) or c
-        if not c or c.get("provider") not in PROVIDERS:
+        if not c or c.get("provider") not in self.providers:
             return None
         return {**c, "key": self.key(c["provider"], c["base"])}
 
     def key(self, provider, base):
         k = self.db.get(f"ai.key.{provider}") or {}
-        return secret.unseal(k.get("sealed")) if k.get("host") == _host(base) else ""   # khóa chỉ gửi tới đúng máy chủ đã nhập
+        return self.unseal(k.get("sealed"), provider, k["host"]) if k.get("host") == _host(base) else ""   # khóa chỉ gửi tới đúng máy chủ đã nhập
 
     def draft(self, raw):
         """Cấu hình từ những gì người dùng vừa nhập, để trống khóa thì dùng khóa đã lưu."""
         p = raw.get("provider")
-        if p not in PROVIDERS:
+        if p not in self.providers:
             raise LLMError("Chọn một dịch vụ AI.")
         spec = PROVIDERS[p]
         base = str(raw.get("base") or "").strip().rstrip("/") if p in ("other", "ollama") else ""
@@ -527,7 +539,7 @@ class Settings:
 
     def save(self, cfg):
         if cfg["key"]:
-            self.db.put(f"ai.key.{cfg['provider']}", {"host": _host(cfg["base"]), "sealed": secret.seal(cfg["key"])})
+            self.db.put(f"ai.key.{cfg['provider']}", {"host": _host(cfg["base"]), "sealed": self.seal(cfg["key"], cfg["provider"], _host(cfg["base"]))})
         c = {k: cfg[k] for k in ("provider", "base", "model", "caps")}
         self.db.put("ai", c)
         self.db.put("ai.conn", {**(self.db.get("ai.conn") or {}), cfg["provider"]: c})
@@ -553,11 +565,11 @@ class Settings:
     def public(self):
         c = self.db.get("ai")
         have = {r["key"][7:] for r in self.db.all("SELECT key FROM setting WHERE key LIKE 'ai.key.%'")}
-        ready = bool(c and c.get("provider") in PROVIDERS and c.get("model") and (c["provider"] in ("ollama", "other") or c["provider"] in have))
+        ready = bool(c and c.get("provider") in self.providers and c.get("model") and (c["provider"] in ("ollama", "other") or c["provider"] in have))
         return {"ready": ready, "provider": c and c.get("provider"), "model": c and c.get("model"), "base": c and c.get("base"),
                 "name": PROVIDERS[c["provider"]]["name"] if ready else None, "used": self.db.get("ai.used"), "critic": self.db.get("ai.critic"),
                 "conn": {k: v["model"] for k, v in (self.db.get("ai.conn") or {}).items()},
-                "providers": [{"id": k, "saved": k in have, **{x: v[x] for x in ("name", "key", "link", "note")}} for k, v in PROVIDERS.items()]}
+                "providers": [{"id": k, "saved": k in have, **{x: v[x] for x in ("name", "key", "link", "note")}} for k, v in self.providers.items()]}
 
     def spend(self, usage, day):
         """Cộng dồn số token trong ngày để người dùng tự ước chi phí."""

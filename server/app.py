@@ -340,7 +340,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header(k, v)
         self.end_headers()
         try:
-            while True:
+            while not sub.gone:
                 out, head = {**live.next(sub), **head}, {}
                 room.seen_by = time.time()
                 self.wfile.write(b"data: " + json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n\n")
