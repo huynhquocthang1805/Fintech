@@ -136,7 +136,7 @@ class Forum:
 
     # ----- số liệu riêng của từng ghế -----
 
-    def read(self, sv):
+    def read(self):
         """Mỗi ghế: độ nghiêng −1..1, vài câu có số, và quá khứ lúc nghiêng như vậy."""
         o, ix = self.ai.view.build("vn", "real"), self.mk.index("vn")
         if not self.k or "now" not in (o.get("trend") or {}) or len(ix["c"]) < 260:      # bảng của bản cũ chưa có đủ số đo thì đợi bot học máy chấm lại
@@ -376,14 +376,14 @@ class Forum:
         ready = [c for c in rest if c["key"] or c["provider"] in ("ollama", "other")]
         return ([main] if main else []) + ready
 
-    def meet(self, sv, emit, stop):
+    def meet(self, emit, stop):
         """Họp bằng AI: từng ghế nói riêng, hai phe mở lời rồi phản bác, chủ tọa chốt."""
         from .bots import pick, rules, sections, tidy
         crew = self.roster()
         if not crew:
             raise llm.LLMError("Chưa kết nối AI. Mở trang Bot AI để chọn dịch vụ.", "key")
         emit({"k": "step", "t": "Đang gom số liệu cho từng ghế"})
-        g = self.read(sv)
+        g = self.read()
         if not g:
             raise llm.LLMError("Chưa đủ số liệu thị trường. Đợi bot học máy chấm xong rồi họp lại.")
         out, base, truth = self.plain(g), U(g["base"]), "\n".join(x for s in g["seats"].values() for x in s["say"])
@@ -476,7 +476,7 @@ class Forum:
             self.db.run("INSERT INTO forum(day,at,mode,px,p,body) VALUES(?,?,?,?,?,?)", g["day"], at, out["mode"], g["price"], out["final"]["p"], json.dumps(out, ensure_ascii=False))
         return {**out, "at": at}
 
-    def quick(self, sv, force=False):
+    def quick(self, force=False):
         """Họp bằng số liệu cho phiên gần nhất. Đã họp rồi thì trả lại bản cũ."""
         ix = self.mk.index("vn")
         if not ix["d"]:
@@ -485,20 +485,20 @@ class Forum:
         r = self.db.all("SELECT * FROM forum WHERE day=? AND mode='so'", day)
         if r and not force:
             return {**json.loads(r[0]["body"]), "at": r[0]["at"]}
-        g = self.read(sv)
+        g = self.read()
         return self._keep(g, self.plain(g)) if g else None
 
-    def auto(self, sv):
+    def auto(self):
         """Mỗi chiều, khi bảng học máy của phiên vừa đóng đã xong thì tự họp một lần bằng số liệu. Trả về cuộc họp nếu là lần mới."""
         ix = self.mk.index("vn")
         day = ix["d"][last_closed("vn", "1d", ix)] if ix["d"] else None
         if not day or not self.k or self.db.all("SELECT 1 FROM forum WHERE day=? AND mode='so'", day) or self.ai.ml.kept().get("day") != day:
             return None
-        return self.quick(sv)
+        return self.quick()
 
-    def page(self, sv):
+    def page(self):
         """Lần họp gần nhất (AI đứng trước nếu cùng phiên), các lần trước, và bảng điểm."""
-        now = self.quick(sv)
+        now = self.quick()
         rows = self.db.all("SELECT id, day, at, mode, px, p, body FROM forum ORDER BY day DESC, mode='ai' DESC, id DESC LIMIT 60")
         last = {**json.loads(rows[0]["body"]), "at": rows[0]["at"]} if rows else now
         if last:

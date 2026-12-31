@@ -1,4 +1,4 @@
-"""Việc tự làm mỗi ngày: bản tin trước giờ mở cửa và sau khi đóng cửa, sao lưu sổ, cho các bot đấu quyết định.
+"""Việc tự làm mỗi ngày. Của từng người: bản tin trước giờ mở cửa và sau khi đóng cửa, sao lưu, dọn dữ liệu. Chung: cho các bot đấu quyết định, họp phòng thị trường.
 
 Có AI thì bot viết bản tin từ số liệu, chưa có thì phần mềm tự ghép số liệu thành bản tin ngắn.
 """
@@ -31,8 +31,8 @@ Cả bài không quá 200 chữ."""}
 
 
 class Daily:
-    def __init__(self, sv, pr, ai, arena, bus):
-        self.sv, self.pr, self.ai, self.arena, self.bus, self.db = sv, pr, ai, arena, bus, sv.db
+    def __init__(self, sv, pr, ai, guard, bus):
+        self.sv, self.pr, self.ai, self.guard, self.bus, self.db = sv, pr, ai, guard, bus, sv.db
         self.busy, self.step, self.lock = False, "", threading.Lock()
 
     def conf(self):
@@ -53,7 +53,7 @@ class Daily:
     def blocks(self, slot):
         sv, st = self.sv, self.sv.state("vn")
         held, codes = {p["symbol"] for p in st["positions"]}, set(sv.watched("vn")) | {p["symbol"] for p in st["positions"]}
-        news = [r for r in (self.ai.info.room.page("vn", "mine", size=14)["rows"] if self.ai.info.room else []) if r["at"][:10] >= (now_vn() - timedelta(days=1)).date().isoformat()]
+        news = [r for r in (self.ai.info.room.page(self.guard, "vn", "mine", size=14)["rows"] if self.ai.info.room else []) if r["at"][:10] >= (now_vn() - timedelta(days=1)).date().isoformat()]
         heads = [f"{', '.join(s for s in r['syms'] if s in codes)}: {r['title']} ({r['source']}, {r['at'][11:16]})" for r in news[:8]]
         top = [f"{x['title']} ({x['source']})" for x in self.ai.info.feed("vn", 1)[:6]]
         world = [f"{x['name']} {fmt.num(x['price'], x['d'])}{x['unit']}, {facts.sp(x['price'] / x['ref'] - 1, 2)}" for x in self.ai.info.world() if x["ref"]]
@@ -116,7 +116,7 @@ class Daily:
         first = (out["parts"] or [[None, " ".join(out["data"][1 if out["slot"] == "sang" else 0][1][:2])]])[0][1]
         self.bus.say(f"{out['name']} {fmt.day(out['day'])}: {first.replace(chr(10), ' ')[:260]}", "vn/bot", 2, f"tin.{out['day']}.{out['slot']}", "brief", out["name"])
 
-    # ----- vòng lặp -----
+    # ----- tới giờ thì làm -----
 
     def once(self):
         slot = self.due()
@@ -129,10 +129,6 @@ class Daily:
             self.save()
         if tidy.due(self.db):
             tidy.sweep(self.db, self.sv.mk)
-        self.arena.step()
-        got = self.ai.forum.auto(self.sv)
-        if got:
-            self.bus.say(f"Phòng họp thị trường chốt: {CALLS[got['final']['call']].lower()}. {got['final']['brief']}", "vn/xu-huong", 1, f"hop.{got['day']}", "forum", "Phòng họp thị trường")
 
     def save(self):
         self.db.put("vault", {**(self.db.get("vault") or {}), "tried": now_vn().isoformat()[:16]})
@@ -143,15 +139,32 @@ class Daily:
             self.db.put("vault", {**(self.db.get("vault") or {}), "error": str(e)[:160]})
             return vault.about(self.db)
 
-    def loop(self):
-        time.sleep(25)          # nhường lúc mới mở cho trang hiện lên trước
-        while True:
+
+class Rounds:
+    """Một vòng lặp cho mọi người: việc của từng người trước, rồi tới việc chung."""
+
+    def __init__(self, people, arena, forum):
+        self.people, self.arena, self.forum = people, arena, forum
+
+    def common(self):
+        self.arena.step()
+        got = self.forum.auto()
+        for p in list(self.people) if got else ():
+            p.bus.say(f"Phòng họp thị trường chốt: {CALLS[got['final']['call']].lower()}. {got['final']['brief']}", "vn/xu-huong", 1, f"hop.{got['day']}", "forum", "Phòng họp thị trường")
+
+    def once(self):
+        for job in [p.daily.once for p in list(self.people)] + [self.common]:
             try:
-                self.once()
+                job()
             except (Offline, NotFound):
                 pass
             except Exception:
                 traceback.print_exc()
+
+    def loop(self):
+        time.sleep(25)          # nhường lúc mới mở cho trang hiện lên trước
+        while True:
+            self.once()
             time.sleep(20 if session("vn") == "open" else 45)
 
     def start(self):

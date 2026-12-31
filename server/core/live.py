@@ -125,24 +125,24 @@ class Wire:
 
 
 class Sub:
-    """Một trang đang mở và những mã nó cần."""
+    """Một trang đang mở và những mã nó cần. who: người canh giá (guard.Guard) của người mở trang, trang chỉ nhận chuyện và mã của người đó."""
 
-    def __init__(self, market, everyone, symbols, focus=None):
-        self.m, self.all, self.syms, self.focus = market, everyone, frozenset(symbols), focus
+    def __init__(self, who, market, everyone, symbols, focus=None):
+        self.who, self.m, self.all, self.syms, self.focus = who, market, everyone, frozenset(symbols), focus
         self.dirty, self.tape, self.notes, self.ix, self.depth, self.ev, self.seen = set(), deque(maxlen=400), deque(maxlen=40), True, False, threading.Event(), None
         self.big = deque(maxlen=60)
 
 
 class Live:
-    def __init__(self, market, board, guard):
-        self.mk, self.board, self.guard_ = market, board, guard
+    def __init__(self, market, board, patrol):
+        self.mk, self.board, self.patrol = market, board, patrol
         self.rows = {"vn": {}, "crypto": {}}          # mã: hàng số theo thứ tự board.LIVE, sửa tại chỗ
         self.took = {"vn": {}, "crypto": {}}          # mã: lần cuối hỏi trọn hàng
         self.ix, self.day = {}, None                  # chỉ số: [giá, tham chiếu, khối lượng, giá trị tỷ, tăng, giảm, đứng, giờ]
         self.mode, self.why, self.last = {"vn": "off", "crypto": "off"}, {"vn": "", "crypto": ""}, {"vn": 0.0, "crypto": 0.0}
         self.joined, self.depth, self.tape = {"vn": set(), "crypto": set()}, {}, {}
         self.subs, self.guard, self.hooks = set(), threading.Lock(), []
-        self.kick, self.basis = {"vn": threading.Event(), "crypto": threading.Event()}, {"vn": (0, set()), "crypto": (0, set())}
+        self.kick, self.basis = {"vn": threading.Event(), "crypto": threading.Event()}, {"vn": (0, {}), "crypto": (0, {})}      # basis: lần đọc gần nhất và các mã luôn cần của từng người
         self.running = False
         self.big, self.run = deque(maxlen=60), {}      # lệnh lớn vừa khớp, và loạt khớp đang cộng dồn của từng mã
         board.feed, market.feed = self, self
@@ -156,11 +156,17 @@ class Live:
     # ----- ai đang cần gì -----
 
     def always(self, m):
+        """Các mã phải nhận giá dù trang không hỏi, gộp của mọi người. Ai đang mở trang thì kèm cả mã người đó theo dõi."""
         at, got = self.basis[m]
         if time.time() - at > 4:
-            got = set(self.guard_.symbols(m) if any(s.m == m for s in self.subs) else self.guard_.vital(m))
+            here = {s.who for s in list(self.subs) if s.m == m}
+            got = {g: set(g.symbols(m) if g in here else g.vital(m)) for g in list(self.patrol.guards)}
             self.basis[m] = (time.time(), got)
-        return got
+        return set().union(*got.values())
+
+    def own(self, sub):
+        """Riêng phần mã của người mở trang này."""
+        return self.basis[sub.m][1].get(sub.who) or set()
 
     def wanted(self, m):
         out = set(self.always(m))
@@ -184,7 +190,8 @@ class Live:
         self.basis[sub.m] = (0, self.basis[sub.m][1])
         self.kick[sub.m].set()
         sub.depth = sub.m == "vn" and sub.focus in self.depth      # sổ lệnh đang có thì đưa ngay, khỏi đợi lần đổi kế tiếp
-        sub.dirty |= {s for s in (self.rows[sub.m] if sub.all else sub.syms | self.always(sub.m)) if s in self.rows[sub.m]}
+        self.always(sub.m)
+        sub.dirty |= {s for s in (self.rows[sub.m] if sub.all else sub.syms | self.own(sub)) if s in self.rows[sub.m]}
         if sub.all and sub.m == "vn":
             sub.big.extend(self.big)
         sub.ev.set()
@@ -200,16 +207,16 @@ class Live:
 
     # ----- báo cho trang -----
 
-    def hear(self, row):
-        """Chuyện vừa xảy ra (khớp lệnh, chạm giá, tin mới): đẩy tới mọi trang đang mở."""
+    def hear(self, who, row):
+        """Chuyện vừa xảy ra với một người (khớp lệnh, chạm giá, tin mới): đẩy tới mọi trang người đó đang mở."""
         for x in list(self.subs):
-            x.notes.append(row)
-            x.ev.set()
+            if x.who is who:
+                x.notes.append(row)
+                x.ev.set()
 
     def mark(self, m, s, trade=None):
-        held = self.basis[m][1]
         for x in list(self.subs):
-            if x.m == m and (x.all or s in x.syms or s in held):
+            if x.m == m and (x.all or s in x.syms or s in self.own(x)):
                 x.dirty.add(s)
                 if trade and x.focus == s:
                     x.tape.append(trade)

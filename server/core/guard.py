@@ -92,14 +92,35 @@ class Guard:
                     if q.get("price") and (m == "crypto" or q.get("traded", True)):
                         self.tick(m, s, q["price"])
 
-    def loop(self, gap=5):
-        while True:
+
+class Patrol:
+    """Người canh của mọi người dùng, chạy chung một vòng. Các phần dùng chung chỉ hỏi qua đây."""
+
+    def __init__(self):
+        self.guards = []
+
+    def symbols(self, m):
+        return set().union(*(g.symbols(m) for g in list(self.guards)))
+
+    def vital(self, m):
+        return set().union(*(g.vital(m) for g in list(self.guards)))
+
+    def each(self, act):
+        """Làm cho từng người, người này lỗi thì người khác vẫn được canh."""
+        for g in list(self.guards):
             try:
-                self.once()
+                act(g)
             except (Offline, NotFound):
                 pass
             except Exception:
                 traceback.print_exc()
+
+    def tick(self, m, s, px, was=None):
+        self.each(lambda g: g.tick(m, s, px, was))
+
+    def loop(self, gap=5):
+        while True:
+            self.each(lambda g: g.once())
             time.sleep(gap)
 
     def start(self):

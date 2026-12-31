@@ -24,146 +24,137 @@ if sys.version_info < (3, 8):
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from core import diary, fmt, learn, ledger, llm, peers, phone, risk, sheet, tidy, vault
-from core.arena import Arena
-from core.bots import Bots
-from core.bus import Bus
-from core.daily import Daily, said
-from core.db import DB, PaperDB, PastDB
-from core.guard import Guard
-from core.lab import Lab
+from core.daily import said
+from core.db import DB, PastDB
 from core.ledger import LedgerError
-from core.live import Live, Sub
-from core.market import COINS, Market, NotFound, Offline, clean, now_vn
-from core.newsroom import Newsroom
-from core.play import Play
-from core.practice import START, Practice
+from core.live import Sub
+from core.market import NotFound, Offline, clean, now_vn
+from core.people import Person, Shared
+from core.practice import START
 from core.service import MARKETS, Bad, Service
-from core.today import Today
 
 VERSION = "2.5"
 WEB = Path(__file__).resolve().parent / "web"
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json", ".txt": "text/plain; charset=utf-8"}
 MAX_BODY = 15_000_000
-SV: Service = None      # sổ thật, gán trong setup()
-PR: Practice = None     # tài khoản luyện tập
-AI: Bots = None
-BUS = GUARD = LIVE = ROOM = ARENA = DAILY = LAB = TODAY = PLAY = PUSH = DOOR = None
+HUB: Shared = None      # phần chung, gán trong setup()
+ME: Person = None       # chủ máy
 
 # điện thoại chỉ xem và ghi lệnh, không đụng tới khóa AI, sao lưu và việc ghép máy
 HOME_ONLY = ("ai/", "phone", "push", "vault", "restore", "backup", "about", "tidy")
 
-# (phương thức, đường dẫn) → hàm(sổ đang mở, market, tham số, thân yêu cầu)
+# (phương thức, đường dẫn) → hàm(người đang hỏi, sổ đang mở, market, tham số, thân yêu cầu). u: people.Person, u.hub: people.Shared
 ROUTES = {
-    ("GET", "state"): lambda s, m, q, b: (AI.board.tick() if m == "vn" else None, s.state(m, [q["symbol"]] if q.get("symbol") else ()))[1],
-    ("GET", "equity"): lambda s, m, q, b: s.equity(m),
-    ("GET", "analyze"): lambda s, m, q, b: s.look(m, q.get("symbol"), q.get("tf") or "1d"),
-    ("GET", "scan"): lambda s, m, q, b: s.scan(m),
-    ("GET", "board"): lambda s, m, q, b: AI.board.table(m, q.get("v") or ""),
-    ("GET", "pressure"): lambda s, m, q, b: AI.press.read(s, m, clean(m, q.get("symbol"))),
-    ("GET", "review"): lambda s, m, q, b: s.review(m),
-    ("GET", "tx"): lambda s, m, q, b: s.db.txs(m)[::-1],
-    ("GET", "symbols"): lambda s, m, q, b: s.mk.symbols(m),
-    ("GET", "about"): lambda s, m, q, b: {"path": str(s.db.path), "version": VERSION},
-    ("POST", "tx"): lambda s, m, q, b: s.save_tx(m, b, b.get("id")),
-    ("POST", "tx/delete"): lambda s, m, q, b: s.delete_tx(m, b.get("id")),
-    ("POST", "plan"): lambda s, m, q, b: s.set_plan(m, b.get("symbol"), b.get("stop"), b.get("target")),
-    ("POST", "conf"): lambda s, m, q, b: s.set_conf(m, b),
-    ("POST", "watch"): lambda s, m, q, b: s.watch(m, b.get("symbol"), b.get("on")),
-    ("POST", "watch/list"): lambda s, m, q, b: s.watch_list(m, b.get("symbols")),
-    ("GET", "tabs"): lambda s, m, q, b: s.tabs(m),
-    ("POST", "tabs"): lambda s, m, q, b: s.set_tabs(m, b.get("tabs")),
-    ("POST", "alert"): lambda s, m, q, b: s.add_alert(m, b.get("symbol"), b.get("price")),
-    ("POST", "alert/delete"): lambda s, m, q, b: s.db.run("DELETE FROM alert WHERE id=?", b.get("id")) and {},
-    ("POST", "demo"): lambda s, m, q, b: s.demo(m),
-    ("POST", "demo/clear"): lambda s, m, q, b: s.clear_demo(m),
+    ("GET", "state"): lambda u, s, m, q, b: (u.hub.minds.board.tick() if m == "vn" else None, s.state(m, [q["symbol"]] if q.get("symbol") else ()))[1],
+    ("GET", "equity"): lambda u, s, m, q, b: s.equity(m),
+    ("GET", "analyze"): lambda u, s, m, q, b: s.look(m, q.get("symbol"), q.get("tf") or "1d"),
+    ("GET", "scan"): lambda u, s, m, q, b: s.scan(m),
+    ("GET", "board"): lambda u, s, m, q, b: u.hub.minds.board.table(m, q.get("v") or ""),
+    ("GET", "pressure"): lambda u, s, m, q, b: u.hub.minds.press.read(s, m, clean(m, q.get("symbol"))),
+    ("GET", "review"): lambda u, s, m, q, b: s.review(m),
+    ("GET", "tx"): lambda u, s, m, q, b: s.db.txs(m)[::-1],
+    ("GET", "symbols"): lambda u, s, m, q, b: s.mk.symbols(m),
+    ("GET", "about"): lambda u, s, m, q, b: {"path": str(s.db.path), "version": VERSION},
+    ("POST", "tx"): lambda u, s, m, q, b: s.save_tx(m, b, b.get("id")),
+    ("POST", "tx/delete"): lambda u, s, m, q, b: s.delete_tx(m, b.get("id")),
+    ("POST", "plan"): lambda u, s, m, q, b: s.set_plan(m, b.get("symbol"), b.get("stop"), b.get("target")),
+    ("POST", "conf"): lambda u, s, m, q, b: s.set_conf(m, b),
+    ("POST", "watch"): lambda u, s, m, q, b: s.watch(m, b.get("symbol"), b.get("on")),
+    ("POST", "watch/list"): lambda u, s, m, q, b: s.watch_list(m, b.get("symbols")),
+    ("GET", "tabs"): lambda u, s, m, q, b: s.tabs(m),
+    ("POST", "tabs"): lambda u, s, m, q, b: s.set_tabs(m, b.get("tabs")),
+    ("POST", "alert"): lambda u, s, m, q, b: s.add_alert(m, b.get("symbol"), b.get("price")),
+    ("POST", "alert/delete"): lambda u, s, m, q, b: s.db.run("DELETE FROM alert WHERE id=?", b.get("id")) and {},
+    ("POST", "demo"): lambda u, s, m, q, b: s.demo(m),
+    ("POST", "demo/clear"): lambda u, s, m, q, b: s.clear_demo(m),
     # AI
-    ("GET", "ai"): lambda s, m, q, b: AI.conf.public(),
-    ("GET", "ai/detect"): lambda s, m, q, b: llm.detect(),
-    ("GET", "ai/models"): lambda s, m, q, b: {"models": llm.models(AI.conf.load())[0]} if AI.conf.load() else {"models": []},
-    ("POST", "ai/connect"): lambda s, m, q, b: llm.connect(AI.conf, b),
-    ("POST", "ai/forget"): lambda s, m, q, b: AI.conf.forget(b.get("provider")) or {},
-    ("POST", "ai/critic"): lambda s, m, q, b: AI.conf.critic(b.get("provider")) or {},
-    ("GET", "council"): lambda s, m, q, b: AI.last(m, q.get("symbol") or ""),
-    ("GET", "ideas"): lambda s, m, q, b: AI.ideas(s, m, q.get("wide") == "1"),
-    ("GET", "brief"): lambda s, m, q, b: s.db.get(f"brief.{m}.{book(q)}"),
-    ("GET", "chat"): lambda s, m, q, b: AI.history(m, book(q)),
-    ("POST", "chat/clear"): lambda s, m, q, b: AI.forget_chat(m, book(q)) or {},
-    ("GET", "ml"): lambda s, m, q, b: AI.ml.overview() if m == "vn" else {"ready": False},
-    ("GET", "ml/one"): lambda s, m, q, b: AI.reading(s, q.get("symbol") or "") if m == "vn" else {"ready": False},
-    ("GET", "trend"): lambda s, m, q, b: AI.view.build(m, book(q)),
-    ("GET", "outlook"): lambda s, m, q, b: s.db.get(f"outlook.{m}"),
-    ("GET", "forum"): lambda s, m, q, b: AI.forum.page(SV) if m == "vn" else {"last": None, "ready": False},
-    ("GET", "news"): lambda s, m, q, b: AI.info.news(m, q.get("symbol") or "", s.mk.info(m, q.get("symbol") or "")["n"], 12),
-    ("GET", "record"): lambda s, m, q, b: AI.record(m),
+    ("GET", "ai"): lambda u, s, m, q, b: u.ai.conf.public(),
+    ("GET", "ai/detect"): lambda u, s, m, q, b: llm.detect(),
+    ("GET", "ai/models"): lambda u, s, m, q, b: {"models": llm.models(u.ai.conf.load())[0]} if u.ai.conf.load() else {"models": []},
+    ("POST", "ai/connect"): lambda u, s, m, q, b: llm.connect(u.ai.conf, b),
+    ("POST", "ai/forget"): lambda u, s, m, q, b: u.ai.conf.forget(b.get("provider")) or {},
+    ("POST", "ai/critic"): lambda u, s, m, q, b: u.ai.conf.critic(b.get("provider")) or {},
+    ("GET", "council"): lambda u, s, m, q, b: u.ai.last(m, q.get("symbol") or ""),
+    ("GET", "ideas"): lambda u, s, m, q, b: u.ai.ideas(s, m, q.get("wide") == "1"),
+    ("GET", "brief"): lambda u, s, m, q, b: s.db.get(f"brief.{m}.{book(q)}"),
+    ("GET", "chat"): lambda u, s, m, q, b: u.ai.history(m, book(q)),
+    ("POST", "chat/clear"): lambda u, s, m, q, b: u.ai.forget_chat(m, book(q)) or {},
+    ("GET", "ml"): lambda u, s, m, q, b: u.hub.minds.ml.overview() if m == "vn" else {"ready": False},
+    ("GET", "ml/one"): lambda u, s, m, q, b: u.ai.reading(s, q.get("symbol") or "") if m == "vn" else {"ready": False},
+    ("GET", "trend"): lambda u, s, m, q, b: u.hub.minds.view.build(m, book(q)),
+    ("GET", "outlook"): lambda u, s, m, q, b: s.db.get(f"outlook.{m}"),
+    ("GET", "forum"): lambda u, s, m, q, b: u.hub.minds.forum.page() if m == "vn" else {"last": None, "ready": False},
+    ("GET", "news"): lambda u, s, m, q, b: u.hub.minds.info.news(m, q.get("symbol") or "", s.mk.info(m, q.get("symbol") or "")["n"], 12),
+    ("GET", "record"): lambda u, s, m, q, b: u.ai.record(m),
     # học và luyện tập
-    ("GET", "learn"): lambda s, m, q, b: {**learn.overview(SV, PR, m), "start": START[m]},
-    ("POST", "learn/mark"): lambda s, m, q, b: {"done": learn.progress(SV.db, b.get("key"), b.get("on"))},
-    ("GET", "learn/monthly"): lambda s, m, q, b: learn.monthly_plan(SV.mk, m, SV.db.conf(m), q.get("symbol"), q.get("monthly"), q.get("rate"), q.get("start")),
-    ("POST", "paper/start"): lambda s, m, q, b: PR.start(m, b.get("amount")),
-    ("POST", "paper/cancel"): lambda s, m, q, b: PR.cancel(m, b.get("id"), b.get("made"), b.get("symbol")),
+    ("GET", "learn"): lambda u, s, m, q, b: {**learn.overview(u.sv, u.pr, m), "start": START[m]},
+    ("POST", "learn/mark"): lambda u, s, m, q, b: {"done": learn.progress(u.sv.db, b.get("key"), b.get("on"))},
+    ("GET", "learn/monthly"): lambda u, s, m, q, b: learn.monthly_plan(u.sv.mk, m, u.sv.db.conf(m), q.get("symbol"), q.get("monthly"), q.get("rate"), q.get("start")),
+    ("POST", "paper/start"): lambda u, s, m, q, b: u.pr.start(m, b.get("amount")),
+    ("POST", "paper/cancel"): lambda u, s, m, q, b: u.pr.cancel(m, b.get("id"), b.get("made"), b.get("symbol")),
     # lịch sử, tin tức, sự kiện
-    ("GET", "history"): lambda s, m, q, b: (Service(PastDB(SV.db, q["round"]), SV.mk) if q.get("round", "").isdigit() else s).history(m) | {"rounds": PR.db.rounds(m)},
-    ("GET", "newsfeed"): lambda s, m, q, b: ROOM.page(m, q.get("scope") or "all", (q.get("find") or "")[:40], min(int(q.get("size") or 60), 200), q.get("before") or ""),
-    ("GET", "events"): lambda s, m, q, b: events(s, m),
-    ("GET", "world"): lambda s, m, q, b: AI.info.world(),
-    ("GET", "today"): lambda s, m, q, b: TODAY.read(s, m),
-    ("GET", "peek"): lambda s, m, q, b: TODAY.peek(s, m, [clean(m, x) for x in (q.get("s") or "").split(",")[:8] if x.strip()]),
+    ("GET", "history"): lambda u, s, m, q, b: (Service(PastDB(u.sv.db, q["round"]), u.sv.mk) if q.get("round", "").isdigit() else s).history(m) | {"rounds": u.pr.db.rounds(m)},
+    ("GET", "newsfeed"): lambda u, s, m, q, b: u.hub.room.page(u.guard, m, q.get("scope") or "all", (q.get("find") or "")[:40], min(int(q.get("size") or 60), 200), q.get("before") or ""),
+    ("GET", "events"): lambda u, s, m, q, b: events(u, s, m),
+    ("GET", "world"): lambda u, s, m, q, b: u.hub.minds.info.world(),
+    ("GET", "today"): lambda u, s, m, q, b: u.hub.today.read(s, m),
+    ("GET", "peek"): lambda u, s, m, q, b: u.hub.today.peek(s, m, [clean(m, x) for x in (q.get("s") or "").split(",")[:8] if x.strip()]),
     # nhìn lại
-    ("GET", "calendar"): lambda s, m, q, b: diary.calendar(s, m),
-    ("GET", "day"): lambda s, m, q, b: diary.one(s, m, q.get("d")),
-    ("GET", "habit"): lambda s, m, q, b: diary.habit(s, m),
-    ("GET", "recap"): lambda s, m, q, b: diary.recap(s, m, q.get("p") or ""),
+    ("GET", "calendar"): lambda u, s, m, q, b: diary.calendar(s, m),
+    ("GET", "day"): lambda u, s, m, q, b: diary.one(s, m, q.get("d")),
+    ("GET", "habit"): lambda u, s, m, q, b: diary.habit(s, m),
+    ("GET", "recap"): lambda u, s, m, q, b: diary.recap(s, m, q.get("p") or ""),
     # chơi theo giá trực tiếp
-    ("GET", "play"): lambda s, m, q, b: PLAY.page(m),
-    ("POST", "play/save"): lambda s, m, q, b: PLAY.save(m, b),
-    ("POST", "play/clear"): lambda s, m, q, b: PLAY.clear(m),
+    ("GET", "play"): lambda u, s, m, q, b: u.play.page(m),
+    ("POST", "play/save"): lambda u, s, m, q, b: u.play.save(m, b),
+    ("POST", "play/clear"): lambda u, s, m, q, b: u.play.clear(m),
     # việc hằng ngày, bot đấu, rủi ro, định giá, thử chiến lược
-    ("GET", "daily"): lambda s, m, q, b: DAILY.page(),
-    ("POST", "daily/on"): lambda s, m, q, b: SV.db.put("daily.conf", {"on": bool(b.get("on"))}) or DAILY.page(),
-    ("POST", "daily/write"): lambda s, m, q, b: DAILY.write("chieu" if b.get("slot") == "chieu" else "sang") and DAILY.page(),
-    ("GET", "arena"): lambda s, m, q, b: ARENA.table(),
-    ("POST", "arena/on"): lambda s, m, q, b: ARENA.keep(on=bool(b.get("on"))) or ARENA.table(),
-    ("POST", "arena/reset"): lambda s, m, q, b: ARENA.reset() or ARENA.table(),
-    ("GET", "risk"): lambda s, m, q, b: risk.measure(s, m, AI.board.groups() if m == "vn" else None),
-    ("GET", "peers"): lambda s, m, q, b: peers.compare(s, AI.info, AI.board, clean(m, q.get("symbol"))) if m == "vn" else {"group": None},
-    ("GET", "lab"): lambda s, m, q, b: LAB.page(),
-    ("POST", "lab/fetch"): lambda s, m, q, b: LAB.fetch(),
-    ("POST", "lab/test"): lambda s, m, q, b: LAB.test(b, SV.db.conf("vn")),
-    ("POST", "lab/save"): lambda s, m, q, b: {"saved": LAB.save(b)},
-    ("POST", "lab/drop"): lambda s, m, q, b: {"saved": LAB.drop(b.get("name"))},
+    ("GET", "daily"): lambda u, s, m, q, b: u.daily.page(),
+    ("POST", "daily/on"): lambda u, s, m, q, b: u.sv.db.put("daily.conf", {"on": bool(b.get("on"))}) or u.daily.page(),
+    ("POST", "daily/write"): lambda u, s, m, q, b: u.daily.write("chieu" if b.get("slot") == "chieu" else "sang") and u.daily.page(),
+    ("GET", "arena"): lambda u, s, m, q, b: u.hub.arena.table(),
+    ("POST", "arena/on"): lambda u, s, m, q, b: u.hub.arena.keep(on=bool(b.get("on"))) or u.hub.arena.table(),
+    ("POST", "arena/reset"): lambda u, s, m, q, b: u.hub.arena.reset() or u.hub.arena.table(),
+    ("GET", "risk"): lambda u, s, m, q, b: risk.measure(s, m, u.hub.minds.board.groups() if m == "vn" else None),
+    ("GET", "peers"): lambda u, s, m, q, b: peers.compare(s, u.ai.info, u.ai.board, clean(m, q.get("symbol"))) if m == "vn" else {"group": None},
+    ("GET", "lab"): lambda u, s, m, q, b: u.lab.page(),
+    ("POST", "lab/fetch"): lambda u, s, m, q, b: u.lab.fetch(),
+    ("POST", "lab/test"): lambda u, s, m, q, b: u.lab.test(b, u.sv.db.conf("vn")),
+    ("POST", "lab/save"): lambda u, s, m, q, b: {"saved": u.lab.save(b)},
+    ("POST", "lab/drop"): lambda u, s, m, q, b: {"saved": u.lab.drop(b.get("name"))},
     # điện thoại, thông báo, sao lưu
-    ("GET", "phone"): lambda s, m, q, b: {"door": DOOR.public(), "push": PUSH.public()},
-    ("POST", "phone/on"): lambda s, m, q, b: DOOR.set(b.get("on")),
-    ("POST", "phone/drop"): lambda s, m, q, b: DOOR.drop(b.get("id")),
-    ("POST", "push/set"): lambda s, m, q, b: PUSH.set(b),
-    ("POST", "push/test"): lambda s, m, q, b: PUSH.put("Sổ giao dịch", "Báo thử thành công. Từ giờ cảnh báo giá, dừng lỗ và tin quan trọng sẽ tới đây.") or {},
-    ("GET", "vault"): lambda s, m, q, b: vault.about(SV.db),
-    ("POST", "vault/on"): lambda s, m, q, b: SV.db.put("vault", {**(SV.db.get("vault") or {}), "on": bool(b.get("on"))}) or vault.about(SV.db),
-    ("POST", "vault/save"): lambda s, m, q, b: DAILY.save(),
-    ("GET", "tidy"): lambda s, m, q, b: tidy.about(SV.db),
-    ("POST", "tidy"): lambda s, m, q, b: tidy.sweep(SV.db, SV.mk, 0 if b.get("all") else tidy.DAYS),
+    ("GET", "phone"): lambda u, s, m, q, b: {"door": u.door.public(), "push": u.push.public()},
+    ("POST", "phone/on"): lambda u, s, m, q, b: u.door.set(b.get("on")),
+    ("POST", "phone/drop"): lambda u, s, m, q, b: u.door.drop(b.get("id")),
+    ("POST", "push/set"): lambda u, s, m, q, b: u.push.set(b),
+    ("POST", "push/test"): lambda u, s, m, q, b: u.push.put("Sổ giao dịch", "Báo thử thành công. Từ giờ cảnh báo giá, dừng lỗ và tin quan trọng sẽ tới đây.") or {},
+    ("GET", "vault"): lambda u, s, m, q, b: vault.about(u.sv.db),
+    ("POST", "vault/on"): lambda u, s, m, q, b: u.sv.db.put("vault", {**(u.sv.db.get("vault") or {}), "on": bool(b.get("on"))}) or vault.about(u.sv.db),
+    ("POST", "vault/save"): lambda u, s, m, q, b: u.daily.save(),
+    ("GET", "tidy"): lambda u, s, m, q, b: tidy.about(u.sv.db),
+    ("POST", "tidy"): lambda u, s, m, q, b: tidy.sweep(u.sv.db, u.sv.mk, 0 if b.get("all") else tidy.DAYS),
 }
 # việc làm đổi danh sách phải canh giá
 TOUCHES = {"tx", "tx/delete", "plan", "watch", "watch/list", "alert", "alert/delete", "demo", "demo/clear", "paper/start", "paper/cancel"}
 # việc dài, trả lời dần từng dòng
 STREAMS = {
-    "council": lambda s, m, q, b, emit, stop: AI.council(s, m, b.get("symbol"), emit, stop),
-    "brief": lambda s, m, q, b, emit, stop: AI.brief(s, m, book(q), emit, stop),
-    "outlook": lambda s, m, q, b, emit, stop: AI.outlook_note(s, m, emit, stop),
-    "forum": lambda s, m, q, b, emit, stop: AI.forum.meet(SV, emit, stop),
-    "chat": lambda s, m, q, b, emit, stop: AI.chat(s, m, book(q), str(b.get("text") or ""), emit, stop, b.get("lesson")),
+    "council": lambda u, s, m, q, b, emit, stop: u.ai.council(s, m, b.get("symbol"), emit, stop),
+    "brief": lambda u, s, m, q, b, emit, stop: u.ai.brief(s, m, book(q), emit, stop),
+    "outlook": lambda u, s, m, q, b, emit, stop: u.ai.outlook_note(s, m, emit, stop),
+    "forum": lambda u, s, m, q, b, emit, stop: u.hub.minds.forum.meet(emit, stop),
+    "chat": lambda u, s, m, q, b, emit, stop: u.ai.chat(s, m, book(q), str(b.get("text") or ""), emit, stop, b.get("lesson")),
 }
 
 
-def events(sv, m):
+def events(u, sv, m):
     """Lịch sự kiện của mã đang giữ và theo dõi đứng trước, kèm phần bạn nhận nếu đang giữ."""
     if m != "vn":
         return {"rows": []}
     txs, today, rows = sv.db.txs(m), now_vn().date().isoformat(), []
     holding = lambda txs: {s: p["qty"] for s, p in ledger.build(txs, m)["positions"].items()}
     held, watch = holding(txs), set(sv.watched(m))
-    for e in AI.info.events():
+    for e in u.hub.minds.info.events():
         if e["day"] >= today:
             rows.append({**e, "text": said(e, held.get(e["s"], 0)), "mine": 2 if e["s"] in held else 1 if e["s"] in watch else 0, "qty": held.get(e["s"], 0)})
         elif e["k"] == "cash" and e.get("cash") and (e.get("pay") or "") >= today:      # đã chốt quyền, đang chờ tiền: tính theo số cổ phiếu có trước ngày chốt
@@ -229,7 +220,7 @@ class Handler(BaseHTTPRequestHandler):
     def guest(self):
         """Điện thoại đang hỏi, đã ghép thì trả về máy đó."""
         jar = dict(x.strip().partition("=")[::2] for x in (self.headers.get("Cookie") or "").split(";") if "=" in x)
-        return DOOR.known(jar.get("sgd")) if DOOR else None
+        return ME.door.known(jar.get("sgd")) if ME.door else None
 
     def outside(self, path, raw):
         """Lối vào của điện thoại. Trả True nếu đã trả lời xong, False nếu được đi tiếp như máy tính."""
@@ -238,7 +229,7 @@ class Handler(BaseHTTPRequestHandler):
                 x = json.loads(raw)
             except ValueError:
                 x = {}
-            key = DOOR.pair(x.get("code"), phone_name(self.headers.get("User-Agent"))) if isinstance(x, dict) else None
+            key = ME.door.pair(x.get("code"), phone_name(self.headers.get("User-Agent"))) if isinstance(x, dict) else None
             if not key:
                 self.reply(403, {"error": "Mã không đúng hoặc đã hết hạn. Xem mã mới trên máy tính."})
             else:
@@ -256,6 +247,10 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.reply(200, (WEB / "ghep.html").read_bytes(), TYPES[".html"])
         return True
+
+    def who(self):
+        """Người đang hỏi (people.Person). Trên máy cá nhân, máy tính và điện thoại đã ghép đều là chủ máy."""
+        return ME
 
     def do_GET(self):
         self.handle_request()
@@ -293,22 +288,23 @@ class Handler(BaseHTTPRequestHandler):
         m = q.get("market")
         if m not in MARKETS:
             return self.reply(400, {"error": "Thiếu thị trường."})
-        sv = PR if book(q) == "paper" else SV
+        u = self.who()
+        sv = u.pr if book(q) == "paper" else u.sv
         stamp = now_vn().strftime("%Y-%m-%d")
         if name == "export" and self.command == "GET":
             kind = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             return self.reply(200, sheet.write(sv.db.txs(m)), kind, {"Content-Disposition": f'attachment; filename="so-lenh-{m}-{stamp}.xlsx"'})
         if name == "backup" and self.command == "GET":
-            return self.reply(200, vault.copy(SV.db), "application/octet-stream", {"Content-Disposition": f'attachment; filename="so-giao-dich-{stamp}.db"'})
+            return self.reply(200, vault.copy(u.db), "application/octet-stream", {"Content-Disposition": f'attachment; filename="so-giao-dich-{stamp}.db"'})
         if name == "restore" and self.command == "POST":
             try:
-                n = vault.restore(SV.db, raw)
+                n = vault.restore(u.db, raw)
             except ValueError as e:
                 raise Bad(str(e))
-            prepare()
+            u.prepare()
             return self.reply(200, {"count": n})
         if name == "live" and self.command == "GET":
-            return self.live(sv, m, q)
+            return self.live(u, m, q)
         if name == "import" and self.command == "POST":
             return self.reply(200, sv.load(m, raw if q.get("name") else raw.decode("utf-8"), q.get("name") or "", q.get("commit") == "1"))
         try:
@@ -318,25 +314,26 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(body, dict):
             return self.reply(400, {"error": "Dữ liệu gửi lên chưa đúng."})
         if self.command == "POST" and name in STREAMS:
-            return self.stream(lambda emit, stop: STREAMS[name](sv, m, q, body, emit, stop))
+            return self.stream(lambda emit, stop: STREAMS[name](u, sv, m, q, body, emit, stop))
         f = ROUTES.get((self.command, name))
         if not f:
             return self.reply(404, {"error": "Không có chức năng này."})
-        out = f(sv, m, q, body)
-        if self.command == "POST" and name in TOUCHES and GUARD:
-            GUARD.changed()
-            LIVE.fresh()
+        out = f(u, sv, m, q, body)
+        if self.command == "POST" and name in TOUCHES:
+            u.guard.changed()
+            u.hub.live.fresh()
         self.reply(200, out)
 
-    def live(self, sv, m, q):
+    def live(self, u, m, q):
         """Đẩy giá, chỉ số và chuyện vừa xảy ra về trang ngay khi có. Trang đóng thì vòng này tự dứt."""
+        live, room = u.hub.live, u.hub.room
         want = {clean(m, s) for s in (q.get("s") or "").split(",") if s}
         focus = clean(m, q.get("focus") or "") or None
-        sub = LIVE.join(Sub(m, q.get("all") == "1", want | ({focus} if focus else set()), focus))
-        head = {"n": BUS.n, "v": VERSION}      # để trang biết phần mềm vừa được nâng cấp, và lấy lại chuyện đã lỡ lúc đứt kết nối
+        sub = live.join(Sub(u.guard, m, q.get("all") == "1", want | ({focus} if focus else set()), focus))
+        head = {"n": u.bus.n, "v": VERSION}      # để trang biết phần mềm vừa được nâng cấp, và lấy lại chuyện đã lỡ lúc đứt kết nối
         if q.get("n", "").isdigit():
-            sub.notes.extend(r for r in list(BUS.rows) if r["id"] > int(q["n"]) and r["level"])
-        ROOM.seen_by, AI.info.last_market = time.time(), m
+            sub.notes.extend(r for r in list(u.bus.rows) if r["id"] > int(q["n"]) and r["level"])
+        room.seen_by, u.hub.minds.info.last_market = time.time(), m
         self.close_connection = True
         self.send_response(200)
         for k, v in (("Content-Type", "text/event-stream; charset=utf-8"), ("Cache-Control", "no-store"), ("X-Content-Type-Options", "nosniff"), ("X-Accel-Buffering", "no"), ("Connection", "close")):
@@ -344,13 +341,13 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         try:
             while True:
-                out, head = {**LIVE.next(sub), **head}, {}
-                ROOM.seen_by = time.time()
+                out, head = {**live.next(sub), **head}, {}
+                room.seen_by = time.time()
                 self.wfile.write(b"data: " + json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n\n")
         except (OSError, ValueError):
             pass
         finally:
-            LIVE.leave(sub)
+            live.leave(sub)
 
     def stream(self, work):
         """Đẩy từng sự kiện về trang, mỗi dòng một JSON. Trang ngắt kết nối thì dừng luôn việc đang làm."""
@@ -411,39 +408,17 @@ class Server(ThreadingHTTPServer):
 
 
 def setup(db):
-    """Dựng mọi phần, chưa chạy việc nền."""
-    global SV, PR, AI, BUS, GUARD, LIVE, ROOM, ARENA, DAILY, LAB, TODAY, PLAY
-    market, BUS = Market(db), Bus(db)
-    SV, PR, AI = Service(db, market, BUS), Practice(PaperDB(db), market, BUS), Bots(db, market)
-    GUARD = SV.watcher = PR.watcher = Guard(SV, PR, BUS)
-    LIVE = Live(market, AI.board, GUARD)
-    LIVE.hooks.append(GUARD.tick)
-    BUS.ears.append(LIVE.hear)
-    big = set(AI.ml.profile["core"]) if AI.ml.profile else set()
-    ROOM = AI.info.room = Newsroom(db, AI.info, BUS, GUARD, lambda m: {r["s"] for r in market.symbols(m)}, lambda m: big | GUARD.symbols("vn") if m == "vn" else set(COINS))
-    ARENA = Arena(db, market, AI.board, AI.ml, AI, BUS)
-    PLAY = Play(db)
-    DAILY, LAB, TODAY = Daily(SV, PR, AI, ARENA, BUS), Lab(db, market, AI.board), Today(market, AI.press, AI.board)
-    prepare()
-
-
-def prepare():
-    """Sổ có từ bản cũ hoặc vừa khôi phục thì dựng nhật ký cho đủ, và ghi nhận các mã đã xem."""
-    tidy.start(SV.db)
-    for s in (SV, PR):
-        for m in MARKETS:
-            try:
-                s.seed(m)
-            except LedgerError:
-                pass
+    """Dựng mọi phần, chưa chạy việc nền. Máy cá nhân chỉ có một người, nên phần chung và phần riêng dùng một sổ."""
+    global HUB, ME
+    HUB = Shared(db, llm.Settings(db))
+    ME = Person(db, HUB)
+    HUB.join(ME)
 
 
 def start():
-    """Chạy các việc nền: giá trực tiếp, canh giá, đọc tin, việc hằng ngày, cửa cho điện thoại."""
-    global PUSH, DOOR
-    PUSH, DOOR = phone.Push(SV.db, BUS), phone.Door(SV.db, door)
-    for x in (LIVE, GUARD, ROOM, DAILY):
-        x.start()
+    """Mở cửa cho điện thoại rồi chạy các việc nền."""
+    ME.push, ME.door = phone.Push(ME.db, ME.bus), phone.Door(ME.db, door)
+    HUB.start()
 
 
 def door(port):

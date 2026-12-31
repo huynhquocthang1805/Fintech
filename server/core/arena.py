@@ -47,8 +47,8 @@ class Book(Service):
 
 
 class Arena:
-    def __init__(self, db, market, board, learner, ai, bus):
-        self.db, self.mk, self.board, self.ml, self.ai, self.bus = db, market, board, learner, ai, bus
+    def __init__(self, db, market, board, learner, ai):
+        self.db, self.mk, self.board, self.ml, self.ai = db, market, board, learner, ai
         self.sv = {k: Book(BotDB(db, k), market) for k in BOTS}
         self.lock, self.memo, self.error = threading.Lock(), None, None
 

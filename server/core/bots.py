@@ -155,17 +155,11 @@ def read_chair(text, allowed):
 
 # ---------- các bot ----------
 
-class Bots:
-    def __init__(self, db, market):
-        self.db, self.mk = db, market
-        self.info, self.conf = Info(db), llm.Settings(db)
-        self.board = Board(db, market, self.info)
-        self.ml = Learner(db, market, self.board)
-        self.press = Pressure(db, market, self.info, self.board, self.ml)
-        self.board.learner, self.board.core = self.ml, set(self.ml.profile["core"]) if self.ml.profile else set()
-        self.board.after = self.ml.table   # có giá cả thị trường rồi thì bot học máy chấm lại cho mọi mã
-        self.view = outlook.Outlook(self, self.ml)
-        self.forum = Forum(self)
+class Speaker:
+    """Hỏi AI bằng kết nối trong conf. Người nào nối AI thì người đó trả tiền."""
+
+    def __init__(self, conf):
+        self.conf = conf
 
     def _cfg(self, role="main"):
         c = self.conf.load(role)
@@ -183,6 +177,30 @@ class Bots:
                     raise llm.LLMError("AI trả lời trống. Thử lại hoặc đổi model.")
                 return v["text"]
         raise llm.LLMError("AI ngắt giữa chừng. Thử lại.", "net")
+
+
+class Minds(Speaker):
+    """Phần chung cho mọi người, chỉ tính một lần: tin tức, bảng giá, bot học máy, xu hướng, phòng họp thị trường. conf: kết nối AI trả tiền cho phòng họp và bot đấu."""
+
+    def __init__(self, db, market, conf):
+        super().__init__(conf)
+        self.db, self.mk, self.info = db, market, Info(db)
+        self.board = Board(db, market, self.info)
+        self.ml = Learner(db, market, self.board)
+        self.press = Pressure(db, market, self.info, self.board, self.ml)
+        self.board.learner, self.board.core = self.ml, set(self.ml.profile["core"]) if self.ml.profile else set()
+        self.board.after = self.ml.table   # có giá cả thị trường rồi thì bot học máy chấm lại cho mọi mã
+        self.view = outlook.Outlook(self, self.ml)
+        self.forum = Forum(self)
+
+
+class Bots(Speaker):
+    """Phần của một người: kết nối AI, hội đồng, nhận định, trợ lý và bảng chấm điểm. Số liệu thị trường lấy từ minds."""
+
+    def __init__(self, db, market, minds):
+        super().__init__(llm.Settings(db))
+        self.db, self.mk = db, market
+        self.info, self.board, self.ml, self.press, self.view, self.forum = minds.info, minds.board, minds.ml, minds.press, minds.view, minds.forum
 
     # ----- hội đồng -----
 
