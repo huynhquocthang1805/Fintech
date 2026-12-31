@@ -1,0 +1,119 @@
+# Cách đo các mô hình dự báo
+
+Bản này được viết và lưu vào Git trước khi chạy bất kỳ phép so sánh nào. Muốn đổi luật thì ghi thêm vào mục 11, kèm ngày và lý do, không sửa lặng lẽ các mục trên.
+
+## 1. Đã biết gì trước khi viết
+
+- Đã đọc các con số phần mềm tự ghi trong `ho-so.json` và `nen.json`, trong đó có kết quả từng năm tới hết 2026. Vì vậy năm 2026 không còn hoàn toàn mới: đã biết Top 10 năm đó lỗ 3,6%, mọi mã lỗ 22,5%, VN-Index giảm 11,9%.
+- Kiến trúc, số cây và trọng số của thiết kế hiện tại do người làm trước chọn khi đã thấy kết quả 2015 đến 2026. Không ai ghi lại họ đã thử bao nhiêu bản, nên số đo lại cho thiết kế hiện tại vẫn có thể đẹp hơn thực tế.
+- Trọng số đi kèm phần mềm học tới 29/12/2026. Không dùng chúng để chấm quá khứ, mọi mô hình phải huấn luyện lại theo mục 4.
+
+## 2. Dữ liệu
+
+| Dữ liệu | Nguồn chính | Đối chiếu |
+| --- | --- | --- |
+| Cổ phiếu từ 2013 | VNDirect: giá gốc, giá điều chỉnh, tham chiếu, trần, sàn, giá trị khớp lệnh và sàn niêm yết của từng ngày | VPS, DNSE |
+| Cổ phiếu trước 2013 | VPS, giá đã điều chỉnh. Chỉ dùng để huấn luyện, không dùng để chấm | DNSE từ 2012 |
+| VN-Index | VPS, từ năm 2000 | DNSE |
+| Crypto | Binance, từ 2017, ngày tính theo giờ UTC | OKX |
+| Vĩ mô | Đúng các nguồn phần mềm đang dùng | |
+
+- **Mã đã hủy niêm yết phải có mặt.** Tập mã gồm mọi cổ phiếu VNDirect ghi là đang niêm yết hoặc đã hủy. Quỹ, chứng chỉ và chứng quyền bị loại.
+- Lịch phiên lấy từ chính dữ liệu giá, không lấy từ lịch của phần mềm vì lịch đó chưa biết Tết và Giỗ Tổ.
+- Trên HOSE và HNX, giá tham chiếu của sở đã trừ quyền. Vì vậy `đóng cửa / tham chiếu` là lãi lỗ thật của phiên và dùng để kiểm tra chuỗi giá điều chỉnh.
+- Phải kiểm tra trước khi dùng: chia tách và cổ tức, phiên thiếu, nến trùng, giá đứng yên, độ khớp giữa hai nguồn. Kết quả kiểm tra ghi trong báo cáo.
+- Dữ liệu thô nằm ngoài repo và không bao giờ được đưa lên Git.
+
+## 3. Mã nào được chấm
+
+Ở phiên `t`, một mã được xếp hạng khi có đủ cả ba điều kiện, chỉ tính bằng dữ liệu tới hết phiên `t`:
+
+1. Đã có ít nhất 260 phiên giá.
+2. Có khớp lệnh trong phiên `t`.
+3. Giá trị khớp lệnh thật, trung bình 20 phiên gần nhất, từ 1 tỷ đồng. Phiên không khớp tính là 0.
+
+Danh mục chỉ được mua mã từ 5 tỷ đồng mỗi phiên, đúng điều kiện phần mềm ghi trong `arena.py`. Danh sách `core` trong hồ sơ không được dùng để chọn mã, vì nó gồm các mã còn sống và lớn ở cuối 2026.
+
+## 4. Chia thời gian
+
+- **Năm kiểm tra:** 2015 đến 2025. Mỗi năm một lần huấn luyện lại, chỉ học từ quá khứ của năm đó.
+- **Khoảng trống:** với tầm nhìn `h` phiên, tín hiệu học cuối cùng cách phiên đầu của năm kiểm tra ít nhất `2h` phiên. `h` phiên đầu để nhãn không chạm vào năm kiểm tra, `h` phiên sau làm vùng đệm.
+- **Kỳ giữ kín cuối cùng:** toàn bộ năm 2026. Bước này không tính bất kỳ kết quả nào có dùng giá năm 2026. Hàm nạp dữ liệu tự cắt ở 31/12/2025. Kỳ này chỉ mở một lần, ở bước 2, cho đúng một bản đã chốt của mỗi phần.
+- Tín hiệu cuối 2025 mà nhãn kéo sang 2026 thì bỏ.
+- Cần tập kiểm soát để dừng huấn luyện sớm thì lấy phần cuối của đoạn học, cũng chừa khoảng trống `2h`. Không bao giờ lấy từ năm kiểm tra.
+- Mọi hệ số, phân vị, mức chuẩn hóa đều tính lại trong đoạn học của từng năm.
+
+## 5. Khớp lệnh và chi phí
+
+| Mục | Quy định |
+| --- | --- |
+| Quyết định | Sau khi phiên `t` đóng cửa |
+| Khớp | Giá mở cửa phiên `t+1` |
+| Phí | Mua 0,15%, bán 0,15%, thuế bán 0,1%, đúng mức mặc định của phần mềm |
+| Trượt giá | Mỗi chiều lấy số lớn hơn giữa 0,1% và nửa bước giá của sàn lúc đó |
+| Không mua được | Phiên đó không khớp lệnh, hoặc mở cửa ở giá trần |
+| Không bán được | Phiên đó không khớp lệnh, hoặc mở cửa ở giá sàn. Phiên sau thử lại |
+| T+2 | Cổ phiếu mua phiên `d` về trưa `d+2`, nên sớm nhất bán ở giá mở cửa `d+3` |
+| Tiền bán | Dùng lại ngay bằng dịch vụ ứng trước, tốn 0,1% số tiền ứng |
+| Tiền mặt | Không tính lãi |
+| Mã ngừng giao dịch hẳn | Coi như bán được một nửa giá cuối cùng. Thử thêm mức mất trắng |
+| Crypto | Phí 0,1% mỗi chiều, thuế bán 0,1%, trượt giá 0,1% mỗi chiều |
+
+Số phần mềm tự ghi dùng một mức gộp 0,6% cho mỗi vòng mua bán và không xét trần sàn. Khi đối chiếu với số đó thì đo thêm một lần đúng theo cách cũ, và ghi rõ cách nào.
+
+## 6. Danh mục mô phỏng
+
+- Đổi danh mục mỗi 20 phiên, chia đều tiền cho các mã được chọn. Mã vẫn còn trong danh sách thì chỉ mua bán phần chênh.
+- Ngày bắt đầu làm kết quả lệch nhau nhiều, nên chạy đủ 20 lịch bắt đầu khác nhau. Số báo cáo là trung bình 20 lịch, kèm khoảng dao động giữa các lịch. Không lấy một đường gộp của 20 lịch để tính mức sụt, vì không ai giữ cùng lúc 200 mã.
+- Rổ so sánh "mọi mã" chia đều cho mọi mã được phép mua, đổi cùng lịch và cùng cách tính phí.
+- VN-Index không gồm cổ tức tiền mặt, còn giá cổ phiếu điều chỉnh thì có. Báo cáo phải nhắc điều này khi so hai bên.
+
+## 7. Số quyết định của từng phần
+
+| Phần | Số quyết định | Số phụ để đối chiếu |
+| --- | --- | --- |
+| 1. Xếp hạng 20 phiên | Lãi kép mỗi năm sau mọi chi phí của nhóm 10% đứng đầu, trừ đi của rổ mọi mã | Hệ số tương quan hạng (IC) 20 phiên, Top 10, mức sụt sâu nhất, vòng quay |
+| 2. Điểm nến 5 phiên | Lãi kép mỗi năm của danh mục xếp hạng khi chỉ mua lúc điểm nến trên 70, trừ đi khi mua ngay. Đây là cách phần mềm khuyên dùng | IC 5 phiên, lãi khi giao dịch riêng theo điểm nến |
+| 3. Khoảng giá | Sai số phân vị (pinball) trung bình trên 7 mức và 7 khoảng thời gian, chia cho sai số của mốc biến động 60 phiên | Tỷ lệ nằm trong khoảng 8 trên 10, tính chung và theo ba mức biến động |
+| 4. Trạng thái và xác suất VN-Index tăng | Điểm Brier so với người chỉ nói tỷ lệ tăng trung bình đã biết tới lúc đó | Riêng phần trạng thái: sai số dự báo biến động 20 phiên tới |
+| 5. Nên giữ bao nhiêu | Trong các quy tắc còn giữ được ít nhất 80% lãi kép của bản mua đủ, chọn mức sụt sâu nhất nhỏ hơn | Sharpe, lãi khi so với giữ cố định cùng lượng cổ phiếu trung bình |
+
+Riêng phần 5, giữ ít cổ phiếu hơn thì lúc nào cũng sụt ít hơn. Vì vậy mỗi quy tắc phải so với việc giữ cố định đúng bằng lượng cổ phiếu trung bình của nó. Không hơn được cách đó thì quy tắc không có ích gì ngoài việc giữ thêm tiền mặt. Quy tắc cũng phải đúng trên VN-Index 2001 đến 2014, là đoạn không ai dùng để chọn tham số.
+
+## 8. Sai số và số lần thử
+
+- Khoảng tin cậy 90% tính bằng cách bốc lại theo khối, 2.000 lần, khối dài trung bình 60 phiên. Phần 5 dùng khối 120 phiên.
+- So hai bản thì bốc lại phần chênh lệch theo từng phiên của chính hai bản đó.
+- **Mỗi bản được chấm đều tự ghi một dòng vào `research/nhat-ky-thu.jsonl`**, kể cả bản hỏng và bản bị bỏ.
+- Khi nói bản nào đó hơn, phải trừ phần may do đã thử nhiều: bốc lại cùng lúc mọi bản đã thử trong phần ấy, rồi so với phân bố của bản tốt nhất khi thật ra không bản nào hơn. Báo cáo cả số gốc và số đã trừ may.
+- "Hơn thật" nghĩa là xác suất do may dưới 10% sau khi đã trừ như trên.
+
+## 9. Luật quyết định
+
+1. Bản phức tạp phải hơn thật so với mốc đơn giản tốt nhất, sau chi phí. Không hơn thì bỏ và dùng mốc đơn giản.
+2. Bản mới chỉ thay bản cũ khi hơn thật, hoặc khi ngang nhau mà đơn giản hơn.
+3. Ngang nhau và cùng độ phức tạp thì giữ bản đang chạy.
+4. Chỉ đề nghị huấn luyện nặng khi phép thử rẻ cho thấy có thể hơn nhiều hơn mức sai số.
+5. "Không gì hơn được bản đang có" là một kết quả hợp lệ.
+
+## 10. Các mốc đơn giản và ý tưởng rẻ dự định thử
+
+Liệt kê trước để thấy rõ cái gì nghĩ ra sau. Thử thêm thì vẫn được, nhưng phải ghi nhật ký và bị tính vào số lần thử.
+
+| Phần | Mốc đơn giản | Ý tưởng rẻ |
+| --- | --- | --- |
+| 1 | Đà 12 tháng bỏ tháng cuối, đà 6 tháng, đảo chiều 5 và 20 phiên, dao động thấp, gần đỉnh 52 tuần, cộng đều vài yếu tố, hồi quy tuyến tính | Từng thành phần của bản hiện tại, bớt thành phần, nhãn dài hơn hoặc chia theo dao động, đoạn học ngắn hơn, học cả mã đã hủy niêm yết, chỉ bán khi rớt hẳn khỏi nhóm đầu, thêm dữ liệu khối ngoại |
+| 2 | Đảo chiều 1 và 5 phiên, khối lượng đột biến | Hồi quy tuyến tính trên cùng đặc trưng, gộp vào phần 1 |
+| 3 | Biến động 60 phiên nhân phân vị quá khứ, trung bình lũy thừa | Thêm biến động của VN-Index, chỉnh phân vị theo mức biến động |
+| 4 | Tỷ lệ tăng trung bình, trên hay dưới MA200, đà 60 phiên | Hồi quy logistic ít biến |
+| 5 | Mua đủ, giữ cố định 50% và 75%, trên MA200 thì mua đủ còn dưới thì đứng ngoài | Mục tiêu biến động, độ lan tỏa, vùng đệm quanh MA200, số mã nắm giữ, giới hạn mỗi ngành, cắt lỗ theo ATR, chia tiền theo rủi ro |
+
+## 11. Thay đổi sau khi bắt đầu
+
+Chưa có.
+
+## 12. Cách đo này không trả lời được gì
+
+- Lệnh lớn tự đẩy giá. Mọi số ở đây chỉ đúng với tài khoản nhỏ so với thanh khoản của mã.
+- Cổ phiếu bị cảnh báo, kiểm soát hoặc hạn chế giao dịch trong quá khứ: các nguồn không cho biết trạng thái này theo ngày.
+- Mười một năm chỉ có khoảng 135 đoạn 20 phiên không chồng nhau. Phần 4 và phần 5 vì vậy luôn có sai số lớn, dù dữ liệu có hàng nghìn phiên.
