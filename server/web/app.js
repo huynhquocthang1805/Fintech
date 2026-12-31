@@ -38,7 +38,7 @@ function frame() {
   $('#open-book span').textContent = paper ? 'Về sổ thật' : 'Luyện tập'
   $('#open-book').setAttribute('aria-pressed', paper)
   slot($('#notice'), html`${paper ? html`<div class="paper"><span>Tài khoản luyện tập: tiền ảo, giá thật. Không ảnh hưởng tới sổ thật.</span><button class="slim" data-book-go>Về sổ thật</button></div>` : ''}${st.demo ? html`<div><span>Đang xem dữ liệu mẫu, giá là giá thật còn lệnh là giả. Lệnh ghi lúc này cũng sẽ bị xóa cùng dữ liệu mẫu.</span><button class="slim" data-demo-clear>Xóa dữ liệu mẫu</button></div>` : ''}
-    ${st.error ? html`<div>Không lấy được giá mới, đang dùng dữ liệu lưu gần nhất. Kiểm tra kết nối mạng.</div>` : ''}`)
+    ${st.error ? html`<div>Không lấy được giá mới, đang dùng dữ liệu lưu gần nhất. Kiểm tra kết nối mạng.</div>` : ''}${st.holidays ? html`<div>${st.holidays}</div>` : ''}`)
   document.documentElement.style.setProperty('--notice', $('#notice').offsetHeight + 'px')
   strip()
 }

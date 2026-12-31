@@ -9,7 +9,7 @@ import time
 import traceback
 from datetime import timedelta
 
-from . import facts, fmt, llm, tidy, vault
+from . import facts, fmt, holidays, llm, tidy, vault
 from .forum import CALLS
 from .market import NotFound, Offline, now_vn, session, working
 
@@ -124,6 +124,8 @@ class Daily:
             self.tell(self.write(slot))
         v = self.db.get("vault") or {}
         n = now_vn()
+        if holidays.missing(n.date()):
+            self.bus.say(holidays.warning(n.date()), "vn/danh-muc", 1, f"lich-nghi.{holidays.missing(n.date())}", title="Lịch nghỉ giao dịch")
         stale = (v.get("last") or "")[:10] < n.date().isoformat() or (n.hour >= 15 and (v.get("last") or "") < n.date().isoformat() + "T15:00")
         if v.get("on", True) and stale and (v.get("tried") or "") < (n - timedelta(minutes=30)).isoformat()[:16]:
             self.save()

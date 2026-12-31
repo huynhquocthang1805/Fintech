@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from . import holidays
+
 EPS = 1e-9
 UNIT = {"vn": 1000, "crypto": 1}   # giá cổ phiếu ghi theo nghìn đồng
 ORDER = {"deposit": 0, "bonus": 1, "div": 2, "buy": 3, "sell": 4, "withdraw": 5}
@@ -17,8 +19,8 @@ def sort_key(t):
 
 
 def working(x):
-    """Ngày có phiên. Chỉ biết các ngày lễ dương lịch cố định, chưa tính Tết và Giỗ Tổ. Ngày Văn hóa Việt Nam 24/11 nghỉ từ năm 2026."""
-    return x.weekday() < 5 and (x.month, x.day) not in ((1, 1), (4, 30), (5, 1), (9, 2)) and not (x.year >= 2026 and (x.month, x.day) == (11, 24))
+    """Ngày có phiên: không phải cuối tuần, không phải ngày hai sở nghỉ lễ."""
+    return x.weekday() < 5 and not holidays.closed(x)
 
 
 def trade_day(now):

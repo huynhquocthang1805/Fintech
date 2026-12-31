@@ -55,6 +55,10 @@ Khi chạy Electron từ mã nguồn, `main.js` tìm `python\python.exe` và `se
 
 Trình gỡ xóa phần mềm, `%APPDATA%\SoGiaoDich`, lối tắt và mục tự chạy cùng Windows. Sổ giao dịch được giữ lại.
 
+## Lịch nghỉ giao dịch, mỗi năm thêm một lần
+
+`server/core/lich-nghi.json` ghi ngày HOSE và HNX nghỉ lễ, đang có năm 2026 và 2027. Ngày tiền và cổ phiếu về, giờ mở cửa và bản tin tự động đều tính theo đây. Tháng 12 hằng năm hai sở công bố lịch năm sau: thêm năm đó vào file, kèm link thông báo, rồi chạy kiểm tra và ra bản mới. Năm nào thiếu thì phần mềm hiện dòng báo trước hai tuần, và chỉ tính được các ngày lễ dương lịch cố định.
+
 ## Muốn đóng gói lại
 
 1. Tăng số phiên bản ở `VERSION` trong `server/app.py`, `version` trong `desktop/package.json` và trong script bộ cài.

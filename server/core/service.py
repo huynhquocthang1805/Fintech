@@ -6,7 +6,7 @@ import re
 import threading
 from datetime import datetime, timedelta
 
-from . import coach, fmt, ledger, pressure, sheet, signals, tidy
+from . import coach, fmt, holidays, ledger, pressure, sheet, signals, tidy
 from .market import INDEX, INDEX_NAME, NotFound, Offline, clean, last_closed, limit_of, now_vn, session, tick_of, snap
 
 MARKETS = ("vn", "crypto")
@@ -70,7 +70,7 @@ class Service:
         """Tới trưa T+2 thì ghi tiền bán, cổ phiếu mua đã về. Mỗi khoản một lần."""
         if market != "vn":
             return
-        now, old = now_vn().isoformat()[:16], (now_vn() - timedelta(days=12)).isoformat()[:16]
+        now, old = now_vn().isoformat()[:16], (now_vn() - timedelta(days=20)).isoformat()[:16]      # qua Tết, T+2 có thể dài tới 11 ngày
         txs = self.db.txs(market)
         near = [t for t in txs if t["kind"] in ("buy", "sell") and old <= t["ts"] and ledger.due_at(t["ts"]) <= now]
         if not near:
@@ -187,6 +187,7 @@ class Service:
         fired = self._fire(alerts, quotes)
         return {
             "market": market, "book": self.book, "conf": conf, "session": session(market), "next": ledger.trade_day(now_vn()).isoformat() if market == "vn" else None, "settle": ledger.settle_day(ledger.trade_day(now_vn()).isoformat()).isoformat() if market == "vn" else None, "now": now_vn().isoformat(timespec="minutes"), "log": self.recent(market, 8),
+            "holidays": holidays.warning(now_vn().date()) if market == "vn" else None,
             "index": self.mk.index_quote(market), "side": side, "error": self.mk.status[market],
             "summary": {"equity": equity, "cash": book["cash"], "free": book["cash"] - book["coming"] - hold, "coming": book["coming"], "due": book["due"], "hold": hold, "stock": stock, "unreal": sum(r["pnl"] for r in rows),
                         "realized": book["realized_total"], "invested": book["invested"], "day": sum(r["day"] for r in rows),
