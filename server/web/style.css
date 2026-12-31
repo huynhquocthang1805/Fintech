@@ -751,7 +751,7 @@ th[data-term] button{text-decoration:inherit}
   .tx aside{position:static}
   .order-fields{gap:10px}
   /* Chừa ba cột để ngày giờ và nút lịch không bị cắt. */
-  .order-fields:where(:has(.date-field:not([hidden])):has(label:first-child:not([hidden]))){
+  .order-form .order-fields:where(:has(.date-field:not([hidden])):has(label:first-child:not([hidden]))){
     grid-template-columns:repeat(4,minmax(0,1fr));
     & label:where(:not(.full)){grid-column:span 2}
     & label:first-child{grid-column:span 1}
