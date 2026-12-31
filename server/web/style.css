@@ -1717,3 +1717,22 @@ tr.grand .how{font-weight:400}
   .strategy .cond [data-less]{width:42px;min-height:42px;grid-column:2}
   .strategy [data-go] button{flex:1;white-space:normal;min-height:44px}
 }
+
+.learning .path{border-top:1px solid var(--line);border-radius:0 0 var(--card-radius) var(--card-radius);overflow:hidden}
+.learning .path>li.now{background:var(--tint)}
+.current-step{color:var(--accent);font-size:var(--small);font-weight:650;margin-bottom:8px}
+.learning .check{line-height:1.42}
+.learning label.check{min-height:40px;cursor:pointer}
+.learning .lessons summary{padding-block:13px}
+.learning .lessons details[open] summary{color:var(--accent)}
+.learning .lessons .prose{max-width:70ch;line-height:1.65}
+.learning .calc{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;background:var(--raise);border-radius:var(--radius)}
+.learning .calc input{text-align:end}
+.learning [data-paper-box]{padding-bottom:16px;border-bottom:1px solid var(--line)}
+@media(max-width:760px){
+  .learning .path>li{padding-block:16px}
+  .learning .stage-bar{height:5px}
+  .learning .check{margin-block:4px}
+  .learning label.check{min-height:44px}
+  .learning .calc{padding:10px;gap:10px}
+}
