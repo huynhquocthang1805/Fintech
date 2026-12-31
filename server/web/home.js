@@ -116,10 +116,10 @@ export const home = {
   },
 }
 
-const step = (title, text, act) => html`<li><div><h3>${title}</h3><p>${text}</p></div>${act}</li>`
-const first = () => S.book === 'paper' ? html`<div class="begin"><div><h2>Mở tài khoản luyện tập</h2><p>Mua bán bằng tiền ảo trên giá thật. Tập ít nhất 20 lệnh rồi hãy dùng tiền thật.</p>
-  <div class="bar"><button class="primary" data-paper>Mở tài khoản</button></div></div>
-  <ul class="start">${step('Khớp theo giá đang chạy', S.m === 'vn' ? 'Trong phiên khớp ngay, ngoài giờ thì chờ phiên sau.' : 'Đặt lúc nào khớp lúc đó, cả ngày lẫn đêm.')}${step('Phí, thuế như thật', S.m === 'vn' ? 'Cổ phiếu mua xong chờ T+2 mới bán được.' : 'Mỗi lệnh trừ phí sàn như giao dịch thật.')}${step('Phải đặt dừng lỗ trước', 'Thói quen quan trọng nhất cần tập.')}</ul></div>`
+const step = (title, text, act, mark) => html`<li>${mark ? icon(mark) : ''}<div><h3>${title}</h3><p>${text}</p></div>${act}</li>`
+const first = () => S.book === 'paper' ? html`<div class="begin practice"><div><h2>Mở tài khoản luyện tập</h2><p>Mua bán bằng tiền ảo trên giá thật. Tập ít nhất 20 lệnh rồi hãy dùng tiền thật.</p>
+  <div class="bar"><button class="primary" data-paper>${icon('luyen-tap')}Mở tài khoản</button></div></div>
+  <ul class="start">${step('Khớp theo giá đang chạy', S.m === 'vn' ? 'Trong phiên khớp ngay, ngoài giờ thì chờ phiên sau.' : 'Đặt lúc nào khớp lúc đó, cả ngày lẫn đêm.', null, 'bang-gia')}${step('Phí, thuế như thật', S.m === 'vn' ? 'Cổ phiếu mua xong chờ T+2 mới bán được.' : 'Mỗi lệnh trừ phí sàn như giao dịch thật.', null, 'nhat-ky')}${step('Phải đặt dừng lỗ trước', 'Thói quen quan trọng nhất cần tập.', null, 'warn')}</ul></div>`
   : html`<div class="begin"><div><h2>Sổ chưa có giao dịch nào</h2><p>Ghi số vốn trước, rồi ghi từng lệnh hoặc nhập file lịch sử từ ${S.m === 'vn' ? 'công ty chứng khoán' : 'sàn'}. Muốn xem trước các màn hình thì nạp dữ liệu mẫu, xóa lúc nào cũng được.</p>
   <div class="bar"><button class="primary" data-do="deposit">Ghi vốn ban đầu</button><button data-import>Nhập từ file</button><button data-demo>Thử với dữ liệu mẫu</button></div></div>
   <ul class="start">${step('Tập bằng tiền ảo trước', 'Giá thật, phí thật, không mất đồng nào.', html`<button class="slim" data-paper-open>Mở tài khoản luyện tập</button>`)}

@@ -1658,3 +1658,18 @@ tr.grand .how{font-weight:400}
   .newsroom .feed-filters input{flex:1}
   .newsroom .hits a{min-height:36px;display:inline-flex;align-items:center}
 }
+
+/* Luyện tập dùng giá thật, lệnh và vốn tách khỏi sổ thật. */
+.practice.begin{align-items:center}
+.practice .start li{display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start}
+.practice .start .glyph{width:32px;height:32px;color:var(--accent);background:var(--tint);border-radius:var(--radius);padding:6px}
+.practice [data-paper]{gap:8px;min-height:44px}
+.paper-form [name=amount]{font-size:22px;font-weight:650;text-align:end;font-variant-numeric:tabular-nums}
+.paper-form .book-name{display:flex;align-items:center;gap:8px;color:var(--accent);font-weight:600}
+@media(max-width:760px){
+  .practice.begin h2{font-size:22px}
+  .practice [data-paper]{width:100%}
+  .practice .start li{gap:10px}
+  [data-book=paper] #notice .paper{padding-block:8px;line-height:1.4}
+  [data-book=paper] #notice .paper button{min-height:40px}
+}
