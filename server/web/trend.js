@@ -10,7 +10,7 @@ const STATES = [['down', 'Giảm, dao động mạnh'], ['', 'Trầm lắng'], [
 export const trend = {
   d: null, note: null, chart: null, run: null, timer: 0,
   async show(el) {
-    el.innerHTML = html`<h1 class="hide">Xu hướng</h1>${S.m === 'vn' ? html`<section class="cell row forum" data-forum><p class="sub busy">Đang mời các bot vào phòng họp</p></section>` : ''}<div data-body><p class="cell sub busy">Đang gom vĩ mô, khối ngoại, ngành và tin tức</p></div>`
+    el.innerHTML = html`<h1 class="hide">Xu hướng</h1><div class="workspace trends">${S.m === 'vn' ? html`<section class="cell panel forum" data-forum><p class="sub busy">Đang mời các bot vào phòng họp</p></section>` : ''}<div class="stack" data-body><p class="cell sub busy">Đang gom vĩ mô, khối ngoại, ngành và tin tức</p></div></div>`
     if (S.m === 'vn') forum.show($('[data-forum]', el))
     await loadAi().catch(() => {})
     this.note = await api('outlook').catch(() => null)
@@ -28,12 +28,12 @@ export const trend = {
   draw() {
     const d = this.d, vn = d.market === 'vn'
     this.chart?.destroy(); this.chart = null
-    slot($('[data-body]'), html`<div class="split ${vn ? 'two' : ''}"><section class="cell">${vn ? general(d) : coins(d)}</section>${vn ? html`<section class="cell">${foreign(d.flows)}</section>` : ''}</div>
-      <section class="cell row" data-note></section>
-      <section class="row"><div class="cell" style="padding-bottom:4px"><h2>Vĩ mô thế giới${vn ? ' và tỷ giá' : ''}</h2></div><div class="scroll">${world(d)}</div></section>
-      ${vn && d.sectors?.length ? html`<section class="row"><div class="cell" style="padding-bottom:4px"><h2>Ngành nào đang khỏe</h2><p class="sub">Xếp theo điểm trung bình của bot học máy.${sectorPast(d.sector_past)}</p></div><div class="scroll">${sectors(d)}</div></section>` : ''}
+    slot($('[data-body]'), html`<div class="split ${vn ? 'two' : ''}"><section class="cell panel">${vn ? general(d) : coins(d)}</section>${vn ? html`<section class="cell panel">${foreign(d.flows)}</section>` : ''}</div>
+      <section class="cell panel" data-note></section>
+      <section class="panel"><div class="cell" style="padding-bottom:4px"><h2>Vĩ mô thế giới${vn ? ' và tỷ giá' : ''}</h2></div><div class="scroll">${world(d)}</div></section>
+      ${vn && d.sectors?.length ? html`<section class="panel"><div class="cell" style="padding-bottom:4px"><h2>Ngành nào đang khỏe</h2><p class="sub">Xếp theo điểm trung bình của bot học máy.${sectorPast(d.sector_past)}</p></div><div class="scroll">${sectors(d)}</div></section>` : ''}
       ${press(d.news)}
-      ${d.trend ? html`<section><div class="cell" style="padding-bottom:4px"><h2>Từng thuật toán đang đọc gì</h2><p class="sub">Hai cột cuối là độ liên hệ đo trên giá thật từ 2013 tới nay, từ 0 (không liên quan) tới 1 (báo trước hoàn hảo). Gần như không thước đo nào đoán được chiều của cả thị trường, nhưng nhiều thước đo báo trước được lúc nào sóng gió.</p></div><div class="scroll">${engines(d)}</div></section>` : ''}`)
+      ${d.trend ? html`<section class="panel"><div class="cell" style="padding-bottom:4px"><h2>Từng thuật toán đang đọc gì</h2><p class="sub">Hai cột cuối là độ liên hệ đo trên giá thật từ 2013 tới nay, từ 0 (không liên quan) tới 1 (báo trước hoàn hảo). Gần như không thước đo nào đoán được chiều của cả thị trường, nhưng nhiều thước đo báo trước được lúc nào sóng gió.</p></div><div class="scroll">${engines(d)}</div></section>` : ''}`)
     this.drawNote()
     if (d.trend) {
       const t = d.trend, el = $('[data-breadth]')
@@ -129,12 +129,12 @@ function sectors(d) {
 }
 
 function press(n) {
-  if (!n) return html`<section class="cell row"><h2>Tin tức 7 ngày</h2><p class="sub" style="margin-top:6px">Chưa lấy được tin.</p></section>`
+  if (!n) return html`<section class="cell panel"><h2>Tin tức 7 ngày</h2><p class="sub" style="margin-top:6px">Chưa lấy được tin.</p></section>`
   const feel = v => v > .12 ? ['up', 'nghiêng tốt'] : v < -.12 ? ['down', 'nghiêng xấu'] : ['', 'cân bằng'], line = x => { const [c, t] = feel(x.index); return html`<tr><td>${x.name}</td><td>${num(x.n)}</td><td class="up">${num(x.good)}</td><td class="down">${num(x.bad)}</td><td><span class="score">${lean(x.index, .5)}<span>${signed(x.index, 2)}</span></span></td><td class="l ${c}">${t}</td></tr>` }
-  return html`<div class="split two"><section><div class="cell" style="padding-bottom:4px"><h2>Tin tức 7 ngày: ${feel(n.all.index)[1]}</h2><p class="sub">${num(n.all.n)} tin từ CafeF, VnExpress${S.m === 'crypto' ? ', Cointelegraph' : ''}, máy chấm từng tin theo cụm từ tài chính, tin mới nặng ký hơn. Thử trên 1.500 tin có người gán nhãn: khi máy nói tốt hay xấu cho một tin có chiều thì đúng khoảng 9 trên 10, nhưng còn bỏ sót nhiều.</p></div>
+  return html`<div class="split two"><section class="panel"><div class="cell" style="padding-bottom:4px"><h2>Tin tức 7 ngày: ${feel(n.all.index)[1]}</h2><p class="sub">${num(n.all.n)} tin từ CafeF, VnExpress${S.m === 'crypto' ? ', Cointelegraph' : ''}, máy chấm từng tin theo cụm từ tài chính, tin mới nặng ký hơn. Thử trên 1.500 tin có người gán nhãn: khi máy nói tốt hay xấu cho một tin có chiều thì đúng khoảng 9 trên 10, nhưng còn bỏ sót nhiều.</p></div>
       <div class="scroll"><table><thead><tr><th>Nhóm và chủ đề</th><th>Tin</th><th>Tốt</th><th>Xấu</th><th>Sắc thái</th><th class="l"><span class="hide">Nhận định</span></th></tr></thead><tbody>${n.groups.map(line)}${n.topics.map(line)}</tbody></table></div>
       ${n.tags.length ? html`<div class="cell"><p class="sub" style="margin-bottom:6px">Mã lên báo nhiều</p><div class="tags">${n.tags.map(t => html`<a href="#phan-tich/${S.m === 'crypto' ? t.symbol + 'USDT' : t.symbol}">${t.symbol} <span class="${dir(Math.abs(t.index) < .12 ? 0 : t.index)}">${num(t.n)} tin</span></a>`)}</div></div>` : ''}</section>
-    <section class="cell"><h2>Chuyện đang được nhắc nhiều</h2><ul class="news" style="margin-top:4px">${n.stories.slice(0, 9).map(story)}</ul></section></div>`
+    <section class="cell panel"><h2>Chuyện đang được nhắc nhiều</h2><ul class="news" style="margin-top:4px">${n.stories.slice(0, 9).map(story)}</ul></section></div>`
 }
 
 function engines(d) {

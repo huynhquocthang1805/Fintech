@@ -1609,3 +1609,23 @@ tr.grand .how{font-weight:400}
   .watch .score{grid-template-columns:40px 30px;gap:4px}
   .watch [data-unwatch],.watch [data-unalert]{width:42px;min-height:42px}
 }
+
+.trends .forum>.bar{padding-bottom:14px;border-bottom:1px solid var(--line)}
+.trends .big-h{font-size:clamp(24px,2.2vw,32px);font-stretch:98%;line-height:1.22}
+.trends .ruling{gap:var(--pad);margin-top:var(--pad)}
+.trends .ruling .kpis{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.trends .ruling .kpis>div{padding:12px;background:var(--raise);border-radius:var(--radius)}
+.trends .ruling dd{font-size:20px;white-space:normal}
+.trends .ruling small{margin-top:4px}
+.trends .chair{padding-block:var(--pad);border-top:1px solid var(--line);gap:var(--pad)}
+.trends .chair h3{color:var(--accent)}
+.trends [data-stage]{scroll-margin-top:80px}
+.trends .fold summary{min-height:44px}
+@media(max-width:760px){
+  .trends .forum>.bar{gap:8px}
+  .trends .forum>.bar>.end{margin-left:0}
+  .trends .ruling .kpis{grid-template-columns:1fr}
+  .trends .ruling .kpis>div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px}
+  .trends .ruling dd{text-align:end;font-size:16px;max-width:170px}
+  .trends .chair{grid-template-columns:1fr}
+}
