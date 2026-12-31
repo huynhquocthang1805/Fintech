@@ -1,0 +1,39 @@
+# Bộ cài và file chạy
+*.exe
+*.msi
+
+# Bộ nhớ đệm và môi trường ảo
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+
+# Sổ giao dịch, bản sao lưu, file xuất từ công ty chứng khoán, khóa: không bao giờ đưa lên Git
+SoGiaoDich/
+*.db
+*.db-*
+*.xlsx
+*.csv
+.env
+.env.*
+
+# Kết quả đóng gói
+/stage/
+/dist/
+/build/
+
+# Giá đã tải về và dữ liệu huấn luyện mô hình, chỉ giữ trọng số phần mềm đang dùng
+*.npz
+!/server/core/ml/*.npz
+*.npy
+*.parquet
+*.feather
+*.h5
+*.pkl
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+catboost_info/

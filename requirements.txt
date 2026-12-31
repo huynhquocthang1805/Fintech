@@ -1,0 +1,3 @@
+# Dung phien ban trong bo cai 2.5.0, Python 3.12. Khong viet dau o file nay: pip tren Windows se bao loi.
+numpy==2.5.5
+certifi==2026.11.20
