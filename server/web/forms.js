@@ -114,7 +114,7 @@ export function txForm(seed = {}) {
   function draw() {
     const k = kind()
     form.dataset.kind = k
-    for (const el of $('[data-for]', form)) el.hidden = !el.dataset.for.split(' ').includes(k)
+    for (const el of $$('[data-for]', form)) el.hidden = !el.dataset.for.split(' ').includes(k)
     if (paper) { for (const el of $$('[data-real]', form)) el.hidden = true; if (quote) f.price.value = plainNum(quote.price) }
     const v = values(), value = (k === 'buy' || k === 'sell') && v.qty && v.price ? v.qty * v.price * unit() : 0, r = vn ? Math.round : x => +x.toFixed(4), p = held()
     if (auto.fee) f.fee.value = value && (k === 'buy' || k === 'sell') ? qty(r(value * conf[k === 'buy' ? 'fee_buy' : 'fee_sell'] / 100)) : ''
