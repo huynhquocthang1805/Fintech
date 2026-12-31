@@ -1,0 +1,169 @@
+"""Kiểm tra bộ đo mô hình trong research/ bằng dữ liệu giả, không cần internet và không cần giá đã tải.
+
+Ba điều được canh: mô phỏng danh mục đúng với phép tính tay, đặc trưng giống hệt phần mềm, và không nơi nào nhìn trước tương lai.
+Máy chưa cài numba thì các bài về mô phỏng tự bỏ qua.
+"""
+import sys
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "server"), str(ROOT / "research")]
+
+try:
+    import sim
+    import stats
+except ImportError:
+    sim = stats = None
+
+
+def market(T=700, N=40, seed=1):
+    """Thị trường giả: giá đi ngẫu nhiên, có mã nghỉ khớp vài phiên, có mã ngừng giao dịch giữa chừng."""
+    g = np.random.default_rng(seed)
+    r = 0.012 * g.standard_normal((T, 1)) + 0.02 * g.standard_normal((T, N))
+    C = 20 * np.exp(np.cumsum(0.069 * np.tanh(r / 0.069), 0))           # chặn mềm: chặn cứng làm nhiều mã giảm bằng hệt nhau, hạng khi ấy chỉ do sai số làm tròn
+    O = C * np.exp(0.006 * g.standard_normal((T, N)))
+    H, L = np.maximum(O, C) * (1 + 0.004 * g.random((T, N))), np.minimum(O, C) * (1 - 0.004 * g.random((T, N)))
+    V = np.exp(13 + 0.5 * g.standard_normal((T, N)))
+    gone = g.random((T, N)) < 0.01
+    gone[450:, 3] = True
+    P = SimpleNamespace(T=T, N=N, dates=20200000 + np.arange(T), names=[f"M{i:02d}" for i in range(N)])
+    for k, x in zip("OHLCV", (O, H, L, C, V)):
+        x = x.astype(np.float32)
+        x[gone] = np.nan
+        setattr(P, k, x)
+    P.RAWO, P.RAWC, P.VAL = P.O, P.C, P.C * P.V * 1000
+    P.TOP, P.LOW, P.EX = np.full((T, N), 1e9, np.float32), np.zeros((T, N), np.float32), np.zeros((T, N), np.int8)
+    return P
+
+
+@unittest.skipIf(sim is None, "chưa cài numba")
+class Simulator(unittest.TestCase):
+    def flat(self, T=60, N=3):
+        P = SimpleNamespace(T=T, N=N, dates=np.arange(20200101, 20200101 + T))
+        P.C = np.full((T, N), 10, np.float32)
+        P.O, P.RAWO, P.TOP, P.LOW, P.EX = P.C.copy(), P.C.copy(), P.C * 1.07, P.C * 0.93, np.zeros((T, N), np.int8)
+        return P
+
+    def test_costs_by_hand(self):
+        """Giá đứng yên thì tài khoản chỉ mất đúng phí, thuế, trượt giá và phí ứng trước."""
+        P = self.flat()
+        ok, s = np.ones((60, 3), bool), np.tile([3.0, 2.0, 1.0], (60, 1))
+        s[20:] = [1, 3, 2]
+        nav, turn, _, trades = sim.simulate(sim.Market(P), sim.top(s, ok, k=1), 1, 40)
+        slip = 0.5 * 0.05 / 10                                          # nửa bước giá của HOSE ở giá 10.000 đồng
+        first = 1 / ((1 + slip) * 1.0015)
+        sold = first * (1 - slip) * (1 - 0.0025)
+        self.assertAlmostEqual(nav[0, 0], first, 7)
+        self.assertAlmostEqual(nav[0, -1], sold / ((1 + slip) * 1.0015) - sold * 0.001, 7)
+        self.assertEqual(trades[0], 3)
+
+    def test_ceiling_floor_and_settlement(self):
+        P = self.flat()
+        ok, s = np.ones((60, 3), bool), np.tile([3.0, 2.0, 1.0], (60, 1))
+        P.RAWO[1, 0] = 10.7                                             # mở cửa trần đúng hôm mua
+        nav, _, inside, _ = sim.simulate(sim.Market(P), sim.top(s, ok, k=1), 1, 40)
+        self.assertEqual(inside[0, 0], 0)
+        P = self.flat()
+        s[1:] = [1, 3, 2]                                               # đổi mã ngay phiên sau
+        P.RAWO[4, 0] = 9.3                                              # tới hạn bán được thì lại mở cửa sàn
+        _, turn, _, _ = sim.simulate(sim.Market(P), sim.top(s, ok, k=1), 1, 12, every=1)
+        moved = turn[0] > 0.5
+        self.assertTrue(moved[0])
+        self.assertFalse(moved[1:4].any(), "bán trước khi cổ phiếu về, hoặc bán được ở giá sàn")
+        self.assertTrue(moved[4])
+
+    def test_dead_stock_loses_half(self):
+        P = self.flat(T=80)
+        P.C[30:, 0] = P.O[30:, 0] = np.nan
+        P.RAWO = P.O.copy()
+        ok, s = np.ones((80, 3), bool), np.tile([3.0, np.nan, np.nan], (80, 1))
+        nav, *_ = sim.simulate(sim.Market(P), sim.top(s, ok, k=1), 1, 79)
+        self.assertAlmostEqual(nav[0, -1] / nav[0, 20], 0.5, 6)
+
+    def test_signal_never_sees_next_day(self):
+        """Đổi giá từ phiên 400 trở đi thì tài khoản trước phiên 400 không được đổi."""
+        A, B = market(), market()
+        B.O[400:] *= 1.3
+        B.C[400:] *= 0.7
+        s = np.random.default_rng(5).standard_normal((A.T, A.N))
+        a, b = (sim.simulate(sim.Market(P), sim.top(s, np.isfinite(P.C), k=5), 300, 420)[0] for P in (A, B))
+        self.assertTrue(np.allclose(a[:, :100], b[:, :100]))
+        self.assertFalse(np.allclose(a[:, 100:], b[:, 100:]))
+
+    def test_luck_is_paid_for(self):
+        """Hai mươi bản toàn nhiễu: bản tốt nhất trông có vẻ hơn, nhưng sau khi trừ phần may thì không."""
+        D = np.random.default_rng(2).standard_normal((2000, 20)) * 0.01
+        rows = stats.versus(D, [str(i) for i in range(20)], times=400)
+        best = max(rows, key=lambda r: r["t"])
+        self.assertLess(best["p_mot"], best["p_nhieu"])
+        self.assertGreater(best["p_nhieu"], 0.1)
+
+
+class Features(unittest.TestCase):
+    def setUp(self):
+        import feats
+        from core.ml import features as F
+        self.feats, self.F, self.P = feats, F, market()
+        self.group = {s: ("A", "B", "C")[i % 3] for i, s in enumerate(self.P.names)}
+
+    def app(self, P):
+        bars = {}
+        for j, s in enumerate(P.names):
+            t = np.where(np.isfinite(P.C[:, j]))[0]
+            bars[s] = {"d": [str(P.dates[i]) for i in t], **{k: getattr(P, k.upper())[t, j].astype(float).tolist() for k in "ohlcv"}}
+        return self.F.build([str(d) for d in P.dates], bars, self.group, 0, self.feats.MIN)
+
+    def test_same_as_app(self):
+        """Bảng dài phải cho đúng những con số features.build của phần mềm cho ra."""
+        P, D = self.P, self.feats.longs(self.P, self.P.V, self.group, say=None)
+        A = self.app(P)
+        t, j = D["rows"].T
+        self.assertGreater(len(t), 5000)
+        self.assertEqual(int((A["ok"] & self.liquid(P))[t, j].sum()), len(t))
+        gap = np.abs(D["X"] - A["X"][t, j])
+        self.assertLess((gap > 2e-3).mean(), 1e-5)                      # hai mã gần bằng nhau có thể đổi chỗ vì làm tròn float32
+        self.assertLess(gap.max(), 0.02)
+        self.assertTrue(np.allclose(D["M"][300:], A["M"][300:], atol=1e-3))
+        self.assertTrue(np.allclose(D["S"][t, j], A["S"][t, j], atol=5e-3))
+
+    def liquid(self, P):
+        v = np.cumsum(np.vstack([np.zeros((1, P.N)), np.nan_to_num(P.C * P.V * 1000)]).astype(float), 0)
+        out = np.zeros((P.T, P.N), bool)
+        out[19:] = (v[20:] - v[:-20]) / 20 >= self.feats.MIN
+        return out & np.isfinite(P.C)
+
+    def test_past_only(self):
+        """Cắt bỏ tương lai thì đặc trưng của quá khứ không đổi."""
+        whole = self.feats.longs(self.P, self.P.V, self.group, say=None)
+        Q = market()
+        for k in ("O", "H", "L", "C", "V", "RAWO", "RAWC", "VAL"):
+            setattr(Q, k, getattr(Q, k)[:500])
+        Q.T, Q.dates = 500, Q.dates[:500]
+        part = self.feats.longs(Q, Q.V, self.group, say=None)
+        n = len(part["rows"])
+        self.assertTrue((whole["rows"][:n] == part["rows"]).all())
+        self.assertTrue(np.allclose(whole["X"][:n], part["X"], atol=1e-6))
+        self.assertTrue(np.allclose(whole["K"][:n], part["K"], atol=1e-6))
+
+    def test_label_starts_next_open(self):
+        P = self.P
+        y = self.feats.forward(P, 20)
+        j = 7
+        t = next(t for t in range(300, 600) if np.isfinite(P.O[t + 1, j]) and np.isfinite(P.C[t + 20, j]))
+        self.assertAlmostEqual(float(y[t, j]), float(P.C[t + 20, j] / P.O[t + 1, j] - 1), 5)
+
+
+class Holdout(unittest.TestCase):
+    def test_locked(self):
+        """Không ai lỡ tay đọc được giá của kỳ giữ kín."""
+        import data
+        with self.assertRaises(PermissionError):
+            data.Panel(end=20270101)
+
+
+if __name__ == "__main__":
+    unittest.main()
