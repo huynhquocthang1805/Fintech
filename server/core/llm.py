@@ -25,7 +25,7 @@ PROVIDERS = {
                "link": "https://aistudio.google.com/apikey", "note": "Của Google, có mức dùng miễn phí. Lấy khóa bằng tài khoản Google."},
     "claude": {"name": "Claude", "kind": "anthropic", "base": "https://api.anthropic.com/v1", "key": True,
                "link": "https://platform.claude.com/settings/keys", "note": "Của Anthropic, trả tiền theo lượng dùng."},
-    "openai": {"name": "ChatGPT", "kind": "openai", "base": "https://api.openai.com/v1", "key": True,
+    "openai": {"name": "OpenAI", "kind": "openai", "base": "https://api.openai.com/v1", "key": True,
                "link": "https://platform.openai.com/api-keys", "note": "Của OpenAI, trả tiền theo lượng dùng."},
     "openrouter": {"name": "OpenRouter", "kind": "openai", "base": "https://openrouter.ai/api/v1", "key": True,
                    "link": "https://openrouter.ai/keys", "note": "Một khóa dùng được model của nhiều hãng."},
@@ -120,7 +120,8 @@ def _explain(cfg, code, raw):
     low, tail = text.lower(), text[:220]
     if "api key" in low and re.search(r"not valid|invalid|incorrect|expired", low) or code == 401:
         return LLMError(f"Khóa API của {name} không đúng hoặc đã hết hiệu lực.", "key")
-    if code in (403, 410) and model and not re.search("billing|credit|api key", low) or code == 400 and re.search(r"model.*(not supported|unavailable|access|not allowed|permission)|unsupported.*model", low):
+    if (code in (403, 410) and model and not re.search("billing|credit|api key", low)
+            or code == 400 and re.search(r"model.*(not supported|unavailable|access|not allowed|permission|refused)|unsupported.*model", low)):
         return LLMError(f"{name} không cho dùng {model}.", "model")
     if code == 429:
         again = re.search(r"(?:retry|try again) in ([\d.]+)s", low)
@@ -191,6 +192,8 @@ def _to_openai(system, messages):
             out.append({"role": "user", "content": m["text"]})
         elif m["role"] == "assistant":
             x = {"role": "assistant", "content": m.get("text") or None}
+            if m.get("by") == "openai" and m.get("raw"):
+                x["reasoning_details"] = m["raw"]
             if m.get("calls"):
                 x["tool_calls"] = [{"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": json.dumps(c["args"], ensure_ascii=False)},
                                     **({"extra_content": c["extra"]} if c.get("extra") else {})} for c in m["calls"]]
@@ -295,11 +298,12 @@ def _read_anthropic(lines, cfg):
 
 def _read_openai(lines, cfg):
     text, calls, usage, why, hide = "", [], {"in": 0, "out": 0}, None, _Hide()
-    slots, model = {}, None
+    slots, model, reasoning = {}, None, []
     for e in _sse(lines):
         model = e.get("model") or model
         if e.get("error"):
-            raise _explain(cfg, e["error"].get("code") or 400 if isinstance(e["error"].get("code"), int) else 400, json.dumps(e))
+            code = e["error"].get("code") if isinstance(e["error"], dict) else None
+            raise _explain(cfg, code if isinstance(code, int) else 400, json.dumps(e))
         u = e.get("usage")
         if u:
             usage = {"in": u.get("prompt_tokens") or 0, "out": max(u.get("completion_tokens") or 0, (u.get("total_tokens") or 0) - (u.get("prompt_tokens") or 0))}
@@ -307,6 +311,7 @@ def _read_openai(lines, cfg):
             continue
         c = e["choices"][0]
         d, why = c.get("delta") or {}, c.get("finish_reason") or why
+        reasoning.extend(d.get("reasoning_details") or [])
         if d.get("reasoning_content") or d.get("reasoning"):
             yield "think", ""
         if d.get("content"):
@@ -330,7 +335,7 @@ def _read_openai(lines, cfg):
     if s:
         text += s
         yield "text", s
-    yield "end", {"model": model, "text": text, "raw": None, "by": "openai", "usage": usage, "cut": why == "length", "calls": [{**c, "args": _args(c["args"])} for c in calls if c["name"]]}
+    yield "end", {"model": model, "text": text, "raw": reasoning or None, "by": "openai", "usage": usage, "cut": why == "length", "calls": [{**c, "args": _args(c["args"])} for c in calls if c["name"]]}
 
 
 def _read_ollama(lines, cfg):
@@ -410,7 +415,7 @@ def _request(cfg, system, messages, tools, effort, ctx):
         body.update(policy.options(cfg, effort))
         return "/messages", body
     if kind == "openai":
-        if cfg["provider"] == "openai" and model.startswith("gpt-6") and cfg.get("job") == "chat":
+        if cfg["provider"] == "openai" and model.startswith("gpt-6") and (tools or cfg.get("job") == "chat"):
             return _responses(system, messages, schema, model, effort)
         body = {"model": model, "messages": _to_openai(system, messages), "stream": True}
         body.update(policy.options(cfg, effort))
@@ -485,7 +490,7 @@ def stream(cfg, system, messages, tools=(), effort="medium", ctx=8192, stop=None
             continue
         if not rows and job == "chat" and p == "ollama":
             rows = catalog.choices(p, "brief")  # chỉ có model cục bộ không hỗ trợ công cụ
-        for row in rows[:8]:
+        for row in rows[:8]:  # giới hạn số lần thử khi có hàng trăm mô hình
             if stop and stop.on:
                 raise Stopped()
             candidate = {**service, "model": row["id"], "caps": row["caps"]}
@@ -651,10 +656,9 @@ class Settings:
         base = re.sub(r"/chat/completions$", "", base) or spec["base"]
         if not re.match(r"https?://[^/\s]+", base):
             raise LLMError("Nhập địa chỉ dịch vụ, ví dụ http://127.0.0.1:1234/v1")
-        if base.startswith("http://") and _host(base).rsplit(":", 1)[0] not in ("127.0.0.1", "localhost", "[::1]") and p == "other" and raw.get("key"):
+        key = str(raw.get("key") or "").strip() or self.key(p, base)
+        if base.startswith("http://") and _host(base).rsplit(":", 1)[0] not in ("127.0.0.1", "localhost", "[::1]") and key:
             raise LLMError("Địa chỉ ngoài máy bạn phải bắt đầu bằng https thì mới gửi khóa đi an toàn.")
-        key = str(raw.get("key") or "").strip()
-        key = key or self.key(p, base)
         if spec["key"] and not key and p != "other":
             raise LLMError(f"Dán khóa API của {spec['name']} vào ô khóa.", "key")
         if re.search(r"[^\x21-\x7e]", key):

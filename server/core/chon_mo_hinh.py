@@ -109,12 +109,12 @@ def ranked(provider, rows, job, avoid=""):
 
 def options(cfg, effort):
     """Chỉ dùng tham số mà giao thức và model hỗ trợ."""
-    p, name, caps = cfg["provider"], cfg["model"], cfg["caps"]
+    p, name, caps = cfg["provider"], cfg["model"], cfg.get("caps") or {}
     if p == "claude" and caps.get("effort"):
         return {"output_config": {"effort": effort}}
     if p == "openrouter" and caps.get("effort"):
         return {"reasoning": {"effort": effort}}
-    if p == "gemini" or p == "openai" and re.match(r"gpt-[56]|o[134]", name):
+    if p == "gemini" and re.match(r"gemini-(?:2\.5|[34]|helium)", name) or p == "openai" and re.match(r"gpt-[56]|o[134]", name):
         return {"reasoning_effort": effort}
     if p == "ollama" and caps.get("thinking"):
         values = caps.get("levels") or []
