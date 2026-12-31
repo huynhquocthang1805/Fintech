@@ -1629,3 +1629,32 @@ tr.grand .how{font-weight:400}
   .trends .ruling dd{text-align:end;font-size:16px;max-width:170px}
   .trends .chair{grid-template-columns:1fr}
 }
+
+.newsroom .feed-head{gap:8px 12px;padding-bottom:12px}
+.newsroom .feed-head .sign{color:var(--accent);width:21px;height:21px}
+.newsroom .feed-filters{padding-block:0 14px;gap:8px}
+.newsroom [data-scope] .bar{gap:8px}
+.newsroom .feed-filters input{flex:1 1 155px;width:auto}
+.newsroom .day{margin-top:0;background:var(--raise);border:0;border-radius:var(--radius);padding:6px 10px}
+.newsroom .feed+.day{margin-top:12px}
+.newsroom [data-events] .day{margin-top:14px}
+.newsroom .feed li{padding-block:12px;line-height:1.4}
+.newsroom .feed time::before{inset:2px auto auto -10px;height:16px;width:3px;border-radius:3px}
+.newsroom .feed p{font-weight:550;overflow-wrap:anywhere}
+.newsroom .feed p a:hover{color:var(--accent)}
+.newsroom .feed small{display:block;margin-top:4px}
+.newsroom .feed .fresh p{font-weight:700}
+.newsroom [data-events]{scroll-margin-top:80px}
+@media(min-width:981px){.newsroom [data-see-events]{display:none}}
+@media(max-width:760px){
+  .newsroom .feed-head{gap:8px}
+  .newsroom .feed-head .slim{min-height:40px;padding-inline:8px}
+  .newsroom [data-state]{order:1;flex-basis:100%}
+  .newsroom [data-scope]{display:contents}
+  .newsroom [data-scope] .bar{display:contents}
+  .newsroom .feed-filters .seg{width:100%}
+  .newsroom .seg button{flex:1}
+  .newsroom .feed-filters select{width:42%}
+  .newsroom .feed-filters input{flex:1}
+  .newsroom .hits a{min-height:36px;display:inline-flex;align-items:center}
+}
