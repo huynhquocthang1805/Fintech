@@ -1,0 +1,186 @@
+"""Thử ba giao thức trên loopback, cơ sở dữ liệu chỉ ở RAM."""
+import json
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from unittest.mock import patch
+
+from server.core import llm
+from server.core.db import DB
+
+PROMPT = [{"role": "user", "text": "test"}]
+TOOLS = [{"name": "quote", "description": "price", "schema": {"type": "object"}}]
+
+
+class Fake(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def send(self, status, obj):
+        self.send_response(status)
+        self.end_headers()
+        self.wfile.write((obj if isinstance(obj, str) else json.dumps(obj)).encode())
+
+    def do_GET(self):
+        p, path = self.path[1:].split("/", 1)
+        self.server.gets.append(path)
+        data = self.server.rows[p]
+        if path == "api/tags":
+            return self.send(200, {"models": data})
+        if path == "models?limit=100" and len(data) > 1:
+            return self.send(200, {"data": data[:1], "has_more": True, "last_id": "first"})
+        if "after_id=" in path:
+            data = data[1:]
+        self.send(200, {"data": data})
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        name = body["model"]
+        p, path = self.path[1:].split("/", 1)
+        if path == "api/show":
+            caps = ["completion", "thinking"]
+            if name.startswith("qwen"):
+                caps.append("tools")
+            return self.send(200, {"capabilities": caps})
+        self.server.posts.append((p, path, body))
+        code = self.server.errors.get(name)
+        if code:
+            return self.send(code, {"error": {"message": "insufficient_quota" if code == 429 else "denied"}})
+        if path == "api/chat":
+            return self.send(200, {"message": {"content": "yes"}, "done": True})
+        if path == "messages":
+            events = [{"type": "message_start", "message": {"model": name}},
+                      {"type": "content_block_start", "index": 0, "content_block": {"type": "text"}},
+                      {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "yes"}}]
+        elif path == "responses":
+            if body["input"][-1].get("type") == "function_call_output":
+                events = [{"type": "response.output_text.delta", "delta": "yes"},
+                          {"type": "response.completed", "response": {"model": name}}]
+            else:
+                call = {"type": "function_call", "call_id": "c1", "name": "quote", "arguments": "{}"}
+                events = [{"type": "response.completed", "response": {"output": [call]}}]
+        else:
+            events = [{"choices": [{"delta": {"content": "yes"}, "finish_reason": "stop"}],
+                       "model": self.server.alias or name}]
+        self.send(200, "".join("data: " + json.dumps(e) + "\n\n" for e in events))
+
+
+class Auto(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        server = cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Fake)
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        cls.addClassCleanup(server.server_close)
+        cls.addClassCleanup(thread.join)
+        cls.addClassCleanup(server.shutdown)
+        for p, spec in llm.PROVIDERS.items():
+            cls.enterClassContext(patch.dict(spec, base=f"http://127.0.0.1:{server.server_port}/{p}"))
+
+    def setUp(self):
+        self.db = DB(":memory:")
+        self.addCleanup(self.db.con.close)
+        self.settings = llm.Settings(self.db)
+        self.server.rows, self.server.errors = {}, {}
+        self.server.gets, self.server.posts, self.server.alias = [], [], None
+
+    def connect(self, p, names):
+        self.server.rows[p] = [{"id": n, "capabilities": {"effort": {"supported": True}}}
+                               if isinstance(n, str) else n for n in names]
+        llm.connect(self.settings, {"provider": p, "model": "ignored", "key": "" if p == "ollama" else "local-test"})
+
+    def ask(self, job, messages=PROMPT):
+        cfg = self.settings.load(job)
+        result = list(llm.stream(cfg, "test", messages, tools=TOOLS if job == "chat" else ()))[-1][1]
+        self.assertEqual(cfg["model"], result["model"])
+        return result
+
+    def test_gemini(self):
+        self.connect("gemini", ["models/gemini-3.1-flash-lite", "gemini-4-carbon-preview", "gemini-4-neon",
+                                "gemini-4-carbon", "gemini-4-live", "gemini-helium", "gemini-4-carbon-image"])
+        for job, suffix, effort in [("chair", "4-carbon", "high"), ("analyst", "4-carbon", "high"),
+                                    ("chat", "4-neon", "medium"), ("brief", "helium", "medium"),
+                                    ("bulk", "3.1-flash-lite", "low")]:
+            self.assertEqual(self.ask(job)["model"], "gemini-" + suffix)
+            self.assertEqual(self.server.posts[-1][2]["reasoning_effort"], effort)
+        self.assertEqual(self.server.gets, ["models"])
+        self.server.alias = "snapshot-1"
+        self.assertEqual(self.ask("analyst")["model"], "snapshot-1")
+
+    def test_claude_pagination_and_critic(self):
+        self.connect("claude", ["claude-haiku-5-5", "claude-fable-5-1", "claude-fable-5-2", "claude-opus-5-6",
+                                "claude-sonnet-5-6", "claude-fable-6-preview"])
+        self.assertIn("models?limit=100&after_id=first", self.server.gets)
+        self.assertEqual(self.ask("brief")["model"], "claude-sonnet-5-6")
+        self.assertEqual(self.ask("chat")["model"], "claude-opus-5-6")
+        self.connect("openai", ["gpt-5-mini"])
+        self.assertEqual(self.ask("critic")["model"], "claude-fable-5-2")
+        self.assertEqual(self.server.posts[-1][2]["output_config"], {"effort": "high"})
+        self.settings.forget("claude")
+        self.assertEqual(self.ask("critic")["model"], "gpt-5-mini")
+
+    def test_chat_responses_round_trip(self):
+        self.connect("openai", ["gpt-6.3-astra", "gpt-6-luna", "gpt-6.2-sol", "gpt-6.1-terra"])
+        self.assertEqual(self.ask("brief")["model"], "gpt-6.1-terra")
+        self.assertEqual(self.ask("chair")["model"], "gpt-6.3-astra")
+        end = self.ask("chat")
+        self.assertEqual(end["calls"][0]["id"], "c1")
+        answer = self.ask("chat", PROMPT + [dict(end, role="assistant"), {"role": "tool", "id": "c1", "text": "42"}])
+        self.assertEqual(answer["text"], "yes")
+        _, path, body = self.server.posts[-1]
+        self.assertEqual(path, "responses")
+        self.assertFalse(body["store"])
+        self.assertEqual(body["input"][-2]["type"], "function_call")
+        self.assertEqual(body["model"], "gpt-6.2-sol")
+
+    def test_quota_denial_and_recovery(self):
+        self.connect("openai", ["gpt-5.2", "gpt-5.4", "gpt-5.3", "gpt-5-mini", "gpt-5.5-preview", "gpt-image-1"])
+        self.server.errors.update({"gpt-5.4": 429, "gpt-5.3": 403, "gpt-5.2": 404})
+        self.assertEqual(self.ask("analyst")["model"], "gpt-5-mini")
+        self.assertEqual([r[2]["model"] for r in self.server.posts[1:]], ["gpt-5.4", "gpt-5.3", "gpt-5.2", "gpt-5-mini"])
+        self.server.errors.clear()
+        self.assertEqual(self.ask("chair")["model"], "gpt-5-mini")
+        self.assertEqual(self.settings.public()["model"], "gpt-5-mini")
+        self.settings.load()["_catalog"].cooling.clear()
+        self.assertEqual(self.ask("chair")["model"], "gpt-5.4")
+
+    def test_router_avoids_same_vendor_and_requires_tools(self):
+        self.connect("openrouter", [{"id": "openai/gpt-6.3-astra", "supported_parameters": ["reasoning"]},
+                                    {"id": "anthropic/claude-fable-5.2", "supported_parameters": ["tools", "reasoning"]}])
+        self.assertIn("models/user", self.server.gets)
+        self.assertEqual(self.ask("chat")["model"], "anthropic/claude-fable-5.2")
+        self.assertEqual(self.server.posts[-1][2]["reasoning"], {"effort": "medium"})
+        self.connect("openai", ["gpt-5"])
+        self.assertEqual(self.ask("critic")["model"], "anthropic/claude-fable-5.2")
+
+    def test_local_only(self):
+        self.connect("ollama", [{"name": "qwen4:cloud"}, {"name": "qwen5", "remote_host": "remote"},
+                               {"name": "gemma4", "size": 2e9}, {"name": "qwen3:8b", "size": 5e9}])
+        self.assertEqual(self.server.posts[0][2]["model"], "gemma4")
+        self.assertEqual(self.ask("chat")["model"], "qwen3:8b")
+        self.assertIn("tools", self.server.posts[-1][2])
+        self.ask("chair")
+        self.assertTrue(self.server.posts[-1][2]["think"])
+
+    def test_migrate_preserves_sealed_key(self):
+        self.connect("openai", ["gpt-5-mini"])
+        before = self.db.get("ai.key.openai")
+        old = dict(self.db.get("ai"), model="old", caps={"tools": True})
+        old.pop("auto")
+        self.db.put("ai", old)
+        self.db.put("ai.conn", {"openai": old})
+        self.db.put("ai.critic", "openai")
+        self.settings = llm.Settings(self.db)
+        self.assertEqual(self.db.get("ai.key.openai"), before)
+        self.assertIsNone(self.db.get("ai.critic"))
+        self.assertNotIn("old", json.dumps(self.db.get("ai.conn")))
+        self.assertNotIn("local-test", json.dumps(self.settings.public()))
+        self.assertEqual(self.settings.load()["key"], "local-test")
+        self.assertEqual(self.ask("chair")["model"], "gpt-5-mini")
+
+    def test_bad_key_does_not_replace_working_connection(self):
+        self.connect("openai", ["gpt-5"])
+        self.server.errors["gemini-4-neon"] = 401
+        with self.assertRaises(llm.LLMError):
+            self.connect("gemini", ["gemini-4-neon"])
+        self.assertEqual(self.settings.public()["provider"], "openai")

@@ -1,0 +1,145 @@
+"""Chính sách dùng chung. Không có khóa, model mặc định hay danh sách tài khoản toàn cục."""
+import re
+import threading
+import time
+
+CHECKED = "2027-01-01"
+SOURCES = {
+    "gemini": ("https://aistudio.google.com/docs/models", "https://aistudio.google.com/docs/openai",
+               "https://aistudio.google.com/docs/pricing"),
+    "claude": ("https://platform.claude.com/docs/en/models/overview",
+               "https://platform.claude.com/docs/en/build-with-claude/effort",
+               "https://platform.claude.com/docs/en/api/models/list"),
+    "openai": ("https://developers.openai.com/api/docs/models", "https://developers.openai.com/api/docs/pricing",
+               "https://developers.openai.com/api/docs/guides/deployment-checklist"),
+    "openrouter": ("https://openrouter.ai/docs/api_reference/models",
+                   "https://openrouter.ai/docs/guides/best-practices/reasoning-tokens",
+                   "https://openrouter.ai/openai/gpt-6.3-astra/"),
+    "ollama": ("https://ollama.com/library", "https://docs.ollama.com/api/tags",
+               "https://docs.ollama.com/capabilities/thinking", "https://ollama.com/pricing"),
+}
+
+# Từng việc trỏ vào một cột bên dưới. Tên dòng, không phải mã cứng gửi lên máy chủ.
+JOBS = {
+    "analyst": ("deep", "high", "Đối chiếu dữ liệu và rủi ro theo từng góc nhìn"),
+    "chair": ("deep", "high", "Cân nhắc ý kiến trái chiều trước khi kết luận"),
+    "critic": ("deep", "high", "Tìm điểm yếu, ưu tiên hãng khác"),
+    "chat": ("tools", "medium", "Tra số liệu qua nhiều lượt gọi công cụ"),
+    "brief": ("write", "medium", "Tóm tắt dữ liệu đã tính cho bản tin ngày và thị trường"),
+    "bulk": ("cheap", "low", "Câu ngắn lặp lại nhiều, tiết kiệm chi phí"),
+}
+# Chất lượng, dùng công cụ, tổng hợp, hàng loạt.
+ORDER = {
+    "gemini": ("carbon neon helium hydrogen pro flash lite", "neon carbon helium hydrogen pro flash lite",
+               "helium neon hydrogen carbon flash pro lite", "lite hydrogen helium flash neon pro carbon"),
+    "claude": ("fable opus sonnet haiku", "opus fable sonnet haiku", "sonnet opus haiku fable", "haiku sonnet opus fable"),
+    "openai": ("astra sol terra full mini luna nano", "sol astra terra full mini luna nano",
+               "terra sol mini full luna astra nano", "luna nano mini terra sol full astra"),
+    "openrouter": ("astra fable carbon opus sol neon full sonnet pro helium flash",
+                   "sol opus neon astra fable carbon sonnet full pro helium flash",
+                   "terra sonnet helium sol neon mini flash", "luna haiku lite nano hydrogen mini flash"),
+    "ollama": ("qwen gemma oss llama", "qwen oss gemma llama", "gemma qwen llama oss", "gemma qwen llama oss"),
+    "other": ("", "", "", ""),  # Dịch vụ tương thích tự đặt tên.
+}
+ORDER = {p: dict(zip(("deep", "tools", "write", "cheap"), (s.split() for s in lines))) for p, lines in ORDER.items()}
+
+_SKIP = re.compile(r"embed|image|banana|imagen|veo|tts|audio|live|realtime|transcri|whisper|dall|moderation|robotics|computer|aqa|guard|sora|lyria|native|search|instruct-only|codex|speech|rerank|cyber|bert|safety|video|deep-research")
+_PREVIEW = re.compile(r"preview|experimental|[-.:]exp\b|beta|alpha|latest$|rc\d+$")
+
+
+def vendor(provider, model):
+    if "/" in model:
+        return model.split("/", 1)[0]
+    for prefix, name in (("gpt-oss", "openai"), ("gpt-", "openai"), ("gemini", "google"), ("gemma", "google"),
+                         ("claude", "anthropic"), ("qwen", "qwen"), ("llama", "meta")):
+        if model.startswith(prefix):
+            return name
+    return {"gemini": "google", "claude": "anthropic"}.get(provider, provider)
+
+
+def _line(model):
+    name = model.split("/")[-1].split(":")[0]
+    if name.startswith("gemini-"):
+        return next((line for line in ("carbon", "neon", "helium", "hydrogen", "lite", "flash", "pro") if line in name), "")
+    if name.startswith("claude-"):
+        return next((line for line in ("fable", "opus", "sonnet", "haiku") if line in name), "")
+    if name.startswith("gpt-oss"):
+        return "oss"
+    if name.startswith("gpt-"):
+        for line in ("astra", "sol", "terra", "luna", "nano", "mini"):
+            if line in name:
+                return line
+        # Bản Pro của GPT-5 cần Responses.
+        if re.fullmatch(r"gpt-\d+(?:\.\d+)?o?(?:-(?:preview|latest|\d{4}-\d\d-\d\d))?", name):
+            return "full"
+    if re.fullmatch(r"o[134](-mini)?", name):
+        return "mini" if "mini" in name else "full"
+    return next((x for x in ("qwen", "gemma", "llama") if name.startswith(x)), "")
+
+
+def usable(provider, row):
+    name = row["id"].lower()
+    if not name or _SKIP.search(name) or row.get("cloud") or row["caps"].get("text") is False:
+        return False
+    if provider in ("openai", "gemini", "claude"):
+        return bool(_line(name)) and vendor(provider, name) == vendor(provider, "")
+    return name not in ("openrouter/auto", "openrouter/free") and not name.endswith(":online")
+
+
+def ranked(provider, rows, job, avoid=""):
+    column = JOBS[job][0]
+    order = ORDER[provider][column]
+
+    def priority(row):
+        name = row["id"].lower()
+        line = _line(name)
+        version = tuple(-int(x) for x in re.findall(r"\d+", name.split(":")[0])[:4])
+        size = row.get("size", 0)
+        # Trên máy cá nhân ưu tiên bản vừa bộ nhớ. Việc ngắn lấy bản nhỏ trước.
+        local = provider == "ollama"
+        return (bool(avoid and vendor(provider, name) == avoid),
+                bool(_PREVIEW.search(name) and not (local and name.endswith(":latest"))),
+                local and size > 12, size if local and job == "bulk" else 0,
+                order.index(line) if line in order else len(order),
+                row.get("cost", float("inf")) if job == "bulk" else 0,
+                version + (0,) * (4 - len(version)), -size, -row.get("created", 0), name)
+
+    return sorted((r for r in rows if job != "chat" or r["caps"].get("tools") is not False), key=priority)
+
+
+def options(cfg, effort):
+    """Chỉ dùng tham số mà giao thức và model hỗ trợ."""
+    p, name, caps = cfg["provider"], cfg["model"], cfg["caps"]
+    if p == "claude" and caps.get("effort"):
+        return {"output_config": {"effort": effort}}
+    if p == "openrouter" and caps.get("effort"):
+        return {"reasoning": {"effort": effort}}
+    if p == "gemini" or p == "openai" and re.match(r"gpt-[56]|o[134]", name):
+        return {"reasoning_effort": effort}
+    if p == "ollama" and caps.get("thinking"):
+        values = caps.get("levels") or []
+        if effort in values or name.startswith("gpt-oss") and not values:
+            return {"think": effort}
+        return {"think": effort == "high"}
+    return {}
+
+
+class Catalog:
+    """Một tài khoản, một dịch vụ. Đọc lại danh sách sau 15 phút, không giữ khóa."""
+    def __init__(self):
+        self.lock = threading.RLock()
+        self.rows, self.until, self.cooling = [], 0, {}
+
+    def choices(self, provider, job, fetch=None, avoid=""):
+        with self.lock:
+            if fetch and time.monotonic() >= self.until:
+                self.rows = fetch()
+                self.until = time.monotonic() + 900
+            now = time.monotonic()
+            rows = [r for r in self.rows if self.cooling.get(r["id"], 0) <= now]
+            return ranked(provider, rows, job, avoid)
+
+    def pause(self, model, error):
+        with self.lock:
+            seconds = {"busy": 60, "quota": 900}.get(error.kind, 300)
+            self.cooling[model] = time.monotonic() + max(seconds, error.wait or 0)
