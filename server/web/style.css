@@ -1650,7 +1650,7 @@ tr.grand .how{font-weight:400}
   .newsroom .feed-head{gap:8px}
   .newsroom .feed-head .slim{min-height:40px;padding-inline:8px}
   .newsroom [data-state]{order:1;flex-basis:100%}
-  .newsroom [data-scope]{display:contents}
+  .newsroom .feed-filters>[data-scope]{display:contents}
   .newsroom [data-scope] .bar{display:contents}
   .newsroom .feed-filters .seg{width:100%}
   .newsroom .seg button{flex:1}
