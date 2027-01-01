@@ -87,17 +87,20 @@ export function txForm(seed = {}) {
       <button type="button" class="quiet" data-close>Hủy</button><button class="primary" data-go>${old ? 'Lưu thay đổi' : 'Ghi vào sổ'}</button></footer></form>`, true)
   const f = form.elements, kind = () => f.kind.value
   suggest(f.symbol)
-  let quote = null, asked = '', filledPrice = ''
+  // Giá điền từ kế hoạch hoặc nút Bán chỉ thuộc về mã ban đầu.
+  let quote = null, asked = '', filledPrice = !old && t.symbol ? f.price.value : ''
   const symbol = () => { const s = f.symbol.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); return !s || vn ? s : /USD[TC]$/.test(s) ? s : s + 'USDT' }
   const held = () => S.st.positions.find(p => p.symbol === symbol())
 
   async function look() {
     const s = symbol()
     if (s === asked) return
+    if (asked && filledPrice) {
+      if (f.price.value === filledPrice) f.price.value = ''
+      filledPrice = ''
+    }
     asked = s
     quote = null
-    if (filledPrice && f.price.value === filledPrice) f.price.value = ''
-    filledPrice = ''
     draw()
     if (s.length < (vn ? 3 : 5)) return
     const st = await api('state', { q: { symbol: s } }).catch(() => null)
