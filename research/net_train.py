@@ -2,7 +2,8 @@
 
     python research/net_train.py goi that            đóng gói dữ liệu (chạy trên máy này)
     python research/net_train.py chon                xem nên học mấy vòng, chỉ dùng dữ liệu trước 2015
-    python research/net_train.py hoc 2015 2025 0 1   năm đầu, năm cuối, các hạt giống
+    python research/net_train.py hoc 2015 2025 0 1   năm đầu, năm cuối, các hạt giống, thêm tên bản thử nếu có
+    python research/net_train.py cat that            ghép kết quả đã tải về thành điểm cho rank.py (chạy trên máy này)
 
 Phần huấn luyện chỉ cần numpy, torch và net.py nên chạy được trên Colab. Mỗi (năm, hạt giống) là một file riêng, chạy lại thì bỏ qua phần đã xong.
 SO_GOI là thư mục chứa gói dữ liệu, SO_RA là thư mục ghi kết quả.
@@ -61,6 +62,13 @@ class Feed:
         self.S, self.M, self.Y, self.state = put(np.load(box / "S.npz")["S"]), put(z["M"], torch.float32), put(np.nan_to_num(self.y, nan=9.0)), put(z["state"], torch.float32)
         self.g, self.gj = put(z["group"], torch.int64), put(z["j"], torch.int64)
         self.back = torch.arange(-net.SEQ + 1, 1, device=device)
+
+    def mess(self, seed=0):
+        """Dò rò rỉ: tráo nhãn giữa các mã trong cùng phiên. Mạng học từ nhãn này mà vẫn đoán đúng thì có chỗ nhìn thấy tương lai."""
+        rng, at = np.random.default_rng(seed), np.arange(len(self.y))
+        for a, b in zip(self.day[:-1], self.day[1:]):
+            at[a:b] = rng.permutation(at[a:b])
+        self.Y = self.Y[torch.as_tensor(at, device=self.dev)]
 
     def row(self, day):
         return int(np.searchsorted(self.dates, day))
@@ -185,10 +193,12 @@ def choose(totals=(4, 8, 16), seeds=(0, 1)):
             print(f"{total} vòng, hạt {seed}: IC 5/20/60 phiên trên 2013-2014 = {say(ics(F, predict(F, m, s0, s1), s0, s1))} | trên đoạn đã học {say(ics(F, predict(F, m, s0 - 500, s0 - 250), s0 - 500, s0 - 250))} | {time.time() - began:.0f} giây", flush=True)
 
 
-def walk(first, final, seeds, tag="mang", **more):
+def walk(first, final, seeds, tag="mang", mess=False, **more):
     box = OUT / tag
     box.mkdir(parents=True, exist_ok=True)
     F = Feed()
+    if mess:
+        F.mess()
     for seed in seeds:
         for year in range(first, final + 1):
             path = box / f"{year}-{seed}.npy"
@@ -214,7 +224,25 @@ def scores(kind="that", tag="mang", seeds=(0, 1, 2)):
     return out
 
 
-VARIANTS = {"mang": {}, "mang-khong-tt": {"blind": True}, "mang-nho": {"d": 32, "depth": 1}}
+VARIANTS = {"mang": {}, "mang-khong-tt": {"blind": True}, "mang-nho": {"d": 32, "depth": 1}, "mang-trao": {"mess": True}}
+
+
+def store(kind="that"):
+    """Bản chính cất riêng ba tầm nhìn như phần mềm. Hai bản thử cất thành một điểm: cộng hạng trong ngày của ba tầm nhìn."""
+    import rank
+    day = np.load(rank.data.HOME / "dac-trung" / kind / "day.npy")
+    for tag, name in (("mang", None), ("mang-khong-tt", "transformer bỏ biến thị trường"), ("mang-nho", "transformer nhỏ")):
+        got = sorted((rank.SCORES / kind / tag).glob("*.npy"))
+        if len(got) != 33:
+            print(f"{tag}: mới có {len(got)} trên 33 file")
+            continue
+        S = scores(kind, tag)
+        if name is None:
+            for k, h in enumerate(SPANS):
+                rank.keep(kind, f"form{h}", S[:, k])
+        else:
+            rank.keep(kind, name, np.sum([rank.feats.dayrank(S[:, k], day) for k in range(len(SPANS))], 0))
+        print(f"{tag}: đã cất, {np.isfinite(S[:, 0]).sum()} dòng có điểm")
 
 
 def main(args):
@@ -223,6 +251,8 @@ def main(args):
             pack(kind)
     elif args[0] == "chon":
         choose()
+    elif args[0] == "cat":
+        store(*args[1:])
     else:
         tag = next((a for a in args if a in VARIANTS), "mang")
         n = [int(x) for x in args if x.isdigit()]

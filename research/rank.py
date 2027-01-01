@@ -77,8 +77,17 @@ def ridge(X, y, Xt, k=2000.0):
     return np.asarray(Xt, np.float64) @ w, w
 
 
-def walk(task, fit, cols=None, label=None, h=None, span=None, only=None, years=YEARS, seeds=1, say=None):
-    """Huấn luyện từng năm rồi ghép điểm các năm kiểm tra. fit(X, y, Xt, seed=...) trả về (điểm, mô hình)."""
+def order(X, y, Xt, t, leaves=15, rounds=300, rate=0.03, seed=0, jobs=JOBS):
+    """Cây học thẳng thứ tự trong phiên (lambdarank), chú trọng nhóm đầu bảng. Nhãn là năm bậc theo hạng."""
+    import lightgbm as lgb
+    p = dict(objective="lambdarank", num_leaves=leaves, learning_rate=rate, min_data_in_leaf=500, feature_fraction=0.5, force_col_wise=True, lambda_l2=1.0, max_bin=63, seed=seed, num_threads=jobs, verbosity=-1, label_gain=[0, 1, 3, 7, 15], lambdarank_truncation_level=40)
+    step = np.clip(((y + 0.5) * 5).astype(int), 0, 4)
+    m = lgb.train(p, lgb.Dataset(X, step, group=np.unique(t, return_counts=True)[1], params={"max_bin": 63, "verbosity": -1}), rounds)
+    return m.predict(Xt, num_threads=jobs), m
+
+
+def walk(task, fit, cols=None, label=None, h=None, span=None, only=None, years=YEARS, seeds=1, say=None, days=False):
+    """Huấn luyện từng năm rồi ghép điểm các năm kiểm tra. fit(X, y, Xt, seed=...) trả về (điểm, mô hình). days: đưa thêm số phiên t của từng dòng học."""
     out = np.full(len(task.t), np.nan, np.float32)
     y = task.y if label is None else label
     for year in years:
@@ -91,7 +100,8 @@ def walk(task, fit, cols=None, label=None, h=None, span=None, only=None, years=Y
         X, Xt = X[ok], np.asarray(task.X[b])
         if cols is not None:
             X, Xt = X[:, cols], Xt[:, cols]
-        out[b] = np.mean([fit(X, v[ok], Xt, seed=s)[0] for s in range(seeds)], 0)
+        more = {"t": task.t[a][ok]} if days else {}
+        out[b] = np.mean([fit(X, v[ok], Xt, seed=s, **more)[0] for s in range(seeds)], 0)
         if say:
             print(f"{say} {year}: học {int(ok.sum())} dòng, {time.time() - began:.0f} giây", flush=True)
     return out
@@ -123,10 +133,11 @@ def simple(task, name):
 
 # ---------- gộp nhiều bản ----------
 
-OTHER = ("điểm kỹ thuật", "asia20 đi kèm (không hoàn toàn sạch)")      # xem extra.py
+OTHER = ("điểm kỹ thuật", "asia20 đi kèm (không hoàn toàn sạch)", "transformer bỏ biến thị trường", "transformer nhỏ")      # xem extra.py và net_train.py
 TREES, NETS = ("viet20", "rand20", "cat20"), ("form20", "form60", "form5")
 MIX = {      # gộp như phần mềm: xếp hạng từng bản trong ngày rồi cộng đều
     "ba loại cây": TREES, "ba đầu ra transformer": NETS, "thiết kế hiện tại, học lại": NETS + TREES,
+    "đủ bảy thành phần, kể cả cây học từ Trung Quốc": NETS + TREES + ("asia20 đi kèm (không hoàn toàn sạch)",),
     "transformer và tuyến tính": NETS + ("tuyến tính",), "cây và tuyến tính": TREES + ("tuyến tính",),
     "cây không biến thị trường": ("viet20 bỏ biến thị trường", "rand20 bỏ biến thị trường", "cat20"),
     "cây cộng gần đỉnh và dao động thấp": TREES + ("gần đỉnh và dao động thấp",) * 3, "cây cộng một nửa gần đỉnh và dao động thấp": TREES * 2 + ("gần đỉnh và dao động thấp",) * 3,
@@ -264,6 +275,9 @@ TRAIN = {
     "viet20 nhãn chia dao động": lambda q: walk(q, fit_viet(), label=label(q, 20, raw(q, "vol60")), say="nhãn chia dao động"),
     "viet20 học 6 năm gần nhất": lambda q: walk(q, fit_viet(), span=6, say="6 năm"),
     "viet20 chỉ học mã còn niêm yết": lambda q: walk(q, fit_viet(), only=q.P.alive[q.j], say="chỉ mã còn"),
+    "viet20 cây lớn gấp bốn": lambda q: walk(q, lambda X, y, Xt, seed: gbm(X, y, Xt, 63, 600, seed=seed, least=200), seeds=2, say="cây lớn"),
+    "viet20 học thứ tự": lambda q: walk(q, lambda X, y, Xt, seed, t: order(X, y, Xt, t, seed=seed), seeds=2, say="học thứ tự", days=True),
+    "viet20 nặng về năm gần": lambda q: walk(q, lambda X, y, Xt, seed, t: gbm(X, y, Xt, 15, 300, seed=seed, weight=0.5 ** ((t.max() - t) / 750)), seeds=2, say="năm gần", days=True),
     "viet20 chỉ học mã từ 5 tỷ": lambda q: walk(q, fit_viet(), only=q.P.liquid(TRADE)[q.t, q.j], say="chỉ mã 5 tỷ"),
 }
 
@@ -351,6 +365,10 @@ def against(kind, ref, want=()):
     R, P = results(kind), data.Panel()
     dates = P.dates[P.row(20150101) + 1:]
     nav = {k: {b: np.load(box(kind) / f"{k}.npz")[b] for b in ("navd", "nav10")} for k in [ref, *(want or [k for k in R if k != ref])]}
+    print(f"Xếp hạng đúng hơn bao nhiêu so với “{ref}” (IC 20 phiên {R[ref]['ic']:.3f}):")
+    others = [k for k in nav if k != ref]
+    for r in stats.versus(np.stack([R[k]["ic_ngay"] - R[ref]["ic_ngay"] for k in others], 1), others):
+        print(f"{r['ten'][:44]:44s} IC {R[r['ten']]['ic']:.3f}, hơn {r['hon']:+.3f} [{r['thap']:+.3f}, {r['cao']:+.3f}] p một {r['p_mot']:.3f} p cả bộ {r['p_nhieu']:.3f}")
     for b, label in (("navd", "nhóm 10%"), ("nav10", "Top 10")):
         G = {k: stats.growth(v[b]) for k, v in nav.items()}
         names = [k for k in nav if k != ref]

@@ -6,6 +6,7 @@
     python research/fetch.py dnse        chuỗi phần mềm dùng trước tiên khi chạy thật
     python research/fetch.py ngoai       khối ngoại từng mã
     python research/fetch.py chung       VN-Index, crypto, vĩ mô, khối ngoại toàn sàn
+    python research/fetch.py nasdaq      Nasdaq từ 1971, để thử quy tắc quy mô trên nhiều đợt sụt hơn
 
 Mỗi máy chủ chỉ bị hỏi với số luồng nhỏ và có nghỉ giữa hai lần hỏi.
 """
@@ -168,9 +169,16 @@ def fetch_common():
         print(list(pool.map(coin, COINS)))
 
 
+def fetch_nasdaq():
+    rows = [r for r in csv.reader(io.StringIO(get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=1971-02-05", text=True)))][1:]
+    rows = [(int(d.replace("-", "")), float(v)) for d, v in rows if v not in ("", ".")]
+    np.savez_compressed(HOME / "gia" / "chung" / "fred-NASDAQCOM-dai.npz", d=np.array([r[0] for r in rows], np.int32), v=np.array([r[1] for r in rows]))
+    print("Nasdaq", len(rows), rows[0][0], rows[-1][0])
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     (HOME / "gia").mkdir(parents=True, exist_ok=True)
     for what in sys.argv[1:]:
         {"ds": fetch_list, "vnd": lambda: every("vnd", one_vnd), "vps": lambda: every("vps", one_vps), "dnse": lambda: every("dnse", one_dnse),
-         "ngoai": lambda: every("ngoai", one_foreign), "chung": fetch_common}[what]()
+         "ngoai": lambda: every("ngoai", one_foreign), "chung": fetch_common, "nasdaq": fetch_nasdaq}[what]()

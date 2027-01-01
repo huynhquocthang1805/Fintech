@@ -108,7 +108,7 @@ def main(name=None):
             a, b = sim.simulate(M, sim.top(S, ok, k=k), J.a, J.b, **more), sim.simulate(M, sim.everything(ok), J.a, J.b, **more)
             x, y = stats.measure(*a[:3], years=J.years), stats.measure(*b[:3], years=J.years)
             rows.append((kind, label, x, y))
-            stats.note("1 đối chiếu", f"{kind}: {label}", lai_top10=x["lai"], sut_top10=x["sut"], lai_moi_ma=y["lai"], sut_moi_ma=y["sut"])
+            stats.note("1 đối chiếu", f"{use}, {kind}: {label}", lai_top10=x["lai"], sut_top10=x["sut"], lai_moi_ma=y["lai"], sut_moi_ma=y["sut"])
             print(f"{kind:7s} {label:66s} Top 10 {x['lai'] * 100:5.1f}% Sharpe {x['sharpe']:.2f} sụt {x['sut'] * 100:4.0f}% | mọi mã {y['lai'] * 100:5.1f}% sụt {y['sut'] * 100:4.0f}% | số mã mỗi phiên {ok[J.a:J.b].sum(1).mean():.0f}", flush=True)
         print(f"\n{use}, bảng {kind}: IC {ic:.4f}, trung bình {np.diff(q.day)[J.a:J.b].mean():.0f} mã được xếp hạng mỗi phiên")
         line("theo luật đo: mua từ 5 tỷ, phí thật, trần sàn, đủ mã đã hủy", J.ok)
@@ -126,7 +126,7 @@ def main(name=None):
         for label, ok in (("đúng cách cũ, mua từ 1 tỷ", rich & listed), ("đúng cách cũ, mua từ 5 tỷ", J.ok & listed), ("cách cũ nhưng đủ mã đã hủy, mua từ 1 tỷ", rich)):
             r = sleeves(q, J, score, ok)
             print(f"{kind:7s} {label:66s} Top 10 {r['top']['lai'] * 100:5.1f}% sụt {r['top']['sut'] * 100:4.0f}% (đường gộp {r['top']['sut_duong_gop'] * 100:.0f}%) | mọi mã {r['all']['lai'] * 100:5.1f}% sụt {r['all']['sut'] * 100:4.0f}% (đường gộp {r['all']['sut_duong_gop'] * 100:.0f}%)", flush=True)
-            stats.note("1 đối chiếu", f"{kind}: {label}", lai_top10=r["top"]["lai"], sut_top10=r["top"]["sut"], lai_moi_ma=r["all"]["lai"], sut_moi_ma=r["all"]["sut"])
+            stats.note("1 đối chiếu", f"{use}, {kind}: {label}", lai_top10=r["top"]["lai"], sut_top10=r["top"]["sut"], lai_moi_ma=r["all"]["lai"], sut_moi_ma=r["all"]["sut"])
 
 
 if __name__ == "__main__":

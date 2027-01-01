@@ -1,6 +1,6 @@
 """Phần 5: nên giữ bao nhiêu cổ phiếu, chia tiền thế nào, dừng lỗ ra sao.
 
-    python research/expo.py chi-so                    các quy tắc trên chính VN-Index 2001-2014 và 2015-2025, và trên BTC
+    python research/expo.py chi-so                    các quy tắc trên chính VN-Index 2001-2014 và 2015-2025, trên BTC và trên Nasdaq từ 1972
     python research/expo.py quy-mo that top10         quy tắc giảm quy mô, áp lên danh mục xếp hạng
     python research/expo.py chia-tien that top10      số mã, giới hạn ngành, chia theo dao động, dừng lỗ ATR
     python research/expo.py ghep that                 vài cách ghép quy tắc quy mô với cách chia tiền
@@ -121,8 +121,12 @@ def on_index():
     with np.load(data.HOME / "gia" / "chung" / "coin-BTC.npz") as z:
         k = z["d"] < data.HOLDOUT
         btc = z["d"][k], z["c"][k].astype(float), z["o"][k].astype(float)
+    with np.load(data.HOME / "gia" / "chung" / "fred-NASDAQCOM-dai.npz") as z:
+        k = z["d"] < data.HOLDOUT
+        us = z["d"][k], z["v"][k].astype(float), z["v"][k].astype(float)      # không có giá mở cửa nên khớp ở giá đóng cửa phiên sau
     R = rules(c)
-    parts = (("VN-Index 2001-2014", d, c, o, R, 20010801, 20150101, 0.0025, 0.0035, 250), ("VN-Index 2015-2025", d, c, o, R, 20150101, 20260101, 0.0025, 0.0035, 250), ("BTC 2018-2025", *btc, rules(btc[1]), 20180601, 20260101, 0.002, 0.003, 365))
+    parts = (("VN-Index 2001-2014", d, c, o, R, 20010801, 20150101, 0.0025, 0.0035, 250), ("VN-Index 2015-2025", d, c, o, R, 20150101, 20260101, 0.0025, 0.0035, 250), ("BTC 2018-2025", *btc, rules(btc[1]), 20180601, 20260101, 0.002, 0.003, 365),
+             ("Nasdaq 1972-2025", *us, rules(us[1]), 19720101, 20260101, 0.0025, 0.0035, 252), ("Nasdaq 1972-1999", *us, rules(us[1]), 19720101, 20000101, 0.0025, 0.0035, 252), ("Nasdaq 2000-2025", *us, rules(us[1]), 20000101, 20260101, 0.0025, 0.0035, 252))
     BOX.mkdir(parents=True, exist_ok=True)
     keep = {}
     for part, d, c, o, R, a, b, buy, sell, yr in parts:
@@ -200,10 +204,23 @@ def compare(B, runs):
         names.append(name)
         keeps = np.log1p(m["lai"]) / np.log1p(full["lai"])
         out[name] = {**m, "giu_lai": keeps, "co_dinh": s, "sut_nhe_hon": gap, "hon_mua_du": float((stats.growth(r[0]) - g0).mean() * stats.YEAR)}
-        print(f"{name[:66]:66s} {m['lai'] * 100:5.1f}% Sharpe {m['sharpe']:.2f} sụt {m['sut'] * 100:4.0f}% giữ {m['co_phieu'] * 100:3.0f}% quay {m['vong_quay']:4.1f} | còn {keeps * 100:3.0f}% lãi | giữ cố định: {s['lai'] * 100:5.1f}% sụt {s['sut'] * 100:4.0f}% | sụt nhẹ hơn {gap[0] * 100:+5.1f} [{gap[1] * 100:+5.1f}, {gap[2] * 100:+5.1f}] điểm, đúng {gap[3] * 100:3.0f}% số lần", flush=True)
+        print(f"{name[:66]:66s} {m['lai'] * 100:5.1f}% Sharpe {m['sharpe']:.2f} sụt {m['sut'] * 100:4.0f}% giữ {m['co_phieu'] * 100:3.0f}% quay {m['vong_quay']:4.1f} | còn {keeps * 100:3.0f}% lãi | giữ cố định: {s['lai'] * 100:5.1f}% sụt {s['sut'] * 100:4.0f}% | sụt nhẹ hơn {gap[0] * 100:+5.1f} [{gap[1] * 100:+5.1f}, {gap[2] * 100:+5.1f}] điểm, sai {gap[3] * 100:3.0f}% số lần", flush=True)
     print("lãi hơn giữ cố định cùng lượng cổ phiếu, mỗi năm:")
     for r in stats.versus(np.stack(D, 1), names, block=120, scale=stats.YEAR):
         print(f"  {r['ten'][:66]:66s} {r['hon'] * 100:+5.1f}% [{r['thap'] * 100:+5.1f}, {r['cao'] * 100:+5.1f}] p một {r['p_mot']:.3f} p cả bộ {r['p_nhieu']:.3f}")
+    print("so thẳng với mua đủ, chia đều, không dừng lỗ:")
+    for r in stats.versus(np.stack([stats.growth(r[0]) - g0 for r in runs.values()], 1), list(runs), block=120, scale=stats.YEAR):
+        gap = fall_gap(runs[r["ten"]][0], B.full[0])
+        out[r["ten"]]["so_mua_du"] = [r["hon"], r["thap"], r["cao"], *gap]
+        print(f"  {r['ten'][:66]:66s} lãi {r['hon'] * 100:+5.1f}% [{r['thap'] * 100:+5.1f}, {r['cao'] * 100:+5.1f}] | sụt nhẹ hơn {gap[0] * 100:+5.1f} [{gap[1] * 100:+5.1f}, {gap[2] * 100:+5.1f}] điểm")
+    for now in [k for k in runs if k.endswith(("(bản hiện tại)", "(mặc định của phần mềm)"))]:
+        rest = [k for k in runs if k != now and not k.startswith("giữ cố định")]
+        g = stats.growth(runs[now][0])
+        print(f"so thẳng với “{now}”:")
+        for r in stats.versus(np.stack([stats.growth(runs[k][0]) - g for k in rest], 1), rest, block=120, scale=stats.YEAR):
+            gap = fall_gap(runs[r["ten"]][0], runs[now][0])
+            out[r["ten"]]["so " + now] = [r["hon"], r["thap"], r["cao"], r["p_nhieu"], *gap]
+            print(f"  {r['ten'][:66]:66s} lãi {r['hon'] * 100:+5.1f}% [{r['thap'] * 100:+5.1f}, {r['cao'] * 100:+5.1f}] p cả bộ {r['p_nhieu']:.3f} | sụt nhẹ hơn {gap[0] * 100:+5.1f} [{gap[1] * 100:+5.1f}, {gap[2] * 100:+5.1f}] điểm, sai {gap[3] * 100:3.0f}% số lần")
     return out
 
 
@@ -270,6 +287,7 @@ def spread(kind, book, name=None, **when):
     runs = {"5 mã": B.run(pick=sim.top(S, ok, k=5)), "20 mã": B.run(pick=sim.top(S, ok, k=20)), "30 mã": B.run(pick=sim.top(S, ok, k=30)), "10 mã, mỗi ngành tối đa 2": B.run(pick=capped(S, ok, group)), "20 mã, mỗi ngành tối đa 3": B.run(pick=capped(S, ok, group, 20, 3)),
             "10 mã, chia ngược với ATR": B.run(pick=weighted(B.pick, np.where(X > 0, 0.1 * 0.03 / np.maximum(X, 0.005), 0))),
             "mỗi lệnh rủi ro 1%, dừng lỗ 2,5 ATR (mặc định của phần mềm)": B.run(pick=weighted(B.pick, np.where(X > 0, 0.01 / (signals.STOP_ATR * np.maximum(X, 0.005) + 0.004), 0)), atr=A, stop0=signals.STOP_ATR, trail=signals.TRAIL_ATR),
+            "mỗi lệnh rủi ro 1%, không dừng lỗ": B.run(pick=weighted(B.pick, np.where(X > 0, 0.01 / (signals.STOP_ATR * np.maximum(X, 0.005) + 0.004), 0))),
             "tổng rủi ro 6% chia cho 10 mã, có dừng lỗ": B.run(pick=weighted(B.pick, np.where(X > 0, 0.006 / (signals.STOP_ATR * np.maximum(X, 0.005) + 0.004), 0)), atr=A, stop0=signals.STOP_ATR, trail=signals.TRAIL_ATR),
             "dừng lỗ 2,5 ATR và kéo theo 4 ATR (bản hiện tại)": B.run(atr=A, stop0=signals.STOP_ATR, trail=signals.TRAIL_ATR), "chỉ dừng lỗ 2,5 ATR": B.run(atr=A, stop0=2.5), "chỉ kéo theo 4 ATR": B.run(atr=A, trail=4.0), "dừng lỗ 4 ATR và kéo theo 6 ATR": B.run(atr=A, stop0=4.0, trail=6.0)}
     if name is None:

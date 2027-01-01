@@ -3,7 +3,10 @@
     python research/extra.py ky-thuat that      chấm điểm kỹ thuật (signals.py) cho mọi mã, mọi phiên
     python research/extra.py ngoai that         khối ngoại mua ròng 5 và 20 phiên, có từ 30/8/2018
     python research/extra.py trao that          học với nhãn bị tráo: phép đo không rò rỉ thì điểm phải vô dụng
+    python research/extra.py trao-mang that     như trên cho transformer, huấn luyện trên Colab bằng net_train.py hoc 2015 2025 0 mang-trao
     python research/extra.py cham-tre that      mua chậm thêm 1, 2, 5 phiên: kết quả thật thì không được sụp
+    python research/extra.py hat-giong that     lấy trung bình 1, 2, 3 mạng khác hạt giống: học thêm nhiều mạng nữa có đáng không
+    python research/extra.py it-doi that        chỉ bán khi mã rớt khỏi 30% đầu bảng, chấm ở ba mức trượt giá
     python research/extra.py asia that          cây asia20 đi kèm phần mềm, chỉ học bằng cổ phiếu Trung Quốc tới 2026: không hoàn toàn sạch
 """
 from __future__ import annotations
@@ -90,6 +93,33 @@ def shuffled(kind, seeds=2):
         print(f"nhãn bị tráo, lần {s + 1}: IC {ic['tb']:+.4f} [{ic['thap']:+.4f}, {ic['cao']:+.4f}], nhóm 10% hơn mọi mã {out[-1]['hon'] * 100:+.1f}% mỗi năm", flush=True)
 
 
+def net_rank(S, day):
+    """Ba tầm nhìn của transformer gộp thành một điểm, như cách phần mềm gộp các thành phần."""
+    return np.sum([feats.dayrank(S[:, k], day) for k in range(3)], 0)
+
+
+def shuffled_net(kind):
+    """Transformer học đúng như bản chính nhưng nhãn bị tráo trong cùng phiên."""
+    import net_train
+    q = rank.Task(kind)
+    r = rank.Judge(q).judge("transformer, nhãn bị tráo", net_rank(net_train.scores(kind, "mang-trao", (0,)), q.day), part="kiểm tra rò rỉ")
+    ic = stats.mean_ci(r["ic_ngay"])
+    print(f"transformer, nhãn bị tráo: IC {ic['tb']:+.4f} [{ic['thap']:+.4f}, {ic['cao']:+.4f}], nhóm 10% hơn mọi mã {r['hon'] * 100:+.1f}% mỗi năm", flush=True)
+
+
+def seeds(kind):
+    """Mỗi hạt giống một mình, từng cặp, và cả ba. Mức tăng từ 1 lên 3 cho biết tăng tiếp có còn được gì không."""
+    import net_train
+    q = rank.Task(kind)
+    J, got = rank.Judge(q), {}
+    for pick in ((0,), (1,), (2,), (0, 1), (0, 2), (1, 2), (0, 1, 2)):
+        r = J.judge(f"transformer, hạt giống {' và '.join(map(str, pick))}", net_rank(net_train.scores(kind, "mang", pick), q.day), part="1 hạt giống")
+        got.setdefault(len(pick), []).append((r["ic"], r["hon"], r["top10"]["lai"]))
+        print(f"{r['ten']}: IC {r['ic']:.4f}, nhóm 10% hơn mọi mã {r['hon'] * 100:+.1f}%, Top 10 {r['top10']['lai'] * 100:.1f}%", flush=True)
+    for n, v in got.items():
+        print(f"trung bình khi gộp {n} mạng: IC {np.mean(v, 0)[0]:.4f}, nhóm 10% hơn mọi mã {np.mean(v, 0)[1] * 100:+.1f}%, Top 10 {np.mean(v, 0)[2] * 100:.1f}%")
+
+
 def late(kind, name=None):
     """Cùng danh sách nhưng mua bán chậm thêm vài phiên. Lợi thế chỉ có ở đúng một phiên là dấu hiệu của rò rỉ hoặc của giá không mua được."""
     q = rank.Task(kind)
@@ -103,6 +133,21 @@ def late(kind, name=None):
         over = float((stats.growth(r["nhóm 10%"][0]) - J.base).mean() * stats.YEAR)
         stats.note("kiểm tra rò rỉ", f"{name}, chậm {wait} phiên", hon_moi_ma=over, lai_top10=m["Top 10"]["lai"], sut_top10=m["Top 10"]["sut"])
         print(f"{name}, chậm {wait} phiên: nhóm 10% hơn mọi mã {over * 100:+.1f}% mỗi năm, Top 10 {m['Top 10']['lai'] * 100:.1f}% sụt {m['Top 10']['sut'] * 100:.0f}%", flush=True)
+
+
+def fewer(kind, name=None):
+    """Mua bán ít hơn có được gì không: mã nào còn trong 30% đầu bảng thì giữ. Trượt giá càng cao thì việc này càng có lợi."""
+    q = rank.Task(kind)
+    J, name = rank.Judge(q), name or rank.lead(kind)
+    S, slip = J.table(rank.points(q, name)), J.M.slip.copy()
+    for more in (0.0, 0.002, 0.004):
+        J.M.slip = slip + more
+        for label, n in (("Top 10", {"k": 10}), ("nhóm 10%", {"share": 0.1})):
+            a, b = J.run(rank.sticky(S, J.ok, stay=0.3, every=20, **n)), J.run(sim.top(S, J.ok, **n))
+            x, y = (stats.measure(*r[:3], years=J.years) for r in (a, b))
+            v = stats.versus((stats.growth(a[0]) - stats.growth(b[0]))[:, None], [label], scale=stats.YEAR)[0]
+            stats.note("1 mua bán ít hơn", f"{label}, trượt giá thêm {more * 100:.1f}%", lai=x["lai"], sut=x["sut"], vong_quay=x["vong_quay"], lai_doi_het=y["lai"])
+            print(f"{label}, trượt giá thêm {more * 100:.1f}% mỗi chiều: chỉ bán khi rớt khỏi 30% đầu lãi {x['lai'] * 100:.1f}%, sụt {x['sut'] * 100:.0f}%, quay {x['vong_quay']:.1f} vòng | đổi đúng theo bảng lãi {y['lai'] * 100:.1f}%, sụt {y['sut'] * 100:.0f}%, quay {y['vong_quay']:.1f} | hơn {v['hon'] * 100:+.1f}% [{v['thap'] * 100:+.1f}, {v['cao'] * 100:+.1f}]", flush=True)
 
 
 def asia(kind):
@@ -121,4 +166,4 @@ def asia(kind):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    {"ky-thuat": technical, "ngoai": foreign, "asia": asia, "trao": shuffled, "cham-tre": late}[sys.argv[1]](sys.argv[2])
+    {"ky-thuat": technical, "ngoai": foreign, "asia": asia, "trao": shuffled, "trao-mang": shuffled_net, "cham-tre": late, "hat-giong": seeds, "it-doi": fewer}[sys.argv[1]](sys.argv[2])
