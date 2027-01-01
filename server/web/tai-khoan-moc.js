@@ -9,7 +9,7 @@ addEventListener('storage', e => { if (e.key === 'phien') anew() })
 addEventListener('pagehide', e => { if (e.persisted) document.documentElement.style.visibility = 'hidden' })
 addEventListener('pageshow', e => { if (e.persisted) anew() })
 
-// Vài câu trong hộp kết nối AI nói về phần mềm trên máy cá nhân, bản web không có Ollama và chỉ nhận địa chỉ https công khai.
+// Hộp kết nối AI viết cho máy cá nhân: bản web chỉ nhận địa chỉ https công khai, và cần nói khóa được cất ra sao.
 const dlg = $('#dlg'), watch = () => eye.observe(dlg, { childList: true, subtree: true })
 function adapt() {
   const list = $('[data-list].providers', dlg), base = $('[name=base]', dlg), key = $('[name=key]', dlg), lead = $('form>.sub', dlg)
@@ -18,7 +18,7 @@ function adapt() {
   if (key?.placeholder.startsWith('Đã lưu')) key.placeholder = 'Đã lưu trên máy chủ. Để trống nếu không đổi.'
   if (lead && !('web' in lead.dataset)) {
     lead.dataset.web = ''
-    lead.textContent = `${lead.textContent.replace(/ [^.]*Ollama[^.]*\./g, '').trim()} Khóa của bạn được mã hóa trên máy chủ, không hiện lại và không dùng cho việc của người khác.`
+    lead.append(' Khóa của bạn được mã hóa trên máy chủ, không hiện lại và không dùng cho việc của người khác.')
   }
 }
 const eye = new MutationObserver(() => { eye.disconnect(); adapt(); watch() })      // ngắt trước khi sửa, không thì tự thấy chỗ mình vừa sửa rồi sửa mãi

@@ -23,12 +23,17 @@ except ImportError as e:
     raise unittest.SkipTest(f"Chưa cài gói của bản web: pip install -r requirements-may-chu.txt ({e})")
 
 import fake_market
-from core import info, market, newsroom
+from core import chon_mo_hinh, info, llm, market, newsroom
 
 SECRET, GOOD = "k" * 20 + "AbCdEfGh0123456789_-zyxwvut", "Mưa rơi trên mái hiên"
 LISTED = [{"s": s, "n": f"Công ty {s}", "x": "HOSE"} for s in ("DGC", "FPT", "HPG", "PNJ", "VCB", "XYZ")]      # DGC, PNJ, XYZ không nằm trong danh sách theo dõi có sẵn, XYZ cũng không thuộc nhóm mã lớn
 CASH = {"kind": "deposit", "ts": "2026-12-01T09:00", "amount": 1e8}
 BUY = {"kind": "buy", "symbol": "DGC", "ts": "2026-12-21T10:00", "qty": 100, "price": 100, "stop": 95, "target": 120, "note": "ghi chú riêng của tôi"}
+
+
+def plug(person, key, provider="gemini"):
+    """Nối AI cho một người mà không gọi ra ngoài: như llm.connect nhưng bỏ câu hỏi thử."""
+    person.ai.conf.save({"provider": provider, "base": llm.PROVIDERS[provider]["base"], "key": key, "_catalog": chon_mo_hinh.Catalog()})
 
 
 def here(connect):

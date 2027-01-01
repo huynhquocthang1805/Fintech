@@ -16,6 +16,7 @@ import urllib.request
 
 from . import market as mk
 from . import secret
+from . import chon_mo_hinh as policy
 
 PROVIDERS = {
     "ollama": {"name": "Ollama", "kind": "ollama", "base": "http://127.0.0.1:11434", "key": False, "link": "https://ollama.com/download",
@@ -24,7 +25,7 @@ PROVIDERS = {
                "link": "https://aistudio.google.com/apikey", "note": "Của Google, có mức dùng miễn phí. Lấy khóa bằng tài khoản Google."},
     "claude": {"name": "Claude", "kind": "anthropic", "base": "https://api.anthropic.com/v1", "key": True,
                "link": "https://platform.claude.com/settings/keys", "note": "Của Anthropic, trả tiền theo lượng dùng."},
-    "openai": {"name": "ChatGPT", "kind": "openai", "base": "https://api.openai.com/v1", "key": True,
+    "openai": {"name": "OpenAI", "kind": "openai", "base": "https://api.openai.com/v1", "key": True,
                "link": "https://platform.openai.com/api-keys", "note": "Của OpenAI, trả tiền theo lượng dùng."},
     "openrouter": {"name": "OpenRouter", "kind": "openai", "base": "https://openrouter.ai/api/v1", "key": True,
                    "link": "https://openrouter.ai/keys", "note": "Một khóa dùng được model của nhiều hãng."},
@@ -32,15 +33,16 @@ PROVIDERS = {
               "note": "Bất kỳ dịch vụ nào theo chuẩn OpenAI, ví dụ Groq, DeepSeek hoặc LM Studio trên máy."},
 }
 ANTHROPIC_VERSION = "2026-10-21"
-WAITS = (3, 8)   # số giây chờ trước mỗi lần gọi lại khi máy chủ bận
 
 
 class LLMError(Exception):
     """Lỗi hiện nguyên văn cho người dùng. kind: key, quota, model, busy, net, other."""
 
-    def __init__(self, text, kind="other", wait=None):
+    def __init__(self, text, kind="other", wait=None, *, rate=False, account=False, possible_account=False):
         super().__init__(text)
         self.kind, self.wait = kind, wait
+        self.rate, self.account = rate, account
+        self.possible_account = possible_account
 
 
 class Stopped(Exception):
@@ -121,25 +123,51 @@ def _detail(raw):
 
 def _explain(cfg, code, raw):
     name, model, text = PROVIDERS[cfg["provider"]]["name"], cfg.get("model") or "", _detail(raw)
+    if cfg.get("key"):
+        text = text.replace(cfg["key"], "[đã ẩn]")
     low, tail = text.lower(), text[:220]
     if "api key" in low and re.search(r"not valid|invalid|incorrect|expired", low) or code == 401:
         return LLMError(f"Khóa API của {name} không đúng hoặc đã hết hiệu lực.", "key")
+    if code == 402 or code in (400, 403, 429) and re.search(
+            r"credit balance|insufficient balance|out of credits|billing (?:account )?(?:disabled|suspended)|"
+            r"(?:account|organization)(?:-wide|'s)? quota|quota for (?:your |this )?(?:account|organization)", low):
+        return LLMError(f"Tài khoản {name} hết hạn mức hoặc chưa nạp tiền.", "quota", account=True)
+    mentions_model = "model" in low or bool(model and model.lower() in low)
+    if code == 403:
+        subject = r"(?:account|organization|workspace|tài khoản)"
+        blocked = subject + r"[ _-]+(?:(?:is|was|has been) )?(?:blocked|disabled|locked|suspended|deactivated|banned)"
+        if re.search(blocked, str(raw).lower()) or re.search(subject, low) and not mentions_model and "billing" not in low:
+            return LLMError(f"Tài khoản {name} bị từ chối truy cập.", "key", account=True)
+    if "tool" in low and re.search(r"not support|unsupported|doesn't support|not available|not allowed", low):
+        return LLMError(f"Mô hình {model} không dùng được công cụ.", "tools")
+    if code == 403 and model and not mentions_model and "api key" not in low:
+        return LLMError(f"{name} từ chối yêu cầu (403). Kiểm tra quyền truy cập.", "model")
+    if (code in (403, 410) and model and (mentions_model or "api key" not in low)
+            or code == 400 and mentions_model and re.search(r"not supported|unsupported|unavailable|access|not allowed|permission|refused", low)):
+        return LLMError(f"{name} không cho dùng {model}.", "model")
     if code == 429:
-        again = re.search(r"(?:retry|try again) in ([\d.]+)s", low)
-        if "perday" in str(raw).lower().replace("_", ""):
-            return LLMError(f"Hết lượt dùng trong ngày của {model} ở {name}. Chọn model khác hoặc đợi ngày mai.", "quota")
-        if again or not re.search(r"insufficient_quota|billing|credit", low):
-            return LLMError(f"{name} đang giới hạn số lần gọi. Đợi một phút rồi thử lại.", "busy", float(again[1]) if again else None)
-    if code == 402 or re.search(r"credit balance|insufficient_quota|insufficient balance|exceeded your current quota.*billing|billing", low) and code in (400, 403, 429):
-        return LLMError(f"Tài khoản {name} hết hạn mức hoặc chưa nạp tiền. {name} báo: {tail}", "quota")
-    if "not support" in low and "tool" in low:
-        return LLMError(f"Model {model} không dùng được công cụ.", "tools")
+        detail = str(raw).lower()
+        again = re.search(r'(?:retry in|try again in|retry after|retrydelay["\s:]+)\s*(\d+(?:\.\d+)?)\s*(ms|s|m)', detail)
+        wait = float(again[1]) * {"ms": .001, "s": 1, "m": 60}[again[2]] if again else None
+        if re.search(r"per[ _-]?day|daily quota", detail):
+            return LLMError(f"Hết lượt dùng trong ngày của {model} ở {name}.", "quota")
+        # Gemini có thể kèm hướng dẫn xem billing và retry dù hạn mức mô hình bằng 0.
+        zero = re.search(r'limit["\s:]+0\b', detail)
+        minute = re.search(r"per[ _-]?minute|\b[rt]pm\b", detail)
+        if zero or "insufficient_quota" in detail or not minute and ("billing" in low or "quota" in low and not again):
+            # Mã chung, không nhắc mô hình, có thể là tài khoản hết tiền. Cho thử thêm một mẫu.
+            ambiguous = ("insufficient_quota" in detail and cfg["provider"] != "gemini" and not zero
+                         and "model" not in detail and not (model and model.lower() in detail))
+            return LLMError(f"{name} hết hạn mức cho {model}.", "quota", possible_account=ambiguous)
+        if minute and wait is None:
+            wait = 60
+        return LLMError(f"{name} đang giới hạn số lần gọi.", "busy", wait, rate=True)
     if "more system memory" in low or "out of memory" in low:
-        return LLMError(f"Máy không đủ bộ nhớ để chạy {model}. Chọn model nhỏ hơn.", "model")
+        return LLMError(f"Máy không đủ bộ nhớ để chạy {model}.", "model")
     if code == 404 or "model" in low and re.search(r"not found|does not exist|not exist", low):
-        return LLMError(f"{name} không có model {model or 'này'}. Chọn model khác.", "model")
+        return LLMError(f"{name} không có model {model or 'này'}.", "model")
     if code >= 500:
-        return LLMError(f"{name} đang quá tải hoặc gặp sự cố (lỗi {code}). Thử lại sau ít phút.", "busy")
+        return LLMError(f"{name} đang quá tải hoặc gặp sự cố (lỗi {code}).", "busy")
     if code == 403:
         return LLMError(f"{name} từ chối khóa này: {tail}", "key")
     return LLMError(f"{name} báo lỗi {code}: {tail}")
@@ -148,18 +176,34 @@ def _explain(cfg, code, raw):
 def _unreachable(cfg, e):
     name = PROVIDERS[cfg["provider"]]["name"]
     if isinstance(e, (socket.timeout, TimeoutError)) or "timed out" in str(e):
-        return LLMError(f"{name} không trả lời kịp. Thử lại hoặc chọn model nhanh hơn.", "net")
+        return LLMError(f"{name} không trả lời kịp. Thử lại sau.", "net")
     if cfg["provider"] == "ollama":
         return LLMError("Ollama chưa chạy. Mở ứng dụng Ollama rồi thử lại.", "net")
     return LLMError(f"Không kết nối được tới {name}. Kiểm tra mạng rồi thử lại.", "net")
 
 
-def _get(cfg, path, body=None, timeout=20):
+MAX_LIST_BYTES = 4 * 1024 * 1024
+MAX_LIST_PAGES = 5
+MAX_MODELS = 1000
+
+
+def _base(cfg):
+    return cfg["base"] if cfg["provider"] == "other" else PROVIDERS[cfg["provider"]]["base"]
+
+
+def _get(cfg, path, body=None, timeout=6):
     try:
-        with _open(cfg["base"].rstrip("/") + path, _headers(cfg), body, timeout) as r:
-            return json.loads(r.read().decode("utf-8"))
+        with _open(_base(cfg).rstrip("/") + path, _headers(cfg), body, timeout) as r:
+            raw = r.read(MAX_LIST_BYTES + 1)
+            if len(raw) > MAX_LIST_BYTES:
+                raise LLMError("Danh sách mô hình quá lớn. Thử lại sau.", "net")
+            data = json.loads(raw.decode("utf-8"))
+            if not isinstance(data, dict):
+                raise ValueError
+            return data
     except urllib.error.HTTPError as e:
-        raise _explain(cfg, e.code, e.read(20_000))
+        with e:
+            raise _explain(cfg, e.code, e.read(20_000))
     except (OSError, ValueError, mk.http.client.HTTPException) as e:
         raise _unreachable(cfg, e)
 
@@ -193,6 +237,8 @@ def _to_openai(system, messages):
             out.append({"role": "user", "content": m["text"]})
         elif m["role"] == "assistant":
             x = {"role": "assistant", "content": m.get("text") or None}
+            if m.get("by") == "openai" and m.get("raw"):
+                x["reasoning_details"] = m["raw"]
             if m.get("calls"):
                 x["tool_calls"] = [{"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": json.dumps(c["args"], ensure_ascii=False)},
                                     **({"extra_content": c["extra"]} if c.get("extra") else {})} for c in m["calls"]]
@@ -259,12 +305,19 @@ def _args(text):
 
 def _read_anthropic(lines, cfg):
     blocks, part, usage, why = {}, {}, {"in": 0, "out": 0}, None
+    model = None
     for e in _sse(lines):
         k = e.get("type")
         if k == "message_start":
+            cfg["_started"] = True
+            model = e["message"].get("model")
             u = e["message"].get("usage") or {}
+            if u:
+                cfg["_usage"] = usage
+                usage["out"] = u.get("output_tokens") or 0
             usage["in"] = sum(u.get(x) or 0 for x in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
         elif k == "content_block_start":
+            cfg["_started"] = True
             blocks[e["index"]] = dict(e["content_block"])
         elif k == "content_block_delta":
             b, d = blocks[e["index"]], e["delta"]
@@ -280,6 +333,8 @@ def _read_anthropic(lines, cfg):
                 b["signature"] = b.get("signature", "") + d["signature"]
         elif k == "message_delta":
             why = (e.get("delta") or {}).get("stop_reason") or why
+            if e.get("usage"):
+                cfg["_usage"] = usage
             usage["out"] = (e.get("usage") or {}).get("output_tokens") or usage["out"]
         elif k == "error":
             t = (e.get("error") or {}).get("type")
@@ -289,23 +344,28 @@ def _read_anthropic(lines, cfg):
     raw = [blocks[i] for i in sorted(blocks)]
     if why == "refusal":
         raise LLMError("Claude từ chối trả lời câu này.")
-    yield "end", {"text": "".join(b.get("text", "") for b in raw if b["type"] == "text"), "raw": raw, "by": "anthropic", "usage": usage, "cut": why == "max_tokens",
+    yield "end", {"model": model, "text": "".join(b.get("text", "") for b in raw if b["type"] == "text"), "raw": raw, "by": "anthropic", "usage": usage, "cut": why == "max_tokens",
                   "calls": [{"id": b["id"], "name": b["name"], "args": b.get("input") or {}} for b in raw if b["type"] == "tool_use"]}
 
 
 def _read_openai(lines, cfg):
     text, calls, usage, why, hide = "", [], {"in": 0, "out": 0}, None, _Hide()
-    slots = {}
+    slots, model, reasoning = {}, None, []
     for e in _sse(lines):
-        if e.get("error"):
-            raise _explain(cfg, 400, json.dumps(e))
+        model = e.get("model") or model
         u = e.get("usage")
         if u:
             usage = {"in": u.get("prompt_tokens") or 0, "out": max(u.get("completion_tokens") or 0, (u.get("total_tokens") or 0) - (u.get("prompt_tokens") or 0))}
+            cfg["_usage"] = usage
+        if e.get("error"):
+            code = e["error"].get("code") if isinstance(e["error"], dict) else None
+            raise _explain(cfg, code if isinstance(code, int) else 400, json.dumps(e))
         if not e.get("choices"):
             continue
+        cfg["_started"] = True
         c = e["choices"][0]
         d, why = c.get("delta") or {}, c.get("finish_reason") or why
+        reasoning.extend(d.get("reasoning_details") or [])
         if d.get("reasoning_content") or d.get("reasoning"):
             yield "think", ""
         if d.get("content"):
@@ -329,7 +389,7 @@ def _read_openai(lines, cfg):
     if s:
         text += s
         yield "text", s
-    yield "end", {"text": text, "raw": None, "by": "openai", "usage": usage, "cut": why == "length", "calls": [{**c, "args": _args(c["args"])} for c in calls if c["name"]]}
+    yield "end", {"model": model, "text": text, "raw": reasoning or None, "by": "openai", "usage": usage, "cut": why == "length", "calls": [{**c, "args": _args(c["args"])} for c in calls if c["name"]]}
 
 
 def _read_ollama(lines, cfg):
@@ -341,6 +401,8 @@ def _read_ollama(lines, cfg):
         if e.get("error"):
             raise _explain(cfg, 500, json.dumps(e))
         m = e.get("message") or {}
+        if m:
+            cfg["_started"] = True
         if m.get("thinking"):
             yield "think", ""
         s = hide.feed(m.get("content") or "", last=bool(e.get("done")))
@@ -353,10 +415,56 @@ def _read_ollama(lines, cfg):
             calls.append({"id": f"goi_{len(calls)}", "name": f.get("name") or "", "args": a if isinstance(a, dict) else _args(a)})
         if e.get("done"):
             why, usage = e.get("done_reason"), {"in": e.get("prompt_eval_count") or 0, "out": e.get("eval_count") or 0}
+            cfg["_usage"] = usage
     yield "end", {"text": text, "raw": None, "by": "ollama", "usage": usage, "cut": why == "length", "calls": calls}
 
 
-READERS = {"anthropic": _read_anthropic, "openai": _read_openai, "ollama": _read_ollama}
+def _responses(system, messages, schema, model, effort):
+    """GPT-6 dùng Responses khi gọi công cụ. Giữ trạng thái trong lượt chat này."""
+    items = []
+    for m in messages:
+        if m["role"] == "tool":
+            items.append({"type": "function_call_output", "call_id": m["id"], "output": m["text"]})
+        elif m.get("by") == "responses" and m.get("raw"):
+            items.extend(m["raw"])
+        else:
+            if m["text"]:
+                items.append({"role": m["role"], "content": m["text"]})
+            for call in m.get("calls") or []:
+                items.append({"type": "function_call", "call_id": call["id"], "name": call["name"],
+                              "arguments": json.dumps(call["args"])})
+    return "/responses", {"instructions": system, "input": items, "model": model, "stream": True, "store": False,
+                          "tools": [{"type": "function", **t, "strict": False} for t in schema],
+                          "reasoning": {"effort": effort}}
+
+
+def _read_responses(lines, cfg):
+    text = ""
+    for event in _sse(lines):
+        kind = event.get("type")
+        response = event.get("response") or {}
+        if kind and kind.startswith("response.") and kind != "response.failed":
+            cfg["_started"] = True
+        if response.get("usage"):
+            usage = response["usage"]
+            cfg["_usage"] = {"in": usage.get("input_tokens", 0), "out": usage.get("output_tokens", 0)}
+        if kind == "response.output_text.delta":
+            text += event["delta"]
+            yield "text", event["delta"]
+        elif kind in ("error", "response.failed"):
+            raise _explain(cfg, 400, json.dumps(response or event))
+        elif kind in ("response.completed", "response.incomplete"):
+            raw, usage = response.get("output") or [], response.get("usage") or {}
+            calls = [{"id": x["call_id"], "name": x["name"], "args": _args(x["arguments"])}
+                     for x in raw if x["type"] == "function_call"]
+            yield "end", {"text": text, "by": "responses", "raw": raw, "calls": calls, "model": response.get("model"),
+                          "cut": kind == "response.incomplete",
+                          "usage": {"in": usage.get("input_tokens", 0), "out": usage.get("output_tokens", 0)}}
+            return
+    raise LLMError("AI ngắt giữa chừng. Thử lại.", "net")
+
+
+READERS = {"/responses": _read_responses, "anthropic": _read_anthropic, "openai": _read_openai, "ollama": _read_ollama}
 
 
 def _request(cfg, system, messages, tools, effort, ctx):
@@ -366,127 +474,209 @@ def _request(cfg, system, messages, tools, effort, ctx):
         body = {"model": model, "max_tokens": min(16_000, caps.get("max") or 16_000), "system": system, "messages": _to_anthropic(messages), "stream": True}
         if schema:
             body["tools"] = [{"name": t["name"], "description": t["description"], "input_schema": t["parameters"]} for t in schema]
-        if effort and caps.get("effort"):
-            body["output_config"] = {"effort": effort}
+        body.update(policy.options(cfg, effort))
         return "/messages", body
     if kind == "openai":
+        if cfg["provider"] == "openai" and model.startswith("gpt-6") and (tools or cfg.get("job") == "chat"):
+            return _responses(system, messages, schema, model, effort)
         body = {"model": model, "messages": _to_openai(system, messages), "stream": True}
+        body.update(policy.options(cfg, effort))
         if cfg["provider"] != "other":
             body["stream_options"] = {"include_usage": True}
         if schema:
             body["tools"] = [{"type": "function", "function": t} for t in schema]
         return "/chat/completions", body
     body = {"model": model, "messages": _to_ollama(system, messages), "stream": True, "keep_alive": "15m", "options": {"num_ctx": ctx, "temperature": 0.4, "num_predict": 2000}}      # model nhỏ đôi khi nói mãi không dừng
-    if caps.get("thinking"):
-        body["think"] = False   # model trên máy mà nghĩ dài thì chờ rất lâu
+    body.update(policy.options(cfg, effort))
     if schema:
         body["tools"] = [{"type": "function", "function": t} for t in schema]
     return "/api/chat", body
 
 
-def stream(cfg, system, messages, tools=(), effort="medium", ctx=8192, stop=None, on_wait=None):
-    """Sinh ra ("text", đoạn chữ), ("think", ""), cuối cùng là ("end", {text, calls, raw, usage, cut})."""
-    stop, kind = stop or Stop(), PROVIDERS[cfg["provider"]]["kind"]
-    if kind == "ollama" and not (cfg.get("caps") or {}).get("tools"):
+def _stream_one(cfg, system, messages, tools, effort, ctx, stop, on_wait):
+    """Một yêu cầu duy nhất. Giữ lại cả số token đã nhận nếu luồng bị ngắt."""
+    kind = PROVIDERS[cfg["provider"]]["kind"]
+    if kind == "ollama" and not cfg["caps"].get("tools"):
         tools = ()
     path, body = _request(cfg, system, messages, tools, effort, ctx)
-    timeout = 420 if kind == "ollama" else 180
-    for k in range(len(WAITS) + 1):
-        sent, sock = False, None
-        try:
-            stop.add(None)
-            with _open(cfg["base"].rstrip("/") + path, _headers(cfg), body, timeout) as r:
-                sock = getattr(getattr(r.fp, "raw", None), "_sock", None)
-                stop.add(sock)
-                for e in READERS[kind](r, cfg):
-                    if stop.on:
-                        raise Stopped()
-                    sent = sent or e[0] == "text"
-                    yield e
-                return
-        except urllib.error.HTTPError as e:
+    sock = None
+    try:
+        stop.add(None)
+        timeout = 420 if kind == "ollama" else 180
+        with _open(_base(cfg).rstrip("/") + path, _headers(cfg), body, timeout) as r:
+            sock = getattr(getattr(r.fp, "raw", None), "_sock", None)
+            stop.add(sock)
+            for event in READERS[path if path == "/responses" else kind](r, cfg):
+                if stop.on:
+                    raise Stopped()
+                yield event
+    except urllib.error.HTTPError as e:
+        with e:
             err = _explain(cfg, e.code, e.read(20_000))
-            after = e.headers.get("Retry-After") if e.headers else None
-            if after and re.fullmatch(r"\d+(\.\d+)?", after):
-                err.wait = float(after)
+        after = e.headers.get("Retry-After") if e.headers else None
+        if after and re.fullmatch(r"\d+(\.\d+)?", after):
+            err.wait = float(after)
+        raise err
+    except (OSError, ValueError, KeyError, mk.http.client.HTTPException) as e:
+        if stop.on:
+            raise Stopped()
+        raise _unreachable(cfg, e)
+    finally:
+        stop.drop(sock)
+
+
+def _account(cfg):
+    # Cả khi nhận "end" và khi đóng luồng đều vào đây. Mỗi lần thử chỉ cộng một lần.
+    spend = cfg.pop("_spend", None)
+    usage = cfg.pop("_usage", None)
+    if spend and (usage is not None or cfg.get("_started")):
+        spend(usage or {"in": 0, "out": 0}, mk.now_vn().date().isoformat())
+
+
+def stream(cfg, system, messages, tools=(), effort="medium", ctx=8192, stop=None, on_wait=None):
+    """Tối đa ba lần gọi cho một lượt, chỉ đổi khi chưa bắt đầu trả lời."""
+    stop = stop or Stop()
+    if "_catalog" not in cfg:
+        yield from _stream_one(cfg, system, messages, tools, effort, ctx, stop, on_wait)
+        return
+    job, last, tries, waited = cfg["job"], None, 0, False
+    for service in [cfg, *cfg.get("_alternates", ())]:
+        p, catalog = service["provider"], service["_catalog"]
+        # Phản biện thử dịch vụ độc lập trước, chừa một lần cho dịch vụ chính.
+        limit = 2 if service is cfg and cfg.get("_alternates") else 3
+        if tries >= limit:
+            break
+        try:
+            avoid = service.get("_avoid", "")
+            rows = catalog.choices(p, job, lambda: models(service)[0], avoid)
         except LLMError as e:
-            err = e
-        except (OSError, ValueError, KeyError, mk.http.client.HTTPException) as e:
+            last = e
+            rows = []
+        if not rows and job == "chat" and p == "ollama":
+            rows = catalog.choices(p, "brief")
+        while rows and tries < limit:
             if stop.on:
                 raise Stopped()
-            err = _unreachable(cfg, e)
-        finally:
-            stop.drop(sock)
-        if err.kind != "busy" or sent or k == len(WAITS):
-            raise err
-        if err.wait and err.wait > 60:
-            raise err
-        pause = err.wait + 0.5 if err.wait else WAITS[k]
-        if on_wait:
-            on_wait(pause)
-        stop.wait(pause)
+            row = rows.pop(0)
+            if not catalog.available(row["id"], job):
+                continue
+            tries += 1
+            candidate = {**service, "model": row["id"], "caps": row["caps"]}
+            try:
+                for kind, value in _stream_one(candidate, system, messages, tools, policy.JOBS[job][1], ctx, stop, on_wait):
+                    candidate["_started"] = True
+                    if kind == "end":
+                        _account(candidate)
+                        if not value["text"].strip() and not value["calls"]:
+                            raise LLMError("AI trả lời trống. Thử lại sau.", "empty")
+                        catalog.success()
+                        cfg["model"] = value["model"] = value.get("model") or row["id"]
+                        cfg["caps"] = row["caps"]
+                    yield kind, value
+                return
+            except LLMError as e:
+                if candidate.get("_started") or candidate.get("_usage"):
+                    raise
+                if e.kind == "net" and job == "critic":
+                    last = e
+                    break
+                if e.kind not in ("model", "quota", "busy", "tools", "key"):
+                    raise
+                last = e
+                if e.rate and not waited and tries < limit and (e.wait is None or e.wait <= 60):
+                    waited = True
+                    delay = 3 if e.wait is None else e.wait + .5
+                    if on_wait:
+                        on_wait(delay)
+                    stop.wait(delay)
+                    rows.insert(0, row)
+                    continue
+                catalog.pause(row["id"], e)
+                if not catalog.available():
+                    break
+            finally:
+                _account(candidate)
+        paused = catalog.paused(p, job, avoid)
+        if paused:
+            last = LLMError(paused[1], paused[0])
+    raise last or LLMError("Các mô hình phù hợp đang tạm ngừng. Thử lại sau ít phút.", "model")
 
 
 # ---------- danh sách model ----------
 
-def _version(name):
-    return [int(x) for x in re.findall(r"\d+", name)[:3]]
+def _available(cfg):
+    p = cfg["provider"]
+    if p == "ollama":
+        for m in (_get(cfg, "/api/tags", timeout=6).get("models") or [])[:32]:
+            name = m.get("name") or m.get("model") or ""
+            if not name or m.get("remote_host") or m.get("remote_model") or name.endswith("cloud"):
+                continue
+            if "bert" in ((m.get("details") or {}).get("family") or "") or "embed" in name.lower():
+                continue
+            try:
+                caps = capabilities({**cfg, "model": name})
+            except LLMError as e:
+                if e.kind == "model":
+                    continue
+                raise
+            yield {"id": name, "name": name, "size": (m.get("size") or 0) / 1e9, "caps": caps}
+        return
+    path = {"claude": "/models?limit=100", "openrouter": "/models/user"}.get(p, "/models")
+    seen = set()
+    while path and path not in seen and len(seen) < MAX_LIST_PAGES:
+        seen.add(path)
+        page = _get(cfg, path)
+        for m in (page.get("data") or [])[:MAX_MODELS]:
+            if not isinstance(m, dict):
+                continue
+            name = str(m.get("id") or "").removeprefix("models/")
+            caps = {}
+            if p == "claude":
+                c = m.get("capabilities") or {}
+                caps = {"effort": bool((c.get("effort") or {}).get("supported")), "max": m.get("max_tokens") or 0}
+            elif p == "openrouter":
+                params = m.get("supported_parameters")
+                endpoints = m.get("endpoints")
+                caps = {"chat": endpoints is None or any(str(x).endswith("/chat/completions") for x in endpoints),
+                        "text": "text" in (m.get("architecture") or {}).get("output_modalities", ["text"]),
+                        "tools": params is None or "tools" in params, "effort": "reasoning" in (params or [])}
+            row = {"id": name, "name": m.get("display_name") or m.get("name") or name,
+                   "caps": caps, "created": m.get("created") or 0}
+            price = m.get("pricing") or {}
+            if price.get("prompt") is not None and price.get("completion") is not None:
+                try:
+                    row["cost"] = 4 * float(price["prompt"]) + float(price["completion"])
+                except (ValueError, TypeError):
+                    pass
+            yield row
+        path = ""
+        if page.get("has_more") and page.get("last_id") and len(str(page["last_id"])) <= 512:
+            path = "/models?limit=100&after_id=" + urllib.parse.quote(page["last_id"], safe="")
+        elif page.get("nextPageToken") and len(str(page["nextPageToken"])) <= 512:
+            path = "/models?pageToken=" + urllib.parse.quote(page["nextPageToken"], safe="")
 
 
 def models(cfg):
-    """[{id, name, note, caps}] và các model nên thử, mạnh nhất đứng trước. Gọi được tức là khóa đúng."""
-    p, kind = cfg["provider"], PROVIDERS[cfg["provider"]]["kind"]
-    if kind == "ollama":
-        rows = []
-        for m in _get(cfg, "/api/tags", timeout=6).get("models") or []:
-            name, d = m.get("name") or m.get("model"), m.get("details") or {}
-            if not name or "embed" in name.lower() or "bert" in (d.get("family") or ""):
-                continue
-            cloud = bool(m.get("remote_host")) or name.endswith("cloud")
-            gb = (m.get("size") or 0) / 1e9
-            note = "chạy trên máy chủ của Ollama" if cloud else ", ".join(x for x in (d.get("parameter_size"), f"{gb:.1f} GB".replace(".", ",") if gb >= .1 else "") if x)
-            rows.append({"id": name, "name": name, "note": note, "size": gb, "cloud": cloud})
-        if not rows:
-            raise LLMError("Ollama đang chạy nhưng chưa tải model nào. Mở Terminal, gõ: ollama pull qwen3:8b", "model")
-        near = sorted((r for r in rows if not r["cloud"]), key=lambda r: (r["size"] > 12, -r["size"])) or rows   # quá 12 GB thì đa số máy chạy rất chậm
-        return rows, [r["id"] for r in near[:3]]
-    if kind == "anthropic":
-        rows = []
-        for m in _get(cfg, "/models?limit=100").get("data") or []:
-            c = m.get("capabilities") or {}
-            line = m.get("line") or next((x for x in ("haiku", "sonnet", "opus", "fable") if x in m["id"]), "")
-            note = {"haiku": "nhanh, rẻ nhất", "sonnet": "cân bằng", "opus": "kỹ hơn, đắt hơn", "fable": "mạnh nhất, đắt nhất"}.get(line, "")
-            rows.append({"id": m["id"], "name": m.get("display_name") or m["id"], "note": note, "line": line,
-                         "caps": {"effort": bool((c.get("effort") or {}).get("supported")), "max": m.get("max_tokens") or 0}})
-        if not rows:
-            raise LLMError("Tài khoản Claude này chưa dùng được model nào.", "model")
-        return rows, [next(r["id"] for r in rows if r["line"] == want) for want in ("opus", "sonnet", "haiku") if any(r["line"] == want for r in rows)] or [rows[0]["id"]]   # mới nhất đứng trước
-    ids = []
-    for m in _get(cfg, "/models").get("data") or []:
-        i = str(m.get("id") or "").replace("models/", "", 1)
-        ids.append((i, m.get("name") if p == "openrouter" else "", m.get("created") or 0))
-    skip = r"embed|image|imagen|veo|tts|audio|live|realtime|transcri|whisper|dall|moderation|robotics|computer|aqa|guard|sora|lyria|native|search|instruct|codex|speech|rerank"
-    if p != "openrouter":
-        ids = [x for x in ids if not re.search(skip, x[0], re.I)]
-    if p == "gemini":
-        ids = [x for x in ids if x[0].startswith("gemini")]
-        newest = lambda rx: sorted((x[0] for x in ids if re.fullmatch(rx, x[0])), key=_version, reverse=True)[:1]
-        best = newest(r"gemini-[\d.]+-pro") + newest(r"gemini-[\d.]+-flash") + newest(r"gemini-[\d.]+-flash-lite") or [x[0] for x in ids[:1]]   # bậc miễn phí thường không có bản pro
-    elif p == "openai":
-        ids = [x for x in ids if re.match(r"(gpt-|o\d|chatgpt)", x[0])]
-        newest = lambda rx: [x[0] for x in sorted((x for x in ids if re.fullmatch(rx, x[0])), key=lambda x: (x[2], x[0]), reverse=True)[:1]]
-        best = newest(r"gpt-[\d.]+") + newest(r"gpt-[\d.]+-mini") or [x[0] for x in ids[:1]]
-    else:
-        best = [x[0] for x in ids[:1]]
-    if not ids:
-        raise LLMError(f"{PROVIDERS[p]['name']} không trả về model nào dùng được.", "model")
-    return [{"id": i, "name": n or i, "note": "", "caps": {}} for i, n, _ in sorted(ids, key=lambda x: (-x[2], x[0]))], best
+    p = cfg["provider"]
+    rows = []
+    for row in _available(cfg):
+        if policy.usable(p, row):
+            rows.append(row)
+            if len(rows) == MAX_MODELS:
+                break
+    if not rows:
+        if p == "ollama":
+            raise LLMError("Ollama chưa có mô hình văn bản trên máy. Có thể tải bằng lệnh ollama pull qwen3:8b", "model")
+        raise LLMError(f"{PROVIDERS[p]['name']} không trả về mô hình văn bản dùng được.", "model")
+    return rows, [r["id"] for r in policy.ranked(p, rows, "chair")]
 
 
 def capabilities(cfg):
-    """Model của Ollama có gọi được công cụ và có kiểu nghĩ dài không."""
-    got = _get(cfg, "/api/show", {"model": cfg["model"]}, 15).get("capabilities") or []
-    return {"tools": "tools" in got, "thinking": "thinking" in got}
+    info = _get(cfg, "/api/show", {"model": cfg["model"]}, 15)
+    got = info.get("capabilities") or []
+    levels = (info.get("thinking") or {}).get("values") or []
+    return {"tools": "tools" in got, "thinking": "thinking" in got or any(levels), "levels": levels,
+            "text": not info.get("remote_host") and not info.get("remote_model") and "embedding" not in got}
 
 
 # ---------- cấu hình lưu trong sổ ----------
@@ -497,6 +687,32 @@ class Settings:
 
     def __init__(self, db):
         self.db = db
+        self.catalogs = {}
+        with db.lock:
+            main, conn = db.get("ai"), db.get("ai.conn") or {}
+            if main and main.get("provider") in PROVIDERS:
+                conn[main["provider"]] = main
+            if any("auto" not in c for c in conn.values()):
+                # forum.roster() đọc trực tiếp ai.conn và cần trường model để hiển thị.
+                clean = {p: {"provider": p, "base": c["base"], "model": "", "auto": {}}
+                         for p, c in conn.items() if p in PROVIDERS and c.get("base")}
+                db.put("ai.upgrade_notice", True)
+                db.put("ai.ollama_share", None)
+                db.put("ai.conn", clean)
+                db.put("ai", clean.get((main or {}).get("provider")))
+            if db.get("ai.critic") is not None:
+                db.put("ai.critic", None)
+
+    def attach(self, c, job="analyst"):
+        if c["provider"] not in self.providers:
+            raise LLMError("Dịch vụ này không được hỗ trợ.", "model")
+        if c.get("base") != _base(c):
+            c = {**c, "base": _base(c)}
+            if "key" in c:
+                c["key"] = self.key(c["provider"], c["base"])
+        with self.db.lock:
+            catalog = self.catalogs.setdefault((c["provider"], c["base"]), policy.Catalog())
+        return {**c, "job": job, "_catalog": catalog, "_spend": self.spend}
 
     def seal(self, key, provider, host):
         return secret.seal(key)
@@ -505,13 +721,15 @@ class Settings:
         return secret.unseal(stored)
 
     def load(self, role="main"):
-        """role: main cho mọi bot, critic cho bot phản biện nếu người dùng chọn AI khác hãng."""
-        c, conn = self.db.get("ai"), self.db.get("ai.conn") or {}
-        if role == "critic":
-            c = conn.get(self.db.get("ai.critic")) or c
-        if not c or c.get("provider") not in self.providers:
+        job = "analyst" if role == "main" else role
+        with self.db.lock:
+            main, conn = self.db.get("ai"), self.db.get("ai.conn") or {}
+        routes = policy.routes(self, job, main, conn)
+        if not routes:
             return None
-        return {**c, "key": self.key(c["provider"], c["base"])}
+        for c in routes:
+            c.update(key=self.key(c["provider"], c["base"]), model=policy.pick(c, job))
+        return {**routes[0], "_alternates": routes[1:]}
 
     def key(self, provider, base):
         k = self.db.get(f"ai.key.{provider}") or {}
@@ -523,52 +741,75 @@ class Settings:
         if p not in self.providers:
             raise LLMError("Chọn một dịch vụ AI.")
         spec = PROVIDERS[p]
-        base = str(raw.get("base") or "").strip().rstrip("/") if p in ("other", "ollama") else ""
+        base = str(raw.get("base") or "").strip().rstrip("/") if p == "other" else ""
         base = re.sub(r"/chat/completions$", "", base) or spec["base"]
-        if not re.match(r"https?://[^/\s]+", base):
+        try:
+            parsed = urllib.parse.urlsplit(base)
+            valid = parsed.scheme in ("http", "https") and parsed.hostname and parsed.port != 0 and not re.search(r"\s", base)
+        except ValueError:
+            valid = False
+        if not valid:
             raise LLMError("Nhập địa chỉ dịch vụ, ví dụ http://127.0.0.1:1234/v1")
-        if base.startswith("http://") and _host(base).rsplit(":", 1)[0] not in ("127.0.0.1", "localhost", "[::1]") and p == "other" and raw.get("key"):
+        key = str(raw.get("key") or "").strip() or self.key(p, base)
+        if parsed.scheme == "http" and parsed.hostname not in ("127.0.0.1", "localhost", "::1") and key:
             raise LLMError("Địa chỉ ngoài máy bạn phải bắt đầu bằng https thì mới gửi khóa đi an toàn.")
-        key = str(raw.get("key") or "").strip()
-        key = key or self.key(p, base)
         if spec["key"] and not key and p != "other":
             raise LLMError(f"Dán khóa API của {spec['name']} vào ô khóa.", "key")
         if re.search(r"[^\x21-\x7e]", key):
             raise LLMError("Khóa API có ký tự lạ. Chép lại cho đủ, không kèm khoảng trắng.", "key")
-        return {"provider": p, "base": base, "key": key, "model": str(raw.get("model") or "").strip(), "caps": {}}
+        return {"provider": p, "base": base, "key": key}
 
     def save(self, cfg):
-        if cfg["key"]:
-            self.db.put(f"ai.key.{cfg['provider']}", {"host": _host(cfg["base"]), "sealed": self.seal(cfg["key"], cfg["provider"], _host(cfg["base"]))})
-        c = {k: cfg[k] for k in ("provider", "base", "model", "caps")}
-        self.db.put("ai", c)
-        self.db.put("ai.conn", {**(self.db.get("ai.conn") or {}), cfg["provider"]: c})
-        if self.db.get("ai.critic") == cfg["provider"]:
-            self.db.put("ai.critic", None)
+        p, catalog = cfg["provider"], cfg["_catalog"]
+        plan = {job: policy.pick(cfg, job) for job in policy.JOBS}
+        c = {"provider": p, "base": cfg["base"], "model": plan["analyst"], "auto": plan}
+        with self.db.lock:
+            if cfg["key"]:
+                self.db.put(f"ai.key.{p}", {"host": _host(c["base"]), "sealed": self.seal(cfg["key"], p, _host(c["base"]))})
+            if p != "ollama":
+                self.db.put("ai.ollama_share", None)
+            self.db.put("ai", c)
+            self.db.put("ai.conn", {**(self.db.get("ai.conn") or {}), p: c})
+            self.catalogs[p, c["base"]] = catalog
 
     def critic(self, provider):
-        if provider and provider not in (self.db.get("ai.conn") or {}):
-            raise LLMError("Kết nối dịch vụ này trước đã.")
-        self.db.put("ai.critic", provider if provider != (self.db.get("ai") or {}).get("provider") else None)
+        """Không coi lựa chọn cũ là sự đồng ý gửi dữ liệu ra ngoài máy."""
+        with self.db.lock:
+            if provider == "dismiss-notice":
+                self.db.put("ai.upgrade_notice", False)
+            elif provider == "local-only":
+                self.db.put("ai.ollama_share", None)
+            elif isinstance(provider, str) and provider.startswith("allow:"):
+                target = provider.removeprefix("allow:")
+                if ((self.db.get("ai") or {}).get("provider") != "ollama" or target == "ollama"
+                        or target not in self.providers or target not in (self.db.get("ai.conn") or {})):
+                    raise LLMError("Hãy kết nối dịch vụ trước khi cho phép gửi dữ liệu phản biện.")
+                self.db.put("ai.ollama_share", target)
 
     def forget(self, provider):
-        self.db.run("DELETE FROM setting WHERE key=?", f"ai.key.{provider}")
-        conn = self.db.get("ai.conn") or {}
-        conn.pop(provider, None)
-        self.db.put("ai.conn", conn)
-        if self.db.get("ai.critic") == provider:
-            self.db.put("ai.critic", None)
-        if (self.db.get("ai") or {}).get("provider") == provider:
-            left = next(iter(conn.values()), None)
-            self.db.put("ai", left)
+        with self.db.lock:
+            self.db.run("DELETE FROM setting WHERE key=?", f"ai.key.{provider}")
+            conn = self.db.get("ai.conn") or {}
+            if provider in ("ollama", self.db.get("ai.ollama_share")):
+                self.db.put("ai.ollama_share", None)
+            old = conn.pop(provider, None)
+            if old:
+                self.catalogs.pop((provider, old["base"]), None)
+            self.db.put("ai.conn", conn)
+            if (self.db.get("ai") or {}).get("provider") == provider:
+                self.db.put("ai", next((v for k, v in conn.items() if k in self.providers), None))
 
     def public(self):
-        c = self.db.get("ai")
-        have = {r["key"][7:] for r in self.db.all("SELECT key FROM setting WHERE key LIKE 'ai.key.%'")}
-        ready = bool(c and c.get("provider") in self.providers and c.get("model") and (c["provider"] in ("ollama", "other") or c["provider"] in have))
-        return {"ready": ready, "provider": c and c.get("provider"), "model": c and c.get("model"), "base": c and c.get("base"),
-                "name": PROVIDERS[c["provider"]]["name"] if ready else None, "used": self.db.get("ai.used"), "critic": self.db.get("ai.critic"),
-                "conn": {k: v["model"] for k, v in (self.db.get("ai.conn") or {}).items()},
+        with self.db.lock:
+            c, conn = self.db.get("ai"), self.db.get("ai.conn") or {}
+            have = {r["key"][7:] for r in self.db.all("SELECT key FROM setting WHERE key LIKE 'ai.key.%'")}
+        ready = bool(c and c.get("provider") in self.providers and (c["provider"] in ("ollama", "other") or c["provider"] in have))
+        plan, summary, sharing = policy.describe(self, c, conn) if ready else ({}, "", "")
+        return {"ready": ready, "provider": c and c.get("provider"), "model": plan.get("analyst"), "base": _base(c) if ready else None,
+                "name": PROVIDERS[c["provider"]]["name"] if ready else None, "used": self.db.get("ai.used"),
+                "summary": summary, "plan": plan, "sharing": sharing, "ollamaShare": self.db.get("ai.ollama_share"),
+                "upgradeNotice": bool(ready and self.db.get("ai.upgrade_notice")),
+                "conn": {k: v["model"] for k, v in conn.items() if k in self.providers},
                 "providers": [{"id": k, "saved": k in have, **{x: v[x] for x in ("name", "key", "link", "note")}} for k, v in self.providers.items()]}
 
     def spend(self, usage, day):
@@ -584,32 +825,14 @@ def _host(base):
 
 
 def connect(settings, raw):
-    """Kiểm tra khóa, chọn model, thử một câu rồi mới lưu."""
-    cfg = settings.draft(raw)
-    rows, best = models(cfg)
-    asked = cfg["model"]
-    tries = [asked] if any(r["id"] == asked for r in rows) else best
-    at = time.time()
-    for k, name in enumerate(tries):   # thử từ model mạnh nhất, tài khoản không dùng được thì lùi xuống
-        cfg["model"] = name
-        try:
-            cfg["caps"] = capabilities(cfg) if cfg["provider"] == "ollama" else next(r for r in rows if r["id"] == name).get("caps") or {}
-            _hello(cfg)
-            break
-        except LLMError as e:
-            if k == len(tries) - 1 or e.kind == "key":
-                raise
+    """Thử một câu ngắn trước khi lưu. Khóa mới có danh sách và hạn mức riêng."""
+    at = time.monotonic()
+    cfg = {**settings.draft(raw), "_catalog": policy.Catalog(), "auto": {}, "job": "bulk", "_spend": settings.spend}
+    for _ in stream(cfg, "Bạn là phần kiểm tra kết nối.", [{"role": "user", "text": "Trả lời đúng hai chữ: sẵn sàng"}], ctx=2048):
+        pass
     settings.save(cfg)
-    return {"models": rows, "model": cfg["model"], "seconds": round(time.time() - at, 1), "tools": cfg["provider"] != "ollama" or cfg["caps"].get("tools", False)}
-
-
-def _hello(cfg):
-    got = ""
-    for kind, v in stream(cfg, "Bạn là phần kiểm tra kết nối.", [{"role": "user", "text": "Trả lời đúng hai chữ: sẵn sàng"}], effort="low", ctx=2048):
-        if kind == "end":
-            got = v["text"].strip()
-    if not got:
-        raise LLMError(f"{PROVIDERS[cfg['provider']]['name']} có trả lời nhưng nội dung trống. Thử model khác.", "model")
+    return {"model": policy.pick(cfg, "analyst"), "seconds": round(time.monotonic() - at, 1),
+            "tools": bool(policy.pick(cfg, "chat"))}
 
 
 def detect():

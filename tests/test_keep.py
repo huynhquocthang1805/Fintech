@@ -65,7 +65,7 @@ class Daily(Base):
 
     def test_copies_hold_no_ai_key(self):
         with self.house.use(self.an) as p:
-            p.ai.conf.save({"provider": "gemini", "base": "https://generativelanguage.googleapis.com/v1beta/openai", "key": "AIza-bi-mat", "model": "m", "caps": {}})
+            kit.plug(p, "AIza-bi-mat")
             sealed = p.db.get("ai.key.gemini")["sealed"]
         self.keep.all()
         raw = b"".join(keep.unpack(f.read_bytes()) for f in (self.conf.saves / "nguoi").rglob("*.gz"))
@@ -143,7 +143,7 @@ class Restore(Base):
     def test_ai_key_and_told_notices_stay(self):
         raw = self.copied()
         with self.house.use(self.an) as p:
-            p.ai.conf.save({"provider": "gemini", "base": "https://generativelanguage.googleapis.com/v1beta/openai", "key": "AIza-bi-mat", "model": "m", "caps": {}})
+            kit.plug(p, "AIza-bi-mat")
             p.bus.say("chuyện cũ", key="cu")
             self.restore(raw)
             self.assertEqual(p.ai.conf.load()["key"], "AIza-bi-mat")

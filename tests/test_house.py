@@ -153,7 +153,7 @@ class SharedParts(kit.Base):
 
     def test_shared_ai_has_no_key_even_when_a_user_has_one(self):
         with self.house.use(self.an) as p:
-            p.ai.conf.save({"provider": "gemini", "base": llm.PROVIDERS["gemini"]["base"], "key": "AIza-khoa-cua-an", "model": "gemini-3-pro", "caps": {}})
+            kit.plug(p, "AIza-khoa-cua-an")
             self.assertEqual(p.ai.conf.load()["key"], "AIza-khoa-cua-an")
         self.assertIsNone(self.hub.minds.conf.load())
         self.assertIsNone(self.hub.minds.conf.load("critic"))
@@ -231,7 +231,7 @@ class Keys(kit.Base):
         self.an, self.binh = self.member("an"), self.member("binh")
         self.key = "AIza-khoa-rieng-cua-an"
         with self.house.use(self.an) as p:
-            p.ai.conf.save({"provider": "gemini", "base": llm.PROVIDERS["gemini"]["base"], "key": self.key, "model": "gemini-3-pro", "caps": {}})
+            kit.plug(p, self.key)
 
     def test_a_key_is_never_stored_or_shown_in_the_clear(self):
         with self.house.use(self.an) as p:

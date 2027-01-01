@@ -71,13 +71,6 @@ class Served(kit.Web):
         self.assertEqual(locked.get("me").data, {"in": False, "ended": True})
         self.assertIn("me.ended", PAGE)
 
-    def test_a_service_is_picked_when_none_is_connected(self):
-        """Hộp kết nối AI mở ra ở dịch vụ provider nói tới. Bản web không có Ollama nên máy chủ phải chọn sẵn một dịch vụ có thật."""
-        self.member("an")
-        a = self.sign("an").get("ai").data
-        self.assertEqual((a["ready"], a["provider"] in [p["id"] for p in a["providers"]]), (False, True))
-        self.assertNotIn("ollama", [p["id"] for p in a["providers"]])
-
 
 class Words(unittest.TestCase):
     def test_no_inline_script_or_handler(self):
