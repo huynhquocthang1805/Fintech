@@ -91,7 +91,7 @@ export function txForm(seed = {}) {
   // Mức giá do kế hoạch điền chỉ áp dụng cho mã ban đầu. Nhập tay từng ô sẽ giữ riêng ô đó.
   const planFields = new Set(!old && t.symbol ? [f.stop, f.target].filter(el => el.value) : [])
   for (const el of planFields) el.addEventListener('input', () => planFields.delete(el), { once: true })
-  let quote = null, asked = '', filledPrice = !old && t.symbol ? f.price.value : ''
+  let quote = null, asked = '', filledPrice = !old && t.symbol ? f.price.value : '', filledFee = null
   const symbol = () => { const s = f.symbol.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); return !s || vn ? s : /USD[TC]$/.test(s) ? s : s + 'USDT' }
   const held = () => S.st.positions.find(p => p.symbol === symbol())
 
@@ -131,9 +131,12 @@ export function txForm(seed = {}) {
     if (auto.fee) f.fee.value = suggestedFee
     if (recalc) {
       // Chỉ tính lại lần này khi người dùng chọn, không bật tự tính hoặc sửa thuế.
-      recalc.hidden = !(value > 0 && (v.qty !== old.qty || v.price !== old.price))
+      // Khối lượng và giá về như cũ thì phí do nút này tính cũng về như cũ, phí tự gõ thì giữ.
+      const same = v.qty === old.qty && v.price === old.price
+      if (same && filledFee !== null) { if (f.fee.value === filledFee) f.fee.value = qty(old.fee); filledFee = null }
+      recalc.hidden = !(value > 0 && !same)
       recalc.disabled = f.fee.value === suggestedFee
-      recalc.onclick = () => { f.fee.value = suggestedFee; draw() }
+      recalc.onclick = () => { f.fee.value = filledFee = suggestedFee; draw() }
     }
     if (auto.tax) f.tax.value = k === 'sell' && value ? qty(r(value * conf.tax_sell / 100)) : k === 'div' && v.amount && vn ? qty(Math.round(v.amount * .05)) : ''
     const fee = parse(f.fee.value, vn) || 0, tax = parse(f.tax.value, vn) || 0

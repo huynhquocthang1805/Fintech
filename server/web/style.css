@@ -1106,6 +1106,14 @@ tr:hover .minis .up rect{fill:var(--raise)}
 .tight{width:100%;margin:6px 0}
 .tight th,.tight td{padding:4px 12px 4px 0!important}
 .tight .score{grid-template-columns:72px 48px}
+/* Bảng theo cỡ lệnh nằm trong nửa khung, hẹp thì thu lại để số không đè sang cột nến. */
+[data-size]{container-type:inline-size}
+@container (max-width:400px){
+  [data-size] .tight td:first-child{white-space:normal}
+  [data-size] .tight .score{grid-template-columns:44px 48px;gap:6px}
+  [data-size] .tight :is(th,td){padding-inline-end:8px!important}
+  [data-size] .tight :is(th,td):last-child{padding-inline-end:0!important}
+}
 .zoom{margin-top:16px}
 .zoom svg{display:block;overflow:visible}
 .zoom path{stroke:currentColor;stroke-width:1.4;fill:none}
