@@ -467,6 +467,10 @@ dialog h2{font-size:20px}
 .order-fields .quick button:enabled{color:var(--accent);background:var(--tint);border-color:transparent}
 .order-fields .quick button:enabled:hover{border-color:currentColor}
 .order-form[data-kind=buy] .order-fields .fee-field{grid-column:1/-1}
+.fee-field label{display:block}
+.fee-field [data-recalc-fee]{min-height:32px;font-size:var(--small);font-weight:600;color:var(--accent);border:0;text-decoration:underline;text-underline-offset:3px}
+.fee-field [data-recalc-fee]:disabled{color:var(--ink2);background:transparent;text-decoration:none}
+@media(pointer:coarse){.fee-field [data-recalc-fee]{min-height:42px}}
 .order-form footer{z-index:1;margin:0 calc(-1 * var(--pad)) -16px;padding:12px var(--pad);border-top:1px solid var(--line);flex-wrap:wrap}
 .order-form footer .err{flex:1 1 280px;font-size:14px}
 .order-form footer button{min-height:44px}

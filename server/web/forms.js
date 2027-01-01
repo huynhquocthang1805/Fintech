@@ -71,7 +71,8 @@ export function txForm(seed = {}) {
       <label data-for="buy"><span>Dừng lỗ</span><input name="stop" inputmode="decimal" value="${plainNum(t.stop)}" autocomplete="off"></label>
       <label data-for="buy"><span>Mục tiêu</span><input name="target" inputmode="decimal" value="${plainNum(t.target)}" autocomplete="off"></label>
       <label data-for="deposit withdraw div"><span>Số tiền ${vn ? '(đồng)' : '(USDT)'}</span><input name="amount" inputmode="decimal" value="${t.amount ? qty(t.amount) : ''}" autocomplete="off"></label>
-      <label data-for="buy sell" data-real class="fee-field"><span>Phí ${vn ? '(đồng)' : '(USDT)'}</span><input name="fee" inputmode="decimal" value="${old ? qty(t.fee) : ''}" autocomplete="off"></label>
+      <div data-for="buy sell" data-real class="fee-field"><label><span>Phí ${vn ? '(đồng)' : '(USDT)'}</span><input name="fee" inputmode="decimal" value="${old ? qty(t.fee) : ''}" autocomplete="off"></label>
+        ${old ? html`<button class="edit" type="button" data-recalc-fee hidden title="Dùng biểu phí hiện tại cho lệnh này">Tính lại phí</button>` : ''}</div>
       <label data-for="sell div" data-real><span>Thuế ${vn ? '(đồng)' : '(USDT)'}</span><input name="tax" inputmode="decimal" value="${old ? qty(t.tax) : ''}" autocomplete="off"></label>
       <label data-for="buy" class="full"><span>Lý do vào lệnh</span><input name="tag" value="${t.tag || ''}" list="tags" placeholder="Ví dụ: vượt đỉnh, theo xu hướng"></label>
       <label class="full"><span>Ghi chú</span><textarea name="note" rows="2">${t.note || ''}</textarea></label>
@@ -85,7 +86,7 @@ export function txForm(seed = {}) {
     <datalist id="tags">${['Theo xu hướng', 'Vượt đỉnh', 'Bắt đáy', 'Theo tin', 'Tích lũy dài hạn'].map(x => html`<option value="${x}">`)}</datalist>
     <footer><p class="err" role="alert"></p><div class="order-total" data-total></div>
       <button type="button" class="quiet" data-close>Hủy</button><button class="primary" data-go>${old ? 'Lưu thay đổi' : 'Ghi vào sổ'}</button></footer></form>`, true)
-  const f = form.elements, kind = () => f.kind.value
+  const f = form.elements, kind = () => f.kind.value, recalc = $('[data-recalc-fee]', form)
   suggest(f.symbol)
   // Giá điền từ kế hoạch hoặc nút Bán chỉ thuộc về mã ban đầu.
   let quote = null, asked = '', filledPrice = !old && t.symbol ? f.price.value : ''
@@ -120,7 +121,14 @@ export function txForm(seed = {}) {
     for (const el of $$('[data-for]', form)) el.hidden = !el.dataset.for.split(' ').includes(k)
     if (paper) { for (const el of $$('[data-real]', form)) el.hidden = true; if (quote) f.price.value = plainNum(quote.price) }
     const v = values(), value = (k === 'buy' || k === 'sell') && v.qty && v.price ? v.qty * v.price * unit() : 0, r = vn ? Math.round : x => +x.toFixed(4), p = held()
-    if (auto.fee) f.fee.value = value && (k === 'buy' || k === 'sell') ? qty(r(value * conf[k === 'buy' ? 'fee_buy' : 'fee_sell'] / 100)) : ''
+    const suggestedFee = value ? qty(r(value * conf[k === 'buy' ? 'fee_buy' : 'fee_sell'] / 100)) : ''
+    if (auto.fee) f.fee.value = suggestedFee
+    if (recalc) {
+      // Chỉ tính lại lần này khi người dùng chọn, không bật tự tính hoặc sửa thuế.
+      recalc.hidden = !(value > 0 && (v.qty !== old.qty || v.price !== old.price))
+      recalc.disabled = f.fee.value === suggestedFee
+      recalc.onclick = () => { f.fee.value = suggestedFee; draw() }
+    }
     if (auto.tax) f.tax.value = k === 'sell' && value ? qty(r(value * conf.tax_sell / 100)) : k === 'div' && v.amount && vn ? qty(Math.round(v.amount * .05)) : ''
     const fee = parse(f.fee.value, vn) || 0, tax = parse(f.tax.value, vn) || 0
     const q = quote && { ...quote, ...S.st.quotes[v.symbol] }
