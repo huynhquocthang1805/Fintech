@@ -484,7 +484,7 @@ def stream(cfg, system, messages, tools=(), effort="medium", ctx=8192, stop=None
     for service in [cfg, *cfg.get("_alternates", ())]:
         p, catalog = service["provider"], service["_catalog"]
         try:
-            rows = catalog.choices(p, job, lambda: models(service)[0], cfg.get("_avoid", ""))
+            rows = catalog.choices(p, job, lambda: models(service)[0], service.get("_avoid", ""))
         except LLMError as e:
             last = e
             continue
@@ -588,7 +588,6 @@ def capabilities(cfg):
 
 class Settings:
     """Nhà cung cấp, model và khóa đang dùng. Khóa được mã hóa, không bao giờ trả ngược ra giao diện."""
-
     providers = PROVIDERS
 
     def __init__(self, db):
@@ -607,12 +606,6 @@ class Settings:
             if db.get("ai.critic") is not None:
                 db.put("ai.critic", None)
 
-    def seal(self, key, provider, host):
-        return secret.seal(key)
-
-    def unseal(self, stored, provider, host):
-        return secret.unseal(stored)
-
     def attach(self, c, job="analyst"):
         if c["provider"] not in self.providers:
             raise LLMError("Dịch vụ này không được hỗ trợ.", "model")
@@ -620,39 +613,21 @@ class Settings:
             catalog = self.catalogs.setdefault((c["provider"], c["base"]), policy.Catalog())
         return {**c, "job": job, "_catalog": catalog}
 
-    def _routes(self, job, state=None):
-        main, conn = state or (self.db.get("ai"), self.db.get("ai.conn") or {})
-        if not main or main.get("provider") not in self.providers:
-            return []
-        main = self.attach(main, job)
-        if job != "critic":
-            return [main]
-        avoid = policy.vendor(main["provider"], self._pick(main, "analyst"))
-        others = [self.attach(c, job) for p, c in conn.items() if p != main["provider"] and p in self.providers]
-        if not others:
-            return [main]
-        for c in others + [main]:
-            c["_avoid"] = avoid
-        other_vendor = [c for c in others if policy.vendor(c["provider"], self._pick(c, job)) != avoid]
-        return other_vendor + [c for c in others if c not in other_vendor] + [main]
+    def seal(self, key, provider, host):
+        return secret.seal(key)
 
-    @staticmethod
-    def _pick(c, job):
-        catalog, p = c["_catalog"], c["provider"]
-        rows = catalog.choices(p, job, avoid=c.get("_avoid", ""))
-        if rows:
-            return rows[0]["id"]
-        if catalog.rows:
-            return ""
-        return c["auto"].get(job, "")
+    def unseal(self, stored, provider, host):
+        return secret.unseal(stored)
 
     def load(self, role="main"):
         job = "analyst" if role == "main" else role
-        routes = self._routes(job)
+        with self.db.lock:
+            main, conn = self.db.get("ai"), self.db.get("ai.conn") or {}
+        routes = policy.routes(self, job, main, conn)
         if not routes:
             return None
         for c in routes:
-            c.update(key=self.key(c["provider"], c["base"]), model=self._pick(c, job))
+            c.update(key=self.key(c["provider"], c["base"]), model=policy.pick(c, job))
         return {**routes[0], "_alternates": routes[1:]}
 
     def key(self, provider, base):
@@ -680,7 +655,7 @@ class Settings:
 
     def save(self, cfg):
         p, catalog = cfg["provider"], cfg["_catalog"]
-        plan = {job: self._pick(cfg, job) for job in policy.JOBS}
+        plan = {job: policy.pick(cfg, job) for job in policy.JOBS}
         c = {"provider": p, "base": cfg["base"], "model": plan["analyst"], "auto": plan}
         with self.db.lock:
             if cfg["key"]:
@@ -712,11 +687,11 @@ class Settings:
         if ready:
             for job, label in (("analyst", "Hội đồng"), ("critic", "phản biện"), ("chat", "trợ lý"),
                                ("brief", "bản tin"), ("bulk", "việc ngắn")):
-                routes = self._routes(job, (c, conn))
-                route = next((r for r in routes if self._pick(r, job)), routes[0])
-                name = plan[job] = self._pick(route, job)
+                routes = policy.routes(self, job, c, conn)
+                route = next((r for r in routes if policy.pick(r, job)), routes[0])
+                name = plan[job] = policy.pick(route, job)
                 if job == "analyst":
-                    plan["chair"] = self._pick(route, "chair")
+                    plan["chair"] = policy.pick(route, "chair")
                 if not name:
                     name = "chỉ văn bản" if job == "chat" and route["_catalog"].rows else "tự chọn khi gọi"
                 if job == "critic" and route["provider"] != c["provider"]:
@@ -747,8 +722,8 @@ def connect(settings, raw):
     for _ in stream(cfg, "Bạn là phần kiểm tra kết nối.", [{"role": "user", "text": "Trả lời đúng hai chữ: sẵn sàng"}], ctx=2048):
         pass
     settings.save(cfg)
-    return {"model": settings._pick(cfg, "analyst"), "seconds": round(time.monotonic() - at, 1),
-            "tools": bool(settings._pick(cfg, "chat"))}
+    return {"model": policy.pick(cfg, "analyst"), "seconds": round(time.monotonic() - at, 1),
+            "tools": bool(policy.pick(cfg, "chat"))}
 
 
 def detect():

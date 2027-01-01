@@ -143,3 +143,31 @@ class Catalog:
         with self.lock:
             seconds = {"busy": 60, "quota": 900}.get(error.kind, 300)
             self.cooling[model] = time.monotonic() + max(seconds, error.wait or 0)
+
+def pick(c, job):
+    """Dự báo để hiện trên giao diện. Khi gọi thật luôn phải có danh sách còn hạn."""
+    catalog, p = c["_catalog"], c["provider"]
+    rows = catalog.choices(p, job, avoid=c.get("_avoid", ""))
+    if rows:
+        return rows[0]["id"]
+    if catalog.rows:
+        return ""
+    return c.get("auto", {}).get(job, "")
+
+
+def routes(settings, job, main, conn):
+    """Dịch vụ đã kết nối cho một việc, kể cả phương án dự phòng cho phản biện."""
+    if not main or main.get("provider") not in settings.providers:
+        return []
+    main = settings.attach(main, job)
+    if job != "critic":
+        return [main]
+    others = [settings.attach(c, job) for p, c in conn.items()
+              if p != main["provider"] and p in settings.providers]
+    if not others:
+        return [main]
+    avoid = vendor(main["provider"], pick(main, "analyst"))
+    for c in others:
+        c["_avoid"] = avoid
+    others.sort(key=lambda c: vendor(c["provider"], pick(c, job)) == avoid)
+    return others + [main]
