@@ -63,7 +63,7 @@ export function txForm(seed = {}) {
     <div class="kinds" role="radiogroup" aria-label="Loại giao dịch">${Object.entries(kinds).map(([k, v]) => html`<label><input type="radio" name="kind" value="${k}" ${t.kind === k ? html`checked` : ''}><span>${v}</span></label>`)}</div>
     ${paper ? html`<p class="note">${S.st.session === 'open' ? 'Lệnh khớp ngay theo giá thị trường, thêm 0,1% trượt giá, tiền trừ cộng ngay lúc khớp.' : S.st.session === 'break' ? 'Đang nghỉ trưa. Lệnh được ghi và giữ tiền ngay, khớp khi phiên chiều mở cửa.' : `Ngoài giờ giao dịch. Lệnh được ghi và giữ tiền ngay, khớp ở giá mở cửa ${dayName(S.st.next ?? S.st.now).toLowerCase()}.`} Dừng lỗ và lý do là bắt buộc khi mua.</p>` : ''}
     <div class="tx"><div class="fields order-fields">
-      <label data-for="buy sell div bonus"><span>Mã</span><input name="symbol" placeholder="${vn ? 'FPT' : 'BTC'}" value="${t.symbol ? base(t.symbol) : ''}" style="text-transform:uppercase"></label>
+      <label data-for="buy sell div bonus"><span>Mã</span><input name="symbol" placeholder="Nhập mã" value="${t.symbol ? base(t.symbol) : ''}" style="text-transform:uppercase"></label>
       <label class="date-field" data-real><span>Ngày giờ</span><input name="ts" type="datetime-local" value="${t.ts.slice(0, 16)}"></label>
       <label data-for="buy sell bonus"><span>Khối lượng</span><input name="qty" inputmode="decimal" value="${t.qty ? qty(t.qty) : ''}" autocomplete="off"></label>
       <label data-for="buy sell" data-real><span>Giá ${vn ? '(nghìn đồng)' : '(USDT)'}</span><input name="price" inputmode="decimal" value="${t.price ? plainNum(t.price) : ''}" autocomplete="off"></label>

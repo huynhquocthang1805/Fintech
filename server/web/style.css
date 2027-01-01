@@ -461,6 +461,7 @@ dialog h2{font-size:20px}
 .order-summary .share p{margin-top:10px}
 .order-fields input,.order-fields textarea{font-weight:520}
 .order-fields input[name=symbol]{font-weight:670;letter-spacing:.03em}
+.order-fields input[name=symbol]::placeholder{font-weight:450;text-transform:none;letter-spacing:normal}
 .order-fields .quick{margin-top:-4px}
 .order-fields .quick button{border-color:var(--line);font-size:13px;min-height:34px}
 .order-fields .quick button:enabled{color:var(--accent);background:var(--tint);border-color:transparent}
@@ -904,6 +905,7 @@ th[data-term] button{text-decoration:inherit}
 .chips button .sub{margin-inline-start:3px;font-weight:640}
 .chips [aria-pressed=true],.chips [aria-pressed=true]:hover{background:var(--action);color:white}
 .chips [aria-pressed=true] .sub{color:inherit}
+.chips button[aria-pressed=true]:focus-visible{outline:2px solid #fff;outline-offset:-4px}
 .screener .note{max-width:100ch}
 .board-tools [data-tabs]{display:inline-flex;align-items:center;gap:6px;flex:none;color:var(--accent);font-size:14px;min-height:32px;padding:3px 6px}
 .board-tools [data-tabs] svg{width:16px;height:16px}
@@ -974,6 +976,8 @@ th[data-term] button{text-decoration:inherit}
   .edit-rows li>.fig{display:none}
   .edit-rows .swap{grid-template-columns:8px minmax(0,1fr) auto 34px}
   .tabs-rows li{grid-template-columns:32px minmax(0,1fr) auto 34px}
+  #dlg .tabform .tabs-rows li{padding-block:7px}
+  .tabs-rows [data-open]{min-height:42px;min-width:48px}
   .tabs-rows li>.sub{display:none}
   .edit-rows .icon.slim{width:34px;min-height:36px}
   .own-list .adder{flex:1 1 200px}
@@ -1402,6 +1406,7 @@ tr:hover .minis .up rect{fill:var(--raise)}
 }
 
 /* bảng điện toàn màn hình, theo giao diện đã chọn */
+html[data-wall]{scrollbar-gutter:auto}
 [data-wall] :is(.side,.tick,.dock,#notice){display:none!important}
 [data-wall] body{display:block;padding:0;overflow:hidden}
 @media(min-width:901px){[data-wall] #toasts{inset-inline:auto 20px;bottom:64px;max-width:332px}}      /* nằm bên cột danh sách, không đè lên bản đồ */
