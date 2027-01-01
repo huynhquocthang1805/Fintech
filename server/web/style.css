@@ -1670,6 +1670,9 @@ tr.grand .how{font-weight:400}
   .assessment .pulls.wide li{grid-template-columns:minmax(0,1fr) minmax(36px,18%) auto}
 }
 
+:is(.watch [data-edit-list],.practice [data-paper],.strategy [data-more-cond]){
+  display:inline-flex;align-items:center;justify-content:center;gap:8px
+}
 .watch .cell.bar{padding-block:14px}
 .watch .adder input{width:136px}
 .watch .end.bar{gap:8px}
@@ -1751,7 +1754,7 @@ tr.grand .how{font-weight:400}
 }
 .practice .start li{display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start}
 .practice .start .glyph{width:32px;height:32px;color:var(--accent);background:var(--tint);border-radius:var(--radius);padding:6px}
-.practice [data-paper]{gap:8px;min-height:44px}
+.practice [data-paper]{min-height:44px}
 .paper-form [name=amount]{font-size:22px;font-weight:650;text-align:end;font-variant-numeric:tabular-nums}
 .paper-form .book-name{margin-top:0;gap:8px;font-weight:600}
 @media(max-width:760px){
@@ -1791,7 +1794,7 @@ tr.grand .how{font-weight:400}
 .strategy .tags button{min-height:44px;border-radius:var(--radius);line-height:1.35}
 .strategy .cond{border:0;padding:4px 0}
 .strategy .cond select{flex-basis:180px}
-.strategy [data-more-cond]{color:var(--accent);gap:6px}
+.strategy [data-more-cond]{color:var(--accent)}
 .strategy [data-more-cond] svg{width:16px;height:16px}
 .strategy :is([data-param],[data-set]){font-variant-numeric:tabular-nums}
 .strategy [data-go]{padding-top:12px;border-top:1px solid var(--line)}
@@ -1810,7 +1813,8 @@ tr.grand .how{font-weight:400}
 .learning .path>li.now{background:var(--tint)}
 .current-step{color:var(--accent);font-size:var(--small);font-weight:650;margin-bottom:8px}
 .learning .check{line-height:1.42}
-.learning label.check{min-height:40px;cursor:pointer}
+.learning label.check{min-height:40px;cursor:pointer;align-items:start;padding-block:8px;margin:0}
+.learning label.check input{width:17px;height:17px;margin-top:2px}
 .learning .lessons summary{padding-block:13px}
 .learning .lessons details[open] summary{color:var(--accent)}
 .learning .lessons .prose{max-width:70ch;line-height:1.65}
@@ -1821,7 +1825,7 @@ tr.grand .how{font-weight:400}
   .learning .path>li{padding-block:16px}
   .learning .stage-bar{height:5px}
   .learning .check{margin-block:4px}
-  .learning label.check{min-height:44px}
+  .learning label.check{min-height:44px;padding-block:10px}
   .learning .calc{padding:10px;gap:10px}
 }
 
