@@ -109,6 +109,16 @@ def tags(mod, rows, titles, codes):
           np.round([hits/max(len(found), 1), hits/max(len(gold), 1), 2*hits/max(1, len(found)+len(gold))], 4))
 
 
+    days, group = np.unique([r["day"] for r in rows], return_inverse=True)
+    counts = np.zeros((len(days), 3), dtype=int)
+    for col, pairs in enumerate((gold & found, found-gold, gold-found)):
+        for i, _ in pairs:
+            counts[group[i], col] += 1
+    draws = np.random.default_rng(724).multinomial(len(days), np.full(len(days), 1/len(days)), size=10000)
+    tp, fp, fn = (draws @ counts).T
+    return 2*tp / np.maximum(1, 2*tp + fp + fn)
+
+
 def agreement(rows):
     cm = np.zeros((3, 3))
     for r in rows:
@@ -149,8 +159,13 @@ def run(cache, final):
         agreement(rows)
     # Danh sách theo dõi giả định chung, có cả mã dễ trùng từ thường.
     codes = TWIN | {k for r in rows for k in r["symbols"].split(",") if k}
-    for mod in (baseline("newsroom"), newsroom):
-        tags(mod, rows[n:], x, codes)
+    before, after = (tags(mod, rows[n:], x, codes) for mod in (baseline("newsroom"), newsroom))
+    print("tags F1 change CI95", interval(after-before))
+    for group, pattern in [("questions", r"\?"), ("negation", r"\b(không|chưa|chẳng)\b"),
+                           ("profit", r"\b(giảm lỗ|thoát lỗ|lãi giảm)\b")]:
+        ids = [i for i, t in enumerate(x) if re.search(pattern, news.flat(t))]
+        print(group, len(ids), "correct old / rules",
+              *(int((pred[method][ids] == y[n:][ids]).sum()) for method in ("old", "rules")))
 
 
 if __name__ == "__main__":
