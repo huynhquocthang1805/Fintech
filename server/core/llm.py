@@ -38,10 +38,11 @@ ANTHROPIC_VERSION = "2026-10-21"
 class LLMError(Exception):
     """Lỗi hiện nguyên văn cho người dùng. kind: key, quota, model, busy, net, other."""
 
-    def __init__(self, text, kind="other", wait=None, *, rate=False, account=False):
+    def __init__(self, text, kind="other", wait=None, *, rate=False, account=False, possible_account=False):
         super().__init__(text)
         self.kind, self.wait = kind, wait
         self.rate, self.account = rate, account
+        self.possible_account = possible_account
 
 
 class Stopped(Exception):
@@ -124,23 +125,29 @@ def _explain(cfg, code, raw):
         return LLMError(f"Khóa API của {name} không đúng hoặc đã hết hiệu lực.", "key")
     if code == 403 and re.search(r"account|organization|workspace|tài khoản", low) and "model" not in low:
         return LLMError(f"Tài khoản {name} bị từ chối truy cập.", "key", account=True)
-    if code == 402 or code in (400, 403, 429) and re.search(r"billing|credit balance|insufficient balance|account.*quota|quota.*account|out of credits", low):
+    if code == 402 or code in (400, 403, 429) and re.search(
+            r"credit balance|insufficient balance|out of credits|billing (?:account )?(?:disabled|suspended)|"
+            r"(?:account|organization)(?:-wide|'s)? quota|quota for (?:your |this )?(?:account|organization)", low):
         return LLMError(f"Tài khoản {name} hết hạn mức hoặc chưa nạp tiền.", "quota", account=True)
-    if (code in (403, 410) and model and not re.search("billing|credit|api key", low)
+    if "tool" in low and re.search(r"not support|unsupported|doesn't support|not available|not allowed", low):
+        return LLMError(f"Mô hình {model} không dùng được công cụ.", "tools")
+    if (code in (403, 410) and model and "api key" not in low
             or code == 400 and re.search(r"model.*(not supported|unavailable|access|not allowed|permission|refused)|unsupported.*model", low)):
         return LLMError(f"{name} không cho dùng {model}.", "model")
     if code == 429:
+        detail = str(raw).lower()
         again = re.search(r"(?:retry|try again) in ([\d.]+)s", low)
-        if "perday" in str(raw).lower().replace("_", ""):
+        if re.search(r"per[ _-]?day|daily quota", detail):
             return LLMError(f"Hết lượt dùng trong ngày của {model} ở {name}. Thử lại ngày mai.", "quota")
-        if "insufficient_quota" in str(raw).lower():
-            return LLMError(f"{name} hết hạn mức cho {model}.", "quota")
-        if again or not re.search(r"billing|credit", low):
-            return LLMError(f"{name} đang giới hạn số lần gọi. Đợi một phút rồi thử lại.", "busy", float(again[1]) if again else None, rate=True)
-    if code == 402 or re.search(r"credit balance|insufficient_quota|insufficient balance|exceeded your current quota.*billing|billing", low) and code in (400, 403, 429):
-        return LLMError(f"Tài khoản {name} hết hạn mức hoặc chưa nạp tiền. {name} báo: {tail}", "quota")
-    if "not support" in low and "tool" in low:
-        return LLMError(f"Model {model} không dùng được công cụ.", "tools")
+        # Gemini có thể kèm hướng dẫn xem billing và retry dù hạn mức mô hình bằng 0.
+        zero = re.search(r'limit["\s:]+0\b', detail)
+        minute = re.search(r"per[ _-]?(?:minute|second)|\b[rt]pm\b", detail)
+        if zero or "insufficient_quota" in detail or not minute and re.search(r"quota|billing", low):
+            # Mã chung, không nhắc mô hình, có thể là tài khoản hết tiền. Cho thử thêm một mẫu.
+            ambiguous = ("insufficient_quota" in detail and cfg["provider"] != "gemini" and not zero
+                         and "model" not in detail and not (model and model.lower() in detail))
+            return LLMError(f"{name} hết hạn mức cho {model}.", "quota", possible_account=ambiguous)
+        return LLMError(f"{name} đang giới hạn số lần gọi. Đợi một phút rồi thử lại.", "busy", float(again[1]) if again else None, rate=True)
     if "more system memory" in low or "out of memory" in low:
         return LLMError(f"Máy không đủ bộ nhớ để chạy {model}.", "model")
     if code == 404 or "model" in low and re.search(r"not found|does not exist|not exist", low):
@@ -532,7 +539,7 @@ def stream(cfg, system, messages, tools=(), effort="medium", ctx=8192, stop=None
             if stop.on:
                 raise Stopped()
             row = rows.pop(0)
-            if not catalog.available(row["id"]):
+            if not catalog.available(row["id"], job):
                 continue
             tries += 1
             candidate = {**service, "model": row["id"], "caps": row["caps"]}

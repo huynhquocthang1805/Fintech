@@ -138,6 +138,36 @@ class Auto(unittest.TestCase):
         self.settings.forget("claude")
         self.assertEqual(self.ask("critic")["model"], "gpt-5-mini")
 
+    def test_free_gemini_keeps_helium_after_two_refusals(self):
+        names = ["gemini-4-carbon", "gemini-4-neon", "gemini-helium"]
+        for refused in [(403, "forbidden"), (404, "not found"), (429, "insufficient_quota"),
+                        (429, "You exceeded your current quota, please check your plan and billing details."),
+                        (429, "Quota exceeded for free_tier_requests_per_minute, limit: 0, model: paid. Retry in 15s")]:
+            with self.subTest(refused=refused):
+                self.server.respond = None
+                self.connect("gemini", names)
+                self.server.posts.clear()
+                self.server.respond = lambda model: refused if model != names[2] else None
+                with patch.object(llm.Stop, "wait") as wait:
+                    self.assertEqual(self.ask("analyst")["model"], names[2])
+                    self.assertEqual(self.ask("chat")["model"], names[2])
+                    self.assertEqual(self.ask("brief")["model"], names[2])
+                    wait.assert_not_called()
+                self.assertEqual([r[2]["model"] for r in self.server.posts], names + names[2:]*2)
+                self.assertTrue(self.settings.load()["_catalog"].available())
+                self.assertTrue(self.council())
+                self.assertEqual(len(self.server.posts), 13)
+
+    def test_other_tool_errors_only_exclude_chat(self):
+        self.connect("other", ["m3", "m2", "m1"])
+        self.server.posts.clear()
+        self.server.respond = lambda model: (400, "Model does not support tools") if model != "m1" else None
+        self.assertEqual(self.ask("chat")["model"], "m1")
+        self.assertEqual(self.ask("chat")["model"], "m1")
+        self.server.respond = None
+        self.assertEqual(self.ask("analyst")["model"], "m3")
+        self.assertEqual([r[2]["model"] for r in self.server.posts], ["m3", "m2", "m1", "m1", "m3"])
+
     def test_chat_responses_round_trip(self):
         self.connect("openai", ["gpt-6.3-astra", "gpt-6-luna", "gpt-6.2-sol", "gpt-6.1-terra"])
         self.assertEqual(self.ask("brief")["model"], "gpt-6.1-terra")

@@ -187,11 +187,14 @@ class Catalog:
             key = (provider, job, avoid)
             if key not in self.orders:
                 self.orders[key] = ranked(provider, self.rows, job, avoid)
-            return [r for r in self.orders[key] if self.cooling.get(r["id"], 0) <= now]
+            return [r for r in self.orders[key] if self._until(r["id"], job) <= now]
 
-    def available(self, model=None):
+    def _until(self, model, job):
+        return max(self.cooling.get(model, 0), self.cooling.get((model, job), 0))
+
+    def available(self, model=None, job=None):
         with self.lock:
-            return max(self.disabled_until, self.cooling.get(model, 0)) <= time.monotonic()
+            return max(self.disabled_until, self._until(model, job)) <= time.monotonic()
 
     def success(self):
         with self.lock:
@@ -202,10 +205,14 @@ class Catalog:
             now = time.monotonic()
             seconds = {"busy": 60, "quota": 900}.get(error.kind, 300)
             until = now + max(seconds, error.wait or 0)
+            # Không biết gọi công cụ vẫn có thể viết bản tin hay tham gia hội đồng.
+            key = (model, "chat") if error.kind == "tools" else model
             # Bốn ghế có thể đang cùng chờ một model. Chỉ tính lỗi đó một lần.
-            if self.cooling.get(model, 0) > now and not error.account:
+            if self.cooling.get(key, 0) > now and not (error.account or error.kind == "key"):
                 return
-            self.cooling[model] = until
+            self.cooling[key] = until
+            if not (error.account or error.possible_account or error.kind in ("key", "busy")):
+                return
             if error.account or error.kind == "key" or (self.last_failure and now - self.last_failure < 60):
                 self.disabled_until = max(self.disabled_until, until)
                 self.last_failure = None
