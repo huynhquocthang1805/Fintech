@@ -2,6 +2,7 @@
 import re
 import threading
 import time
+from urllib.parse import urlsplit
 
 CHECKED = "2027-01-01"
 SOURCES = {
@@ -95,7 +96,9 @@ def ranked(provider, rows, job, avoid=""):
     def priority(row):
         name = row["id"].lower()
         line = _line(name)
-        version = tuple(-int(x) for x in re.findall(r"\d+", name.split(":")[0])[:4])
+        # Tách ngày phát hành khỏi số phiên bản (gpt-5-2025-08-07 < gpt-5.2).
+        base = re.sub(r"-(?:20\d\d-?\d\d-?\d\d)$", "", name.split(":")[0])
+        version = tuple(-int(x) for x in re.findall(r"\d{1,8}", base)[:4])
         size = row.get("size", 0)
         # Trên máy cá nhân ưu tiên bản vừa bộ nhớ. Việc ngắn lấy bản nhỏ trước.
         local = provider == "ollama"
@@ -247,23 +250,26 @@ def routes(settings, job, main, conn):
 
 def recipient(settings, route):
     p = route["provider"]
-    return {"gemini": "Google (Gemini)", "claude": "Anthropic (Claude)", "openrouter": "OpenRouter và hãng cung cấp mô hình",
-            "other": route["base"].split("/")[2]}.get(p, settings.providers[p]["name"])
+    if p == "other":
+        return urlsplit(route["base"]).hostname or settings.providers[p]["name"]
+    return {"gemini": "Google (Gemini)", "claude": "Anthropic (Claude)",
+            "openrouter": "OpenRouter và hãng cung cấp mô hình"}.get(p, settings.providers[p]["name"])
 
 
 def describe(settings, main, conn):
     plan, parts = {}, []
     for job, label in (("analyst", "Hội đồng"), ("critic", "phản biện"), ("chat", "trợ lý"),
-                       ("brief", "bản tin"), ("bulk", "việc ngắn")):
+                       ("brief", "bản tin")):
         route = routes(settings, job, main, conn)[0]
         name = plan[job] = pick(route, job)
         if job == "analyst":
             plan["chair"] = pick(route, "chair")
         if job == "critic":
             critic = route
-        if not name:
-            name = "chỉ văn bản" if job == "chat" and route["_catalog"].rows else "tự chọn khi gọi"
-        parts.append(label + " dùng " + name)
+        if name:
+            parts.append(label + " dùng " + name)
+        elif job == "chat" and route["provider"] == "ollama" and route["_catalog"].rows:
+            parts.append("trợ lý chỉ dùng dữ liệu có sẵn")
     if main["provider"] == "ollama":
         sharing = "Ollama xử lý câu hỏi và danh mục trên máy."
     else:
@@ -274,4 +280,5 @@ def describe(settings, main, conn):
         sharing += " Phản biện cũng ở trên máy."
     else:
         sharing += " Phản biện dùng cùng dịch vụ."
-    return plan, sharing + " " + ", ".join(parts), sharing
+    summary = ", ".join(parts) if parts else "Mô hình sẽ được chọn ở lần gọi đầu tiên"
+    return plan, sharing + " " + summary, sharing

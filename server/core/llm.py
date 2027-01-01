@@ -117,6 +117,8 @@ def _detail(raw):
 
 def _explain(cfg, code, raw):
     name, model, text = PROVIDERS[cfg["provider"]]["name"], cfg.get("model") or "", _detail(raw)
+    if cfg.get("key"):
+        text = text.replace(cfg["key"], "[đã ẩn]")
     low, tail = text.lower(), text[:220]
     if "api key" in low and re.search(r"not valid|invalid|incorrect|expired", low) or code == 401:
         return LLMError(f"Khóa API của {name} không đúng hoặc đã hết hiệu lực.", "key")
@@ -712,10 +714,15 @@ class Settings:
         spec = PROVIDERS[p]
         base = str(raw.get("base") or "").strip().rstrip("/") if p == "other" else ""
         base = re.sub(r"/chat/completions$", "", base) or spec["base"]
-        if not re.match(r"https?://[^/\s]+", base):
+        try:
+            parsed = urllib.parse.urlsplit(base)
+            valid = parsed.scheme in ("http", "https") and parsed.hostname and parsed.port != 0 and not re.search(r"\s", base)
+        except ValueError:
+            valid = False
+        if not valid:
             raise LLMError("Nhập địa chỉ dịch vụ, ví dụ http://127.0.0.1:1234/v1")
         key = str(raw.get("key") or "").strip() or self.key(p, base)
-        if base.startswith("http://") and _host(base).rsplit(":", 1)[0] not in ("127.0.0.1", "localhost", "[::1]") and key:
+        if parsed.scheme == "http" and parsed.hostname not in ("127.0.0.1", "localhost", "::1") and key:
             raise LLMError("Địa chỉ ngoài máy bạn phải bắt đầu bằng https thì mới gửi khóa đi an toàn.")
         if spec["key"] and not key and p != "other":
             raise LLMError(f"Dán khóa API của {spec['name']} vào ô khóa.", "key")

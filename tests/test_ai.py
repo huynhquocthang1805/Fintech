@@ -334,6 +334,8 @@ class Auto(unittest.TestCase):
         self.db.put("ai.critic", "gemini")
         self.settings = llm.Settings(self.db)
         self.assertTrue(self.settings.public()["upgradeNotice"])
+        self.assertIn("Mô hình sẽ được chọn ở lần gọi đầu tiên", self.settings.public()["summary"])
+        self.assertNotIn("tự chọn khi gọi", self.settings.public()["summary"])
         self.assertIn("trên máy", self.settings.public()["sharing"])
         self.server.posts.clear()
         self.server.gets.clear()
@@ -433,3 +435,34 @@ class Auto(unittest.TestCase):
         with self.assertRaises(llm.LLMError):
             self.ask("critic")
         self.assertEqual([p for p, _, _ in self.server.posts], ["claude"])
+
+    def test_latest_version_and_bulk_display(self):
+        self.connect("gemini", ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"])
+        self.assertEqual([r[2]["model"] for r in self.server.posts], ["gemini-3.5-flash-lite"])
+        self.assertNotIn("việc ngắn", self.settings.public()["summary"])
+        self.connect("openai", ["gpt-5-2025-08-07", "gpt-5.2"])
+        self.assertEqual(self.ask("chair")["model"], "gpt-5.2")
+        self.assertEqual(len(self.server.posts), 3)
+
+    def test_bad_url_and_key_echo(self):
+        for base in ["http://[bad", "http://localhost:wrong", "http://:8000"]:
+            with self.assertRaises(llm.LLMError):
+                llm.connect(self.settings, {"provider": "other", "base": base})
+        self.assertEqual(self.server.gets, [])
+        self.assertEqual(self.server.posts, [])
+        self.server.respond = lambda name: (400, "failed for local-test.")
+        with self.assertRaises(llm.LLMError) as error:
+            self.connect("openai", ["gpt-5", "gpt-5-mini"])
+        self.assertNotIn("local-test", str(error.exception))
+        self.assertIn("[đã ẩn]", str(error.exception))
+        self.assertEqual(len(self.server.posts), 1)
+
+    def test_hanging_council_does_not_buy_a_second_attempt(self):
+        self.connect("claude", [f"claude-opus-5-{i}" for i in range(10)])
+        self.server.posts.clear()
+        self.server.respond = lambda name: time.sleep(.35) or "disconnect"
+        request = llm._open
+        with patch.object(llm, "_open", side_effect=lambda url, headers, body, timeout:
+                          request(url, headers, body, .15)):
+            self.assertFalse(self.council())
+        self.assertEqual(len(self.server.posts), 6)
