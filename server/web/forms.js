@@ -230,20 +230,25 @@ export function paperForm(again = false) {
 
 // ---------- nhập từ file ----------
 export function importForm() {
-  let data = null, name = ''
-  const form = dialog(html`<form novalidate>${head('Nhập lệnh từ file')}
-    <p>Chọn file lịch sử khớp lệnh từ công ty chứng khoán hoặc sàn (.xlsx, .csv), hoặc chép các ô trong Excel rồi dán vào khung dưới. Cần có các cột: ngày, mã, mua/bán, khối lượng, giá.</p>
-    <input type="file" name="file" accept=".xlsx,.csv,.txt,.tsv" aria-label="Chọn file">
-    <label><span>Hoặc dán vào đây</span><textarea name="text" rows="5" placeholder="Ngày	Mã	Loại	Khối lượng	Giá	Phí	Thuế"></textarea></label>
-    <div data-out></div><p class="err" role="alert"></p>
+  let data = null, name = '', revision = 0
+  const form = dialog(html`<form novalidate class="import-form">${head('Nhập lệnh từ file')}
+    <p>Chọn lịch sử khớp lệnh từ công ty chứng khoán hoặc sàn. Bảng cần có ngày, mã, mua hay bán, khối lượng và giá.</p>
+    <label class="choose-file"><input type="file" name="file" accept=".xlsx,.csv,.txt,.tsv" aria-label="Chọn file lịch sử khớp lệnh">
+      ${icon('nhat-ky')}<b>Chọn file</b><span data-file-name>.xlsx, .csv, .txt, .tsv</span></label>
+    <label><span>Hoặc dán các ô đã chép từ Excel</span><textarea name="text" rows="5" placeholder="Ngày	Mã	Loại	Khối lượng	Giá	Phí	Thuế"></textarea></label>
+    <div data-out role="status"></div><p class="err" role="alert"></p>
     <footer><button type="button" class="quiet" data-close>Hủy</button><button class="primary" disabled>Nhập vào sổ</button></footer></form>`, true)
   const f = form.elements, btn = $('footer .primary', form), box = $('[data-out]', form)
   async function check() {
+    const current = ++revision
+    $('[data-file-name]', form).textContent = name || '.xlsx, .csv, .txt, .tsv'
     fail(form, '')
     btn.disabled = true
-    if (!data) { box.innerHTML = ''; return }
+    if (!data) { box.innerHTML = ''; btn.textContent = 'Nhập vào sổ'; return }
+    box.innerHTML = html`<p class="sub busy">Đang kiểm tra lệnh và tìm dòng trùng</p>`
     try {
       const r = await api('import', { q: name ? { name } : {}, raw: data })
+      if (current !== revision) return
       box.innerHTML = html`<p><b>${num(r.count)} lệnh mới</b>${r.dup ? `, bỏ qua ${num(r.dup)} lệnh đã có trong sổ` : ''}${r.errors.length ? `, ${num(r.errors.length)} dòng không đọc được` : ''}.</p>
         ${r.count ? html`<div class="preview"><table><thead><tr><th>Ngày</th><th class="l">Loại</th><th class="l">Mã</th><th>Khối lượng</th><th>Giá</th><th>Phí và thuế</th></tr></thead>
         <tbody>${r.rows.map(t => html`<tr><td>${dmy(t.ts)}</td><td class="l">${KINDS[t.kind]}</td><td class="l">${t.symbol ? base(t.symbol) : ''}</td><td>${t.qty ? qty(t.qty) : ''}</td><td>${t.price ? price(t.price) : money(t.amount)}</td><td>${money((t.fee || 0) + (t.tax || 0))}</td></tr>`)}</tbody></table></div>` : ''}
@@ -251,12 +256,22 @@ export function importForm() {
       if (r.problem) fail(form, r.problem)
       btn.disabled = !r.count || !!r.problem
       btn.textContent = r.count ? `Nhập ${num(r.count)} lệnh` : 'Nhập vào sổ'
-    } catch (x) { box.innerHTML = ''; fail(form, x.message) }
+    } catch (x) { if (current === revision) { box.innerHTML = ''; fail(form, x.message) } }
   }
-  f.file.onchange = () => { data = f.file.files[0]; name = data?.name ?? ''; f.text.value = ''; check() }
-  f.text.oninput = () => { data = f.text.value.trim() ? f.text.value : null; name = ''; f.file.value = ''; clearTimeout(f.text.wait); f.text.wait = setTimeout(check, 350) }
+  f.file.onchange = () => { clearTimeout(f.text.wait); data = f.file.files[0]; name = data?.name ?? ''; f.text.value = ''; check() }
+  f.text.oninput = () => {
+    revision++
+    btn.disabled = true
+    box.textContent = ''
+    $('[data-file-name]', form).textContent = '.xlsx, .csv, .txt, .tsv'
+    data = f.text.value.trim() ? f.text.value : null
+    name = f.file.value = ''
+    clearTimeout(f.text.wait)
+    f.text.wait = setTimeout(check, 350)
+  }
   form.onsubmit = async e => {
     e.preventDefault()
+    if (!data || btn.disabled) return
     btn.disabled = true
     try {
       const r = await api('import', { q: { commit: 1, ...(name ? { name } : {}) }, raw: data })
@@ -269,7 +284,7 @@ export function importForm() {
 
 // ---------- cảnh báo giá ----------
 export function alertForm(symbol, near) {
-  const form = dialog(html`<form novalidate>${head(`Cảnh báo giá ${base(symbol)}`)}
+  const form = dialog(html`<form class="alert-form" novalidate>${head(`Cảnh báo giá ${base(symbol)}`)}
     <label><span>Báo khi giá chạm ${S.m === 'vn' ? '(nghìn đồng)' : '(USDT)'}, hiện tại ${price(near)}</span><input name="price" inputmode="decimal" autocomplete="off"></label>
     <p class="err" role="alert"></p>
     <footer><button type="button" class="quiet" data-close>Hủy</button><button class="primary">Đặt cảnh báo</button></footer></form>`)
@@ -288,7 +303,7 @@ export function alertForm(symbol, near) {
 
 // ---------- dừng lỗ, mục tiêu của vị thế ----------
 export function planForm(p) {
-  const form = dialog(html`<form novalidate>${head(`Dừng lỗ và mục tiêu ${base(p.symbol)}`)}
+  const form = dialog(html`<form class="plan-form" novalidate>${head(`Dừng lỗ và mục tiêu ${base(p.symbol)}`)}
     <p class="sub">Giá hiện tại ${price(p.price)}, giá vốn ${price(p.avg)}.${p.trail && p.trail < p.price ? ` Mức dừng lỗ theo biến động: ${price(p.trail)}.` : ''}</p>
     <div class="fields"><label><span>Dừng lỗ</span><input name="stop" inputmode="decimal" autocomplete="off" value="${plainNum(p.stop)}"></label>
     <label><span>Mục tiêu</span><input name="target" inputmode="decimal" autocomplete="off" value="${plainNum(p.target)}"></label></div>

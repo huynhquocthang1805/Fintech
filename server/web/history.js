@@ -16,7 +16,7 @@ export const history = {
     if (this.of !== of || want !== this.book) Object.assign(this, { round: '', kind: '', find: '', max: 150 })
     this.book = want
     this.of = of
-    el.innerHTML = html`<h1 class="hide">Lịch sử</h1><div class="workspace history"><section class="cell panel" data-sum><p class="sub busy">Đang mở sổ</p></section><section class="panel"><div class="cell screener" data-tools></div><div data-body></div></section></div>`
+    el.innerHTML = html`<h1 class="hide">Lịch sử</h1><div class="workspace history"><section class="cell panel" data-sum><p class="sub busy" role="status">Đang mở sổ</p><div class="loading-lines" aria-hidden="true"></div></section><section class="panel"><div class="cell screener" data-tools></div><div data-body></div></section></div>`
     await this.load()
   },
   hide() { this.chart?.destroy(); this.chart = null },
@@ -64,7 +64,7 @@ export const history = {
     if (this.tab !== 'tien') { this.chart?.destroy(); this.chart = null }
     if (!this.d.tx.length && !this.d.log.length) {
       this.count(0, 0)
-      return void slot(el, html`<div class="empty"><p>${this.book === 'paper' ? 'Chưa mở tài khoản luyện tập. Mở xong, mọi lần đặt, khớp, hủy lệnh và tiền thay đổi đều hiện ở đây.' : 'Sổ chưa có gì. Ghi lệnh đầu tiên là lịch sử bắt đầu chạy, tiền được cộng trừ theo từng lệnh.'}</p>${this.book === 'paper' ? html`<button data-paper-open>Mở tài khoản luyện tập</button>` : ''}</div>`)
+      return void slot(el, html`<div class="empty">${icon('nhat-ky')}<h2>Chưa có giao dịch</h2><p>${this.book === 'paper' ? 'Chưa mở tài khoản luyện tập. Mở xong, mọi lần đặt, khớp, hủy lệnh và tiền thay đổi đều hiện ở đây.' : 'Sổ chưa có gì. Ghi lệnh đầu tiên là lịch sử bắt đầu chạy, tiền được cộng trừ theo từng lệnh.'}</p>${this.book === 'paper' ? html`<button class="primary" data-paper-open>Mở tài khoản luyện tập</button>` : html`<button class="primary" data-do="deposit">Ghi vốn ban đầu</button>`}</div>`)
     }
     this[{ lenh: 'orders', tien: 'cash', 'nhat-ky': 'log' }[this.tab]](el)
   },
@@ -87,7 +87,7 @@ export const history = {
         ${paper ? html`<td class="l order-status">${state(t)}</td>` : ''}<td class="l wrap">${t.tag}${t.note ? html`<small>${t.note}</small>` : ''}</td>
         <td>${!paper ? html`<span class="acts"><button class="icon slim" data-edit="${t.id}" aria-label="Sửa lệnh ${t.symbol || KINDS[t.kind]} ngày ${dmy(t.at)}" title="Sửa">${icon('edit')}</button><button class="icon slim" data-del="${t.id}" aria-label="Xóa lệnh ${t.symbol || KINDS[t.kind]} ngày ${dmy(t.at)}" title="Xóa">${icon('trash')}</button></span>` : t.state === 'wait' ? html`<button class="slim" data-cancel="${t.id}">Hủy</button>` : ''}</td></tr>`)}</tbody></table></div>${this.more(rows)}`)
   },
-  more(rows) { return rows.length > this.max ? html`<p class="cell"><button data-more>Hiện thêm</button></p>` : rows.length ? '' : html`<p class="cell sub">Không có dòng nào khớp.</p>` },
+  more(rows) { return rows.length > this.max ? html`<p class="cell"><button data-more>Hiện thêm</button></p>` : rows.length ? '' : html`<p class="cell sub" role="status">Không có dòng nào khớp. Hãy đổi loại giao dịch hoặc từ khóa.</p>` },
 
   // ----- sổ tiền -----
   cash(el) {
