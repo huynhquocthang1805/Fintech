@@ -33,15 +33,15 @@ PROVIDERS = {
               "note": "Bất kỳ dịch vụ nào theo chuẩn OpenAI, ví dụ Groq, DeepSeek hoặc LM Studio trên máy."},
 }
 ANTHROPIC_VERSION = "2026-10-21"
-WAITS = (3, 8)   # số giây chờ trước mỗi lần gọi lại khi máy chủ bận
 
 
 class LLMError(Exception):
     """Lỗi hiện nguyên văn cho người dùng. kind: key, quota, model, busy, net, other."""
 
-    def __init__(self, text, kind="other", wait=None):
+    def __init__(self, text, kind="other", wait=None, *, rate=False, account=False):
         super().__init__(text)
         self.kind, self.wait = kind, wait
+        self.rate, self.account = rate, account
 
 
 class Stopped(Exception):
@@ -120,6 +120,10 @@ def _explain(cfg, code, raw):
     low, tail = text.lower(), text[:220]
     if "api key" in low and re.search(r"not valid|invalid|incorrect|expired", low) or code == 401:
         return LLMError(f"Khóa API của {name} không đúng hoặc đã hết hiệu lực.", "key")
+    if code == 403 and re.search(r"account|organization|workspace|tài khoản", low) and "model" not in low:
+        return LLMError(f"Tài khoản {name} bị từ chối truy cập.", "key", account=True)
+    if code == 402 or code in (400, 403, 429) and re.search(r"billing|credit balance|insufficient balance|account.*quota|quota.*account|out of credits", low):
+        return LLMError(f"Tài khoản {name} hết hạn mức hoặc chưa nạp tiền.", "quota", account=True)
     if (code in (403, 410) and model and not re.search("billing|credit|api key", low)
             or code == 400 and re.search(r"model.*(not supported|unavailable|access|not allowed|permission|refused)|unsupported.*model", low)):
         return LLMError(f"{name} không cho dùng {model}.", "model")
@@ -127,8 +131,10 @@ def _explain(cfg, code, raw):
         again = re.search(r"(?:retry|try again) in ([\d.]+)s", low)
         if "perday" in str(raw).lower().replace("_", ""):
             return LLMError(f"Hết lượt dùng trong ngày của {model} ở {name}. Thử lại ngày mai.", "quota")
-        if again or not re.search(r"insufficient_quota|billing|credit", low):
-            return LLMError(f"{name} đang giới hạn số lần gọi. Đợi một phút rồi thử lại.", "busy", float(again[1]) if again else None)
+        if "insufficient_quota" in str(raw).lower():
+            return LLMError(f"{name} hết hạn mức cho {model}.", "quota")
+        if again or not re.search(r"billing|credit", low):
+            return LLMError(f"{name} đang giới hạn số lần gọi. Đợi một phút rồi thử lại.", "busy", float(again[1]) if again else None, rate=True)
     if code == 402 or re.search(r"credit balance|insufficient_quota|insufficient balance|exceeded your current quota.*billing|billing", low) and code in (400, 403, 429):
         return LLMError(f"Tài khoản {name} hết hạn mức hoặc chưa nạp tiền. {name} báo: {tail}", "quota")
     if "not support" in low and "tool" in low:
@@ -158,7 +164,8 @@ def _get(cfg, path, body=None, timeout=20):
         with _open(cfg["base"].rstrip("/") + path, _headers(cfg), body, timeout) as r:
             return json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        raise _explain(cfg, e.code, e.read(20_000))
+        with e:
+            raise _explain(cfg, e.code, e.read(20_000))
     except (OSError, ValueError, mk.http.client.HTTPException) as e:
         raise _unreachable(cfg, e)
 
@@ -264,10 +271,15 @@ def _read_anthropic(lines, cfg):
     for e in _sse(lines):
         k = e.get("type")
         if k == "message_start":
+            cfg["_started"] = True
             model = e["message"].get("model")
             u = e["message"].get("usage") or {}
+            if u:
+                cfg["_usage"] = usage
+                usage["out"] = u.get("output_tokens") or 0
             usage["in"] = sum(u.get(x) or 0 for x in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
         elif k == "content_block_start":
+            cfg["_started"] = True
             blocks[e["index"]] = dict(e["content_block"])
         elif k == "content_block_delta":
             b, d = blocks[e["index"]], e["delta"]
@@ -283,6 +295,8 @@ def _read_anthropic(lines, cfg):
                 b["signature"] = b.get("signature", "") + d["signature"]
         elif k == "message_delta":
             why = (e.get("delta") or {}).get("stop_reason") or why
+            if e.get("usage"):
+                cfg["_usage"] = usage
             usage["out"] = (e.get("usage") or {}).get("output_tokens") or usage["out"]
         elif k == "error":
             t = (e.get("error") or {}).get("type")
@@ -301,14 +315,16 @@ def _read_openai(lines, cfg):
     slots, model, reasoning = {}, None, []
     for e in _sse(lines):
         model = e.get("model") or model
-        if e.get("error"):
-            code = e["error"].get("code") if isinstance(e["error"], dict) else None
-            raise _explain(cfg, code if isinstance(code, int) else 400, json.dumps(e))
         u = e.get("usage")
         if u:
             usage = {"in": u.get("prompt_tokens") or 0, "out": max(u.get("completion_tokens") or 0, (u.get("total_tokens") or 0) - (u.get("prompt_tokens") or 0))}
+            cfg["_usage"] = usage
+        if e.get("error"):
+            code = e["error"].get("code") if isinstance(e["error"], dict) else None
+            raise _explain(cfg, code if isinstance(code, int) else 400, json.dumps(e))
         if not e.get("choices"):
             continue
+        cfg["_started"] = True
         c = e["choices"][0]
         d, why = c.get("delta") or {}, c.get("finish_reason") or why
         reasoning.extend(d.get("reasoning_details") or [])
@@ -347,6 +363,8 @@ def _read_ollama(lines, cfg):
         if e.get("error"):
             raise _explain(cfg, 500, json.dumps(e))
         m = e.get("message") or {}
+        if m:
+            cfg["_started"] = True
         if m.get("thinking"):
             yield "think", ""
         s = hide.feed(m.get("content") or "", last=bool(e.get("done")))
@@ -359,6 +377,7 @@ def _read_ollama(lines, cfg):
             calls.append({"id": f"goi_{len(calls)}", "name": f.get("name") or "", "args": a if isinstance(a, dict) else _args(a)})
         if e.get("done"):
             why, usage = e.get("done_reason"), {"in": e.get("prompt_eval_count") or 0, "out": e.get("eval_count") or 0}
+            cfg["_usage"] = usage
     yield "end", {"text": text, "raw": None, "by": "ollama", "usage": usage, "cut": why == "length", "calls": calls}
 
 
@@ -386,6 +405,11 @@ def _read_responses(lines, cfg):
     for event in _sse(lines):
         kind = event.get("type")
         response = event.get("response") or {}
+        if kind and kind.startswith("response.") and kind != "response.failed":
+            cfg["_started"] = True
+        if response.get("usage"):
+            usage = response["usage"]
+            cfg["_usage"] = {"in": usage.get("input_tokens", 0), "out": usage.get("output_tokens", 0)}
         if kind == "response.output_text.delta":
             text += event["delta"]
             yield "text", event["delta"]
@@ -431,88 +455,99 @@ def _request(cfg, system, messages, tools, effort, ctx):
     return "/api/chat", body
 
 
-def _stream_one(cfg, system, messages, tools=(), effort="medium", ctx=8192, stop=None, on_wait=None):
-    """Sinh ra ("text", đoạn chữ), ("think", ""), cuối cùng là ("end", {text, calls, raw, usage, cut})."""
-    stop, kind = stop or Stop(), PROVIDERS[cfg["provider"]]["kind"]
-    if kind == "ollama" and not (cfg.get("caps") or {}).get("tools"):
+def _stream_one(cfg, system, messages, tools, effort, ctx, stop, on_wait):
+    """Một yêu cầu duy nhất. Giữ lại cả số token đã nhận nếu luồng bị ngắt."""
+    kind = PROVIDERS[cfg["provider"]]["kind"]
+    if kind == "ollama" and not cfg["caps"].get("tools"):
         tools = ()
     path, body = _request(cfg, system, messages, tools, effort, ctx)
-    timeout = 420 if kind == "ollama" else 180
-    for k in range(len(WAITS) + 1):
-        sent, sock = False, None
-        try:
-            stop.add(None)
-            with _open(cfg["base"].rstrip("/") + path, _headers(cfg), body, timeout) as r:
-                sock = getattr(getattr(r.fp, "raw", None), "_sock", None)
-                stop.add(sock)
-                for e in READERS[path if path == "/responses" else kind](r, cfg):
-                    if stop.on:
-                        raise Stopped()
-                    sent = sent or e[0] == "text"
-                    yield e
-                return
-        except urllib.error.HTTPError as e:
+    sock = None
+    try:
+        stop.add(None)
+        timeout = 420 if kind == "ollama" else 180
+        with _open(cfg["base"].rstrip("/") + path, _headers(cfg), body, timeout) as r:
+            sock = getattr(getattr(r.fp, "raw", None), "_sock", None)
+            stop.add(sock)
+            for event in READERS[path if path == "/responses" else kind](r, cfg):
+                if stop.on:
+                    raise Stopped()
+                yield event
+    except urllib.error.HTTPError as e:
+        with e:
             err = _explain(cfg, e.code, e.read(20_000))
-            after = e.headers.get("Retry-After") if e.headers else None
-            if after and re.fullmatch(r"\d+(\.\d+)?", after):
-                err.wait = float(after)
-        except LLMError as e:
-            err = e
-        except (OSError, ValueError, KeyError, mk.http.client.HTTPException) as e:
-            if stop.on:
-                raise Stopped()
-            err = _unreachable(cfg, e)
-        finally:
-            stop.drop(sock)
-        if "_catalog" in cfg or err.kind != "busy" or sent or k == len(WAITS):
-            raise err
-        if err.wait and err.wait > 60:
-            raise err
-        pause = err.wait + 0.5 if err.wait else WAITS[k]
-        if on_wait:
-            on_wait(pause)
-        stop.wait(pause)
+        after = e.headers.get("Retry-After") if e.headers else None
+        if after and re.fullmatch(r"\d+(\.\d+)?", after):
+            err.wait = float(after)
+        raise err
+    except (OSError, ValueError, KeyError, mk.http.client.HTTPException) as e:
+        if stop.on:
+            raise Stopped()
+        raise _unreachable(cfg, e)
+    finally:
+        stop.drop(sock)
+
+
+def _account(cfg):
+    usage = cfg.pop("_usage", None)
+    if usage is not None and cfg.get("_spend"):
+        cfg["_spend"](usage, mk.now_vn().date().isoformat())
 
 
 def stream(cfg, system, messages, tools=(), effort="medium", ctx=8192, stop=None, on_wait=None):
-    """Chỉ đổi model trước khi hiện chữ đầu tiên. Mỗi lượt có bản cfg riêng."""
-    if "_catalog" not in cfg:  # giao diện cũ cho cấu hình cụ thể
+    """Tối đa ba lần gọi cho một lượt, chỉ đổi khi chưa bắt đầu trả lời."""
+    stop = stop or Stop()
+    if "_catalog" not in cfg:
         yield from _stream_one(cfg, system, messages, tools, effort, ctx, stop, on_wait)
         return
-    job = cfg["job"]
-    last = None
+    job, last, tries, waited = cfg["job"], None, 0, False
     for service in [cfg, *cfg.get("_alternates", ())]:
         p, catalog = service["provider"], service["_catalog"]
+        if tries >= 3:
+            break
         try:
             rows = catalog.choices(p, job, lambda: models(service)[0], service.get("_avoid", ""))
         except LLMError as e:
             last = e
             continue
         if not rows and job == "chat" and p == "ollama":
-            rows = catalog.choices(p, "brief")  # chỉ có model cục bộ không hỗ trợ công cụ
-        for row in rows[:8]:  # giới hạn số lần thử khi có hàng trăm mô hình
-            if stop and stop.on:
+            rows = catalog.choices(p, "brief")
+        while rows and tries < 3:
+            if stop.on:
                 raise Stopped()
+            row = rows.pop(0)
+            if not catalog.available(row["id"]):
+                continue
+            tries += 1
             candidate = {**service, "model": row["id"], "caps": row["caps"]}
-            sent = False
             try:
                 for kind, value in _stream_one(candidate, system, messages, tools, policy.JOBS[job][1], ctx, stop, on_wait):
-                    if kind == "text":
-                        sent = True
+                    candidate["_started"] = True
                     if kind == "end":
+                        _account(candidate)
                         if not value["text"].strip() and not value["calls"]:
-                            raise LLMError("AI trả lời trống. Thử lại sau.", "model")
+                            raise LLMError("AI trả lời trống. Thử lại sau.", "empty")
+                        catalog.success()
                         cfg["model"] = value["model"] = value.get("model") or row["id"]
                         cfg["caps"] = row["caps"]
                     yield kind, value
                 return
             except LLMError as e:
-                if sent or e.kind not in ("model", "quota", "busy", "tools", "key"):
+                if candidate.get("_started") or candidate.get("_usage") or e.kind not in ("model", "quota", "busy", "tools", "key"):
                     raise
                 last = e
-                if e.kind == "key":
-                    break
+                if e.rate and not waited and tries < 3 and (e.wait is None or e.wait <= 10):
+                    waited = True
+                    delay = 3 if e.wait is None else e.wait + .5
+                    if on_wait:
+                        on_wait(delay)
+                    stop.wait(delay)
+                    rows.insert(0, row)
+                    continue
                 catalog.pause(row["id"], e)
+                if not catalog.available():
+                    break
+            finally:
+                _account(candidate)
     raise last or LLMError("Các mô hình phù hợp đang tạm ngừng. Thử lại sau ít phút.", "model")
 
 
@@ -611,7 +646,7 @@ class Settings:
             raise LLMError("Dịch vụ này không được hỗ trợ.", "model")
         with self.db.lock:
             catalog = self.catalogs.setdefault((c["provider"], c["base"]), policy.Catalog())
-        return {**c, "job": job, "_catalog": catalog}
+        return {**c, "job": job, "_catalog": catalog, "_spend": self.spend}
 
     def seal(self, key, provider, host):
         return secret.seal(key)
@@ -718,7 +753,7 @@ def _host(base):
 def connect(settings, raw):
     """Thử một câu ngắn trước khi lưu. Khóa mới có danh sách và hạn mức riêng."""
     at = time.monotonic()
-    cfg = {**settings.draft(raw), "_catalog": policy.Catalog(), "auto": {}, "job": "bulk"}
+    cfg = {**settings.draft(raw), "_catalog": policy.Catalog(), "auto": {}, "job": "bulk", "_spend": settings.spend}
     for _ in stream(cfg, "Bạn là phần kiểm tra kết nối.", [{"role": "user", "text": "Trả lời đúng hai chữ: sẵn sàng"}], ctx=2048):
         pass
     settings.save(cfg)

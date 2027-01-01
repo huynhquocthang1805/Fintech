@@ -180,7 +180,6 @@ class Bots:
             if kind == "text" and on_text:
                 on_text(v)
             if kind == "end":
-                self.conf.spend(v["usage"], now_vn().date().isoformat())
                 if not v["text"].strip():
                     raise llm.LLMError("AI trả lời trống. Thử lại sau.")
                 return v["text"]
@@ -496,7 +495,6 @@ class Bots:
                 raise llm.LLMError("AI ngắt giữa chừng. Thử lại.", "net")
             if end["text"].strip() and end["model"] not in authors:
                 authors.append(end["model"])
-            self.conf.spend(end["usage"], now_vn().date().isoformat())
             if not end["calls"]:
                 break
             msgs.append({"role": "assistant", "text": end["text"], "calls": end["calls"], "raw": end["raw"], "by": end["by"]})

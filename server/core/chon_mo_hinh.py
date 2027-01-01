@@ -131,6 +131,7 @@ class Catalog:
     def __init__(self):
         self.lock = threading.RLock()
         self.rows, self.until, self.cooling = [], 0, {}
+        self.disabled_until, self.last_failure = 0, None
 
     def choices(self, provider, job, fetch=None, avoid=""):
         with self.lock:
@@ -138,13 +139,34 @@ class Catalog:
                 self.rows = fetch()
                 self.until = time.monotonic() + 900
             now = time.monotonic()
+            if self.disabled_until > now:
+                return []
             rows = [r for r in self.rows if self.cooling.get(r["id"], 0) <= now]
             return ranked(provider, rows, job, avoid)
 
+    def available(self, model=None):
+        with self.lock:
+            return max(self.disabled_until, self.cooling.get(model, 0)) <= time.monotonic()
+
+    def success(self):
+        with self.lock:
+            self.last_failure = None
+
     def pause(self, model, error):
         with self.lock:
+            now = time.monotonic()
             seconds = {"busy": 60, "quota": 900}.get(error.kind, 300)
-            self.cooling[model] = time.monotonic() + max(seconds, error.wait or 0)
+            until = now + max(seconds, error.wait or 0)
+            # Bốn ghế có thể đang cùng chờ một model. Chỉ tính lỗi đó một lần.
+            if self.cooling.get(model, 0) > now and not error.account:
+                return
+            self.cooling[model] = until
+            if error.account or error.kind == "key" or (self.last_failure and now - self.last_failure < 60):
+                self.disabled_until = max(self.disabled_until, until)
+                self.last_failure = None
+            else:
+                self.last_failure = now
+
 
 def pick(c, job):
     """Dự báo để hiện trên giao diện. Khi gọi thật luôn phải có danh sách còn hạn."""

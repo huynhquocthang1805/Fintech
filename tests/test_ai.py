@@ -1,11 +1,13 @@
 """Thử ba giao thức trên loopback, cơ sở dữ liệu chỉ ở RAM."""
 import json
 import threading
+import time
+from types import SimpleNamespace
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 
-from server.core import llm
+from server.core import bots, llm
 from server.core.db import DB
 
 PROMPT = [{"role": "user", "text": "test"}]
@@ -43,15 +45,27 @@ class Fake(BaseHTTPRequestHandler):
                 caps.append("tools")
             return self.send(200, {"capabilities": caps})
         self.server.posts.append((p, path, body))
+        mode = self.server.respond(name) if self.server.respond else None
+        if isinstance(mode, tuple):
+            return self.send(mode[0], {"error": {"message": mode[1]}})
+        if mode == "disconnect":
+            return
         code = self.server.errors.get(name)
         if code:
             return self.send(code, {"error": {"message": "insufficient_quota" if code == 429 else "denied"}})
         if path == "api/chat":
             return self.send(200, {"message": {"content": "yes"}, "done": True})
         if path == "messages":
-            events = [{"type": "message_start", "message": {"model": name}},
-                      {"type": "content_block_start", "index": 0, "content_block": {"type": "text"}},
-                      {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "yes"}}]
+            thinking = mode in ("empty", "think_error")
+            events = [{"type": "message_start", "message": {"model": name, "usage": {"input_tokens": 3000}}},
+                      {"type": "content_block_start", "index": 0, "content_block": {"type": "thinking" if thinking else "text"}},
+                      {"type": "content_block_delta", "index": 0, "delta": {"type": "thinking_delta", "thinking": "..."}
+                       if thinking else {"type": "text_delta", "text": "yes"}}]
+            if mode in ("think_error", "text_error"):
+                events.append({"type": "error", "error": {"type": "overloaded_error"}})
+            else:
+                events.append({"type": "message_delta", "usage": {"output_tokens": 16000 if thinking else 600},
+                               "delta": {"stop_reason": "max_tokens" if thinking else "end_turn"}})
         elif path == "responses":
             if body["input"][-1].get("type") == "function_call_output":
                 events = [{"type": "response.output_text.delta", "delta": "yes"},
@@ -82,6 +96,7 @@ class Auto(unittest.TestCase):
         self.addCleanup(self.db.con.close)
         self.settings = llm.Settings(self.db)
         self.server.rows, self.server.errors = {}, {}
+        self.server.respond = None
         self.server.gets, self.server.posts, self.server.alias = [], [], None
 
     def connect(self, p, names):
@@ -135,14 +150,74 @@ class Auto(unittest.TestCase):
 
     def test_quota_denial_and_recovery(self):
         self.connect("openai", ["gpt-5.2", "gpt-5.4", "gpt-5.3", "gpt-5-mini", "gpt-5.5-preview", "gpt-image-1"])
-        self.server.errors.update({"gpt-5.4": 429, "gpt-5.3": 403, "gpt-5.2": 404})
-        self.assertEqual(self.ask("analyst")["model"], "gpt-5-mini")
-        self.assertEqual([r[2]["model"] for r in self.server.posts[1:]], ["gpt-5.4", "gpt-5.3", "gpt-5.2", "gpt-5-mini"])
+        self.server.errors["gpt-5.4"] = 429
+        self.assertEqual(self.ask("analyst")["model"], "gpt-5.3")
+        self.assertEqual([r[2]["model"] for r in self.server.posts[1:]], ["gpt-5.4", "gpt-5.3"])
         self.server.errors.clear()
-        self.assertEqual(self.ask("chair")["model"], "gpt-5-mini")
-        self.assertEqual(self.settings.public()["model"], "gpt-5-mini")
+        self.assertEqual(self.ask("chair")["model"], "gpt-5.3")
+        self.assertEqual(self.settings.public()["model"], "gpt-5.3")
         self.settings.load()["_catalog"].cooling.clear()
         self.assertEqual(self.ask("chair")["model"], "gpt-5.4")
+
+    def council(self):
+        b = bots.Bots.__new__(bots.Bots)
+        b.db, b.conf = self.db, self.settings
+        b.view = SimpleNamespace(lines=lambda m: (["macro"], {}))
+        b.gather = lambda *args: {"a": {"symbol": "ABC", "name": "ABC", "price": 100, "signal": None},
+                                  "news": [{"at": "2026-01-01", "source": "fake", "title": "test", "text": "", "url": ""}],
+                                  "basic": ["b"], "tech": ["t"], "ml": ["m"], "market": ["k"],
+                                  "flow": ["f"], "risk": ["r"], "held": "", "events": []}
+        b.vote = lambda *args: {"lines": ["vote"], "score": 0, "bots": {}}
+        events = []
+        try:
+            b.council(None, "vn", "ABC", events.append, llm.Stop())
+        except llm.LLMError:
+            return False
+        return events[-1]["k"] == "done"
+
+    def test_council_call_counts(self):
+        top = "claude-fable-5-2"
+        names = [top] + [f"claude-opus-5-{i}" for i in range(9)]
+        quota = (429, "insufficient_quota")
+        for mode, low, high in [(None, 8, 8), ("only_top", 9, 12), (quota, 2, 8),
+                                ((402, "account quota exceeded"), 1, 4), ((403, "account blocked"), 1, 4),
+                                ((429, "rate limit"), 3, 12), ((500, "busy"), 2, 8), ((401, "revoked"), 1, 4),
+                                ("empty", 6, 6), ("think_error", 6, 6), ("text_error", 6, 6), ("disconnect", 6, 6)]:
+            with self.subTest(mode=mode):
+                self.server.respond = None
+                self.connect("claude", names)
+                self.server.posts.clear()
+                self.db.put("ai.used", None)
+
+                def answer(model):
+                    time.sleep(.04)
+                    if mode == "only_top":
+                        return quota if model == top else None
+                    return mode
+
+                self.server.respond = answer
+                with patch.object(llm.Stop, "wait"):
+                    done = self.council()
+                n = len(self.server.posts)
+                self.assertEqual(done, mode in (None, "only_top"))
+                self.assertTrue(low <= n <= high, (mode, n))
+                if mode in (None, "empty", "think_error", "text_error", "only_top"):
+                    used = self.db.get("ai.used")
+                    paid = 8 if done else 6
+                    output = 600 if done else 16000 if mode == "empty" else 0
+                    self.assertEqual((used["calls"], used["in"], used["out"]), (paid, paid*3000, paid*output))
+
+    def test_per_request_budget_and_one_short_wait(self):
+        self.connect("openai", ["gpt-5.4", "gpt-5.3", "gpt-5.2", "gpt-5-mini"])
+        self.server.posts.clear()
+        self.server.respond = lambda name: (429, "Retry in 2s")
+        with patch.object(llm.Stop, "wait") as wait, self.assertRaises(llm.LLMError):
+            self.ask("analyst")
+        wait.assert_called_once_with(2.5)
+        self.assertEqual([r[2]["model"] for r in self.server.posts], ["gpt-5.4", "gpt-5.4", "gpt-5.3"])
+        with self.assertRaises(llm.LLMError):
+            self.ask("chair")
+        self.assertEqual(len(self.server.posts), 3)
 
     def test_router_avoids_same_vendor_and_requires_tools(self):
         self.connect("openrouter", [{"id": "openai/gpt-6.3-astra", "supported_parameters": ["reasoning"]},
