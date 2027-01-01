@@ -33,7 +33,7 @@ export async function aiForm(done = () => {}) {
   const local = a.providers.some(p => p.id === 'ollama')
   let found = null, pick = a.ready ? a.provider : a.providers[0]?.id
   if (!pick) return toast('Chưa có dịch vụ AI khả dụng.')
-  const form = dialog(html`<form novalidate>${head('Kết nối AI cho các bot')}
+  const form = dialog(html`<form method="dialog" novalidate>${head('Kết nối AI cho các bot')}
     <p class="sub">T - Trading tự chọn mô hình theo từng việc. Dịch vụ chính nhận câu hỏi và số liệu danh mục. Khi nối thêm dịch vụ, bot phản biện có thể gửi dữ liệu và ý kiến hội đồng sang hãng khác. ${local ? 'Khi Ollama là dịch vụ chính, phản biện ở trên máy trừ khi bạn bật chia sẻ.' : ''}</p>
     <div class="providers" role="radiogroup" aria-label="Dịch vụ AI" data-list></div>
     <div class="fields" data-fields></div><p class="sub" data-plan></p><div data-sharing></div>
@@ -53,7 +53,7 @@ export async function aiForm(done = () => {}) {
     $('[data-sharing]', form).innerHTML = a.provider !== 'ollama' ? '' : html`${a.providers.filter(x => x.id !== 'ollama' && joined(x.id)).map(x => html`
       <label class="switch"><input type="checkbox" data-share="${x.id}" ${a.ollamaShare === x.id ? html`checked` : ''}>
       <span>Cho phép gửi vị thế của mã và ý kiến hội đồng đến ${x.name} để phản biện</span></label>`)}`
-    for (const box of $('[data-share]', form)) box.onchange = async () => {
+    for (const box of $$('[data-share]', form)) box.onchange = async () => {
       box.disabled = true
       try {
         await api('ai/critic', { body: { provider: box.checked ? 'allow:' + box.dataset.share : 'local-only' } })
