@@ -235,7 +235,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self.reply(200, {}, extra={"Set-Cookie": f"sgd={key}; Path=/; Max-Age=15552000; HttpOnly; SameSite=Strict"})
             return True
-        if path in ("/ghep.js", "/style.css", "/theme.js", "/icon.svg", "/icon.png", "/app.webmanifest") or path.startswith("/fonts/"):
+        if path in ("/ghep.js", "/style.css", "/theme.js", "/icon.svg", "/icon.png", "/icon-192.png", "/icon-maskable.png", "/app.webmanifest") or path.startswith("/fonts/"):
             return False
         if self.guest():
             if path.startswith("/api/") and path[5:].startswith(HOME_ONLY):
