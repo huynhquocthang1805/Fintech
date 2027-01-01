@@ -526,7 +526,9 @@ def stream(cfg, system, messages, tools=(), effort="medium", ctx=8192, stop=None
     job, last, tries, waited = cfg["job"], None, 0, False
     for service in [cfg, *cfg.get("_alternates", ())]:
         p, catalog = service["provider"], service["_catalog"]
-        if tries >= 3:
+        # Phản biện thử dịch vụ độc lập trước, chừa một lần cho dịch vụ chính.
+        limit = 2 if service is cfg and cfg.get("_alternates") else 3
+        if tries >= limit:
             break
         try:
             rows = catalog.choices(p, job, lambda: models(service)[0], service.get("_avoid", ""))
@@ -535,7 +537,7 @@ def stream(cfg, system, messages, tools=(), effort="medium", ctx=8192, stop=None
             continue
         if not rows and job == "chat" and p == "ollama":
             rows = catalog.choices(p, "brief")
-        while rows and tries < 3:
+        while rows and tries < limit:
             if stop.on:
                 raise Stopped()
             row = rows.pop(0)
@@ -564,7 +566,7 @@ def stream(cfg, system, messages, tools=(), effort="medium", ctx=8192, stop=None
                 if e.kind not in ("model", "quota", "busy", "tools", "key"):
                     raise
                 last = e
-                if e.rate and not waited and tries < 3 and (e.wait is None or e.wait <= 10):
+                if e.rate and not waited and tries < limit and (e.wait is None or e.wait <= 10):
                     waited = True
                     delay = 3 if e.wait is None else e.wait + .5
                     if on_wait:

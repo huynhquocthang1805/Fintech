@@ -466,6 +466,19 @@ class Auto(unittest.TestCase):
             self.ask("critic")
         self.assertEqual([p for p, _, _ in self.server.posts], ["claude"])
 
+    def test_critic_keeps_last_try_for_main(self):
+        for error in [(429, "Retry in 2s"), (404, "not found")]:
+            with self.subTest(error=error):
+                self.server.respond = None
+                self.connect("claude", ["claude-fable-5-2", "claude-opus-5-6", "claude-sonnet-5-6"])
+                self.connect("gemini", ["gemini-helium"])
+                self.server.posts.clear()
+                self.server.respond = lambda name: error if name.startswith("claude") else None
+                with patch.object(llm.Stop, "wait") as wait:
+                    self.assertEqual(self.ask("critic")["model"], "gemini-helium")
+                self.assertEqual(wait.call_count, int(error[0] == 429))
+                self.assertEqual([p for p, _, _ in self.server.posts], ["claude", "claude", "gemini"])
+
     def test_latest_version_and_bulk_display(self):
         self.connect("gemini", ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"])
         self.assertEqual([r[2]["model"] for r in self.server.posts], ["gemini-3.5-flash-lite"])
