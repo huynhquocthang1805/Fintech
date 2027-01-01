@@ -370,9 +370,10 @@ class Forum:
     # ----- cuộc họp có AI -----
 
     def roster(self):
-        """Mọi AI đã kết nối. Nhiều hãng thì mỗi ghế một hãng, vì cùng một hãng thường sai giống nhau."""
-        main, conn = self.ai.conf.load(), self.db.get("ai.conn") or {}
-        rest = [{**c, "key": self.ai.conf.key(p, c["base"])} for p, c in conn.items() if main and p != main["provider"] and p in llm.PROVIDERS]
+        """Mọi AI mà người trả tiền cho phòng họp đã kết nối. Nhiều hãng thì mỗi ghế một hãng, vì cùng một hãng thường sai giống nhau."""
+        conf = self.ai.conf
+        main, conn = conf.load(), conf.db.get("ai.conn") or {}
+        rest = [{**c, "key": conf.key(p, c["base"])} for p, c in conn.items() if main and p != main["provider"] and p in conf.providers]
         ready = [c for c in rest if c["key"] or c["provider"] in ("ollama", "other")]
         return ([main] if main else []) + ready
 
@@ -390,14 +391,15 @@ class Forum:
         seats = list(g["seats"])
         cfg = {n: crew[i % len(crew)] for i, n in enumerate(seats)}
         cfg.update({"phe-tang": crew[0], "phe-giam": crew[1 % len(crew)], "truong-nhom": crew[0]})
-        out.update(mode="ai", models={n: c["model"] for n, c in cfg.items()})
-        emit({"k": "facts", "names": out["names"], "models": out["models"], "day": g["day"]})
+        out.update(mode="ai", models={})      # ghế nào nói xong mới ghi mô hình đã trả lời
+        emit({"k": "facts", "names": out["names"], "models": {n: c["model"] for n, c in cfg.items()}, "day": g["day"]})
         guard, failed, texts = rules("vn").replace("Giá cổ phiếu ghi theo nghìn đồng, ví dụ 47,10 là 47.100 đồng.", "VN-Index tính bằng điểm."), [], {}
 
         def ask(bot, system, user, effort="medium"):
             emit({"k": "start", "bot": bot})
-            text = self.ai._ask(cfg[bot], f"{system}\n\n{guard}", user, stop, lambda t: emit({"k": "text", "bot": bot, "t": t}), lambda s: emit({"k": "wait", "bot": bot, "s": round(s)}), effort)
-            texts[bot] = tidy(text)
+            text, model = self.ai._ask(cfg[bot], f"{system}\n\n{guard}", user, stop, lambda t: emit({"k": "text", "bot": bot, "t": t}), lambda s: emit({"k": "wait", "bot": bot, "s": round(s)}), effort)
+            texts[bot], had = tidy(text), out["models"].get(bot)
+            out["models"][bot] = model if had in (None, model) else f"{had}, {model}"      # hai phe nói hai lượt, lượt sau có khi bằng mô hình khác
             return texts[bot]
 
         def seat(n):

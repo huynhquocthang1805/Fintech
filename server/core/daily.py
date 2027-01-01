@@ -91,10 +91,10 @@ class Daily:
                     cfg = self.ai._cfg()
                     user = "DỮ LIỆU\n" + "\n\n".join(f"{k.upper()}:\n" + ("<tin>\n" + "\n".join(v) + "\n</tin>" if k.startswith("Tin") else "\n".join(v)) for k, v in data)
                     from .bots import rules, sections, tidy
-                    text = self.ai._ask(cfg, f"{ASK[slot]}\n\n{rules('vn')}", user, llm.Stop())
+                    text, model = self.ai._ask(cfg, f"{ASK[slot]}\n\n{rules('vn')}", user, llm.Stop())
                     got = sections(text, list(HEADS[slot]))
                     if got:
-                        out.update(parts=[[k.capitalize(), got[k]] for k in HEADS[slot] if got.get(k)], model=cfg["model"], odd=facts.odd_numbers(tidy(text), user))
+                        out.update(parts=[[k.capitalize(), got[k]] for k in HEADS[slot] if got.get(k)], model=model, odd=facts.odd_numbers(tidy(text), user))
                 except llm.LLMError:
                     pass       # chưa nối AI hoặc AI đang lỗi: vẫn có bản số liệu
                 old = [r for r in self.rows() if (r["day"], r["slot"]) != (out["day"], slot)]
