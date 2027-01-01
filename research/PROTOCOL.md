@@ -110,7 +110,21 @@ Liệt kê trước để thấy rõ cái gì nghĩ ra sau. Thử thêm thì v�
 
 ## 11. Thay đổi sau khi bắt đầu
 
-Chưa có.
+Tất cả đều trong ngày 1/1/2027, sau khi bản đầu của file này đã vào Git lúc 3:50.
+
+| Phần | Đổi gì | Vì sao | Ảnh hưởng |
+| --- | --- | --- | --- |
+| Chung | File nhật ký thử bị xóa nhầm một lần lúc khoảng 4:20. Đã ghi lại tám dòng có trước đó, đều của phần 3 trên VN-Index | Lỗi thao tác khi chạy lại phần 3 | Không bản nào đã thử bị bỏ khỏi số đếm |
+| 1 | Ngày quyết định đầu tiên dời từ phiên cuối 2014 sang phiên đầu 2015 | Phiên cuối 2014 không có điểm, nên mọi lịch đứng ngoài thị trường tới kỳ đổi đầu tiên | Chấm lại mọi bản, lãi mỗi năm tăng từ 0,1 đến 0,6 điểm |
+| 1 | Transformer học lại chỉ bằng cổ phiếu Việt Nam, bốn vòng. Bản đi kèm phần mềm học trước bằng 5.475 cổ phiếu Trung Quốc | Không nguồn nào phần mềm đang dùng có giá cổ phiếu Trung Quốc. Số vòng chọn trong 4, 8 và 16 bằng năm 2013 và 2014 | Bản học lại có thể yếu hơn bản đi kèm |
+| 1 | Thử thêm các bản không có ở mục 10: điểm kỹ thuật, cây học từ cổ phiếu Trung Quốc đi kèm phần mềm, trộn cây với mốc đơn giản, bỏ một phần ba mã dao động mạnh nhất | Nghĩ ra sau khi thấy mốc "gần đỉnh và dao động thấp" sụt ít | Đều có trong nhật ký và bị tính vào số lần thử |
+| 2 | Chờ điểm nến trên 70 nhiều nhất 10 phiên, quá hạn thì bỏ lượt mua | Mục 7 chưa ghi chờ bao lâu. Có thử thêm cách chờ tới kỳ đổi sau | Hai cách cho kết quả như nhau |
+| 3 | Không dùng giá cao và giá thấp trước 2009 | Nguồn ghi giá cao và thấp bằng giá đóng cửa ở mọi phiên 2000 đến 2002 và 2007, và hơn nửa số phiên 2008 | Mất một lợi thế giả 2,4% của bản dùng giá cao thấp |
+| 3 | Sàn của mục tiêu khi ước lượng lấy 0,001 thay vì 0,004 | Đọc nhầm hằng số của phần mềm | Hệ số học lại gần với hệ số đi kèm |
+| 4 | Mốc tỷ lệ tăng trung bình tính từ 2008 thay vì 2001 | Các bản đem so chỉ học được từ 2008. Mốc tính từ 2001 dở hơn 2,3% nên làm chúng trông giỏi giả tạo | Không bản nào còn hơn mốc |
+| 5 | Thêm quy tắc đọc rổ chia đều thay cho VN-Index, chia tiền ngược với ATR, và nửa tiền theo mốc đơn giản | Nghĩ ra trong lúc làm, sau khi đã thấy kết quả phần 1 | Đều có trong nhật ký |
+| 5 | Thêm đoạn 2009 đến 2014 trên danh mục cổ phiếu chọn bằng mốc đơn giản, vốn không cần huấn luyện. Đoạn này thiếu giá trần sàn trước 2013 và thiếu mã hủy niêm yết sớm | VN-Index chỉ là một chỉ số, cần xem quy tắc có đúng trên danh mục cổ phiếu không | Làm đổi kết luận của phần 5: quy tắc MA200 có hại ở đoạn này |
+| Chung | Thêm hai phép dò rò rỉ: học với nhãn bị tráo, và mua bán chậm thêm vài phiên | Để người kiểm tra có số mà đối chiếu | Ghi ở phần "kiểm tra rò rỉ" của nhật ký, không tính là bản thử |
 
 ## 12. Cách đo này không trả lời được gì
 

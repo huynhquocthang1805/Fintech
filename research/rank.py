@@ -1,12 +1,15 @@
 """Phần 1: xếp hạng 20 phiên. Huấn luyện lại từng năm, chấm bằng danh mục mô phỏng.
 
-    python research/rank.py cay viet20 rand20 ...     huấn luyện cuốn chiếu, cất điểm từng dòng
-    python research/rank.py cham                      chấm mọi bản đã có điểm
+    python research/rank.py cay that viet20 rand20 ...     huấn luyện cuốn chiếu, cất điểm từng dòng
+    python research/rank.py cham that [tên ...]            chấm danh mục các bản đã có điểm, mỗi bản một file kết quả
+    python research/rank.py bang that                      in bảng so sánh, đã trừ phần may do thử nhiều
+    python research/rank.py so that "mốc" ["bản" ...]      so từng bản với một mốc, kèm Sharpe, mức sụt và lãi từng năm
 
 Điểm của mỗi bản là một mảng theo dòng của bảng dài trong feats.py, chỉ có giá trị ở các năm kiểm tra.
 """
 from __future__ import annotations
 
+import json
 import os
 import sys
 import time
@@ -118,6 +121,60 @@ def simple(task, name):
     return np.sum([s * np.asarray(task.X[:, AT[k]]) for s, k in SIMPLE[name]], 0).astype(np.float32)
 
 
+# ---------- gộp nhiều bản ----------
+
+OTHER = ("điểm kỹ thuật", "asia20 đi kèm (không hoàn toàn sạch)")      # xem extra.py
+TREES, NETS = ("viet20", "rand20", "cat20"), ("form20", "form60", "form5")
+MIX = {      # gộp như phần mềm: xếp hạng từng bản trong ngày rồi cộng đều
+    "ba loại cây": TREES, "ba đầu ra transformer": NETS, "thiết kế hiện tại, học lại": NETS + TREES,
+    "transformer và tuyến tính": NETS + ("tuyến tính",), "cây và tuyến tính": TREES + ("tuyến tính",),
+    "cây không biến thị trường": ("viet20 bỏ biến thị trường", "rand20 bỏ biến thị trường", "cat20"),
+    "cây cộng gần đỉnh và dao động thấp": TREES + ("gần đỉnh và dao động thấp",) * 3, "cây cộng một nửa gần đỉnh và dao động thấp": TREES * 2 + ("gần đỉnh và dao động thấp",) * 3,
+    "thiết kế hiện tại cộng gần đỉnh và dao động thấp": NETS + TREES + ("gần đỉnh và dao động thấp",) * 6,
+    "cây nhiều nhãn": ("viet20", "rand20", "cat20", "viet20 nhãn 60 phiên", "viet20 nhãn chia dao động")}
+
+
+def points(task, name):
+    """Điểm của một bản theo tên: mốc đơn giản, bản đã huấn luyện, hoặc bản gộp."""
+    if name in SIMPLE:
+        return simple(task, name)
+    if name in MIX:
+        return np.sum([feats.dayrank(points(task, k), task.day) for k in MIX[name]], 0)
+    x = have(task.kind, name)
+    if x is None:
+        raise SystemExit(f"chưa có điểm của {name}")
+    return x
+
+
+def smooth(task, score, n):
+    """Trung bình điểm n phiên gần nhất của từng mã, phiên nào không được chấm thì bỏ qua."""
+    S, ok = np.zeros((task.P.T, task.P.N), np.float32), np.zeros((task.P.T, task.P.N), np.float32)
+    v = np.isfinite(score)
+    S[task.t[v], task.j[v]], ok[task.t[v], task.j[v]] = score[v], 1
+    a, b = (np.cumsum(np.vstack([np.zeros((1, task.P.N)), x]), 0) for x in (S, ok))
+    lo = np.maximum(np.arange(task.P.T) + 1 - n, 0)
+    out = (a[1:] - a[lo]) / np.maximum(b[1:] - b[lo], 1)
+    return np.where(v, out[task.t, task.j], np.nan).astype(np.float32)
+
+
+def sticky(score, ok, k=None, share=0.1, stay=0.3, every=20, least=5):
+    """Mã đang giữ chỉ bị thay khi rớt khỏi nhóm stay đứng đầu. Mỗi lịch đổi danh mục nhớ danh sách của riêng nó."""
+    memo = {}
+
+    def picks(t):
+        j = np.where(ok[t] & np.isfinite(score[t]))[0]
+        j = j[np.argsort(-score[t, j], kind="stable")]
+        n = k or max(least, int(round(len(j) * share)))
+        old = memo.get(t - every)
+        if old is not None:
+            safe = set(j[:max(n, int(round(len(j) * stay)))].tolist())
+            kept = [x for x in old if x in safe][:n]
+            j = np.array(kept + [x for x in j.tolist() if x not in set(kept)][:n - len(kept)], np.int64)
+        memo[t] = j[:n].tolist()
+        return j[:n], np.full(min(n, len(j)), 1.0 / max(n, 1))
+    return picks
+
+
 # ---------- chấm ----------
 
 class Judge:
@@ -125,7 +182,7 @@ class Judge:
 
     def __init__(self, task, start=20150101, end=None, trade=TRADE, market=None):
         P = task.P
-        self.task, self.a, self.b = task, P.row(start), P.T if end is None else P.row(end)
+        self.task, self.a, self.b = task, P.row(start) + 1, P.T if end is None else P.row(end)      # quyết ở phiên đầu của kỳ kiểm tra, khớp ở phiên sau
         self.M = market or sim.Market(P)
         self.ok = np.zeros((P.T, P.N), bool)
         self.ok[task.t, task.j] = True
@@ -146,9 +203,10 @@ class Judge:
     def ic(self, score):
         return stats.daily_ic(feats.dayrank(score, self.task.day), self.ics, self.task.day)[self.a:self.b]
 
-    def judge(self, name, score, part="1", log=True, every=20):
-        S = self.table(score)
-        ten, dec = self.run(sim.top(S, self.ok, k=10), every=every), self.run(sim.top(S, self.ok, share=0.1), every=every)
+    def judge(self, name, score, part="1", log=True, every=20, stay=None, ok=None):
+        S, ok = self.table(score), self.ok if ok is None else self.ok & ok
+        pick = (lambda **n: sim.top(S, ok, **n)) if stay is None else (lambda **n: sticky(S, ok, stay=stay, every=every, **n))
+        ten, dec = self.run(pick(k=10), every=every), self.run(pick(share=0.1), every=every)
         g, i = stats.growth(dec[0]), self.ic(score)
         out = {"ten": name, "tang": g, "ic_ngay": i, "nav10": ten[0], "navd": dec[0], "ic": float(np.nanmean(i)), "top10": stats.measure(*ten[:3], years=self.years), "nhom": stats.measure(*dec[:3], years=self.years),
                "hon": float((g - self.base).mean() * stats.YEAR)}
@@ -210,15 +268,117 @@ TRAIN = {
 }
 
 
+# ---------- chấm hàng loạt ----------
+
+GO = {      # cách giữ và cách chọn khác nhau trên cùng một điểm: (bản lấy điểm, tùy chọn)
+    "gộp, giữ tới khi rớt khỏi 30% đầu": {"stay": 0.3}, "gộp, giữ 40 phiên": {"every": 40}, "gộp, giữ 60 phiên": {"every": 60}, "gộp, đổi mỗi 10 phiên": {"every": 10},
+    "gộp, trung bình điểm 5 phiên": {"smooth": 5}, "gộp, bỏ một phần ba dao động mạnh nhất": {"calm": True}, "gộp, giữ 40 phiên và rớt khỏi 30% mới bán": {"every": 40, "stay": 0.3}}
+
+
+def box(kind):
+    p = data.HOME / "ket-qua" / "1" / kind
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def names(kind):
+    """Mọi bản chấm được với những điểm đang có, theo thứ tự: mốc, từng bản, bản gộp, cách giữ."""
+    got = {p.stem for p in (SCORES / kind).glob("*.npy")}
+    mixes = [k for k, v in MIX.items() if set(v) <= got | set(SIMPLE)]
+    return list(SIMPLE) + [k for k in [*TRAIN, *NETS, *OTHER] if k in got] + mixes + (list(GO) if lead(kind) in mixes else [])
+
+
+def lead(kind):
+    """Bản gộp dùng để thử các cách giữ: đủ sáu thành phần nếu đã có transformer."""
+    return "thiết kế hiện tại, học lại" if (SCORES / kind / "form20.npy").exists() else "ba loại cây"
+
+
+def judge_all(kind, want):
+    """Chấm các bản chưa có kết quả. Mỗi bản ghi ngay một file nên dừng lúc nào cũng được."""
+    todo = [k for k in (want or names(kind)) if not (box(kind) / f"{k}.npz").exists()]
+    if not todo:
+        return
+    q = Task(kind)
+    J = Judge(q)
+    if not (box(kind) / "mọi mã.npz").exists():
+        np.savez(box(kind) / "mọi mã.npz", tang=J.base, nav=J.all[0], so=json.dumps(stats.measure(*J.all[:3], years=J.years), ensure_ascii=False))
+    for name in todo:
+        began, o = time.time(), dict(GO.get(name, {}))
+        score = points(q, lead(kind) if name in GO else name)
+        if "smooth" in o:
+            score = smooth(q, score, o.pop("smooth"))
+        if o.pop("calm", False):
+            calm = np.zeros((q.P.T, q.P.N), bool)
+            calm[q.t, q.j] = np.asarray(q.X[:, AT["vol60"]]) < 1 / 6
+            o["ok"] = calm
+        r = J.judge(name, score, part="1" if kind == "that" else f"1 {kind}", **o)
+        np.savez(box(kind) / f"{name}.npz", tang=r["tang"], ic=r["ic_ngay"], nav10=r["nav10"], navd=r["navd"], so=json.dumps({k: r[k] for k in ("ten", "ic", "hon", "nhom", "top10")}, ensure_ascii=False))
+        print(f"{name}: hơn mọi mã {r['hon'] * 100:+.1f}% mỗi năm, IC {r['ic']:.3f}, {time.time() - began:.0f} giây", flush=True)
+
+
+def results(kind):
+    out = {}
+    for name in names(kind):
+        p = box(kind) / f"{name}.npz"
+        if p.exists():
+            with np.load(p) as z:
+                out[name] = {**json.loads(str(z["so"])), "tang": z["tang"], "ic_ngay": z["ic"]}
+    return out
+
+
+def table(kind):
+    R = results(kind)
+    base = np.load(box(kind) / "mọi mã.npz")
+    k = json.loads(str(base["so"]))
+    print(f"{kind}: rổ mọi mã {k['lai'] * 100:.1f}% mỗi năm, Sharpe {k['sharpe']:.2f}, sụt {k['sut'] * 100:.0f}%, vòng quay {k['vong_quay']:.1f}")
+    show(list(R.values()))
+    v = stats.versus(np.stack([r["tang"] - base["tang"] for r in R.values()], 1), list(R), scale=stats.YEAR)
+    print(f"\nHơn rổ mọi mã, lãi kép mỗi năm sau phí. Đã trừ phần may của {len(R)} bản:")
+    for r in sorted(v, key=lambda r: -r["hon"]):
+        print(f"{r['ten'][:46]:46s} {r['hon'] * 100:+6.1f}%  [{r['thap'] * 100:+5.1f}, {r['cao'] * 100:+5.1f}]  p một {r['p_mot']:.3f}  p cả bộ {r['p_nhieu']:.3f}  còn lại {r['con_lai'] * 100:+5.1f}%")
+
+
+def sharpe_gap(a, b, block=stats.BLOCK, times=stats.TIMES):
+    """Chênh lệch Sharpe giữa hai bản trên cùng các phiên bốc lại: (chênh, thấp, cao, xác suất a không hơn b)."""
+    W = stats._counts(len(a), block, times)
+    f = lambda x: (W @ x / len(x)) / np.sqrt(np.maximum(W @ (x * x) / len(x) - (W @ x / len(x)) ** 2, 1e-18)) * np.sqrt(stats.YEAR)
+    d, now = f(a) - f(b), (a.mean() / a.std() - b.mean() / b.std()) * np.sqrt(stats.YEAR)
+    return float(now), float(np.quantile(d, 0.05)), float(np.quantile(d, 0.95)), float(np.mean(d <= 0))
+
+
+def against(kind, ref, want=()):
+    """So từng bản với một mốc, trên nhóm 10% và Top 10: lãi, Sharpe, mức sụt, và từng năm."""
+    R, P = results(kind), data.Panel()
+    dates = P.dates[P.row(20150101) + 1:]
+    nav = {k: {b: np.load(box(kind) / f"{k}.npz")[b] for b in ("navd", "nav10")} for k in [ref, *(want or [k for k in R if k != ref])]}
+    for b, label in (("navd", "nhóm 10%"), ("nav10", "Top 10")):
+        G = {k: stats.growth(v[b]) for k, v in nav.items()}
+        names = [k for k in nav if k != ref]
+        print(f"\n{label}: mỗi bản so với “{ref}”")
+        for r in sorted(stats.versus(np.stack([G[k] - G[ref] for k in names], 1), names, scale=stats.YEAR), key=lambda r: -r["hon"]):
+            z = sharpe_gap(G[r["ten"]], G[ref])
+            print(f"{r['ten'][:44]:44s} lãi {r['hon'] * 100:+5.1f}% [{r['thap'] * 100:+5.1f}, {r['cao'] * 100:+5.1f}] p một {r['p_mot']:.3f} p cả bộ {r['p_nhieu']:.3f} | Sharpe {z[0]:+.2f} [{z[1]:+.2f}, {z[2]:+.2f}] | sụt {R[r['ten']]['nhom' if b == 'navd' else 'top10']['sut'] * 100:.0f}% so với {R[ref]['nhom' if b == 'navd' else 'top10']['sut'] * 100:.0f}%")
+    if want:
+        print("\nLãi từng năm của Top 10:")
+        for k, v in nav.items():
+            print(f"{k[:44]:44s}", {y: f"{x * 100:.0f}%" for y, x in stats.by_year(v["nav10"], dates).items()})
+
+
 def main(args):
+    kind = args[1]
     if args[0] == "cay":
-        kind = args[1]
         q = Task(kind)
         for name in args[2:]:
             if have(kind, name) is None:
                 began = time.time()
                 keep(kind, name, TRAIN[name](q))
                 print(f"xong {name} trong {time.time() - began:.0f} giây", flush=True)
+    elif args[0] == "cham":
+        judge_all(kind, args[2:])
+    elif args[0] == "bang":
+        table(kind)
+    elif args[0] == "so":
+        against(kind, args[2], args[3:])
 
 
 if __name__ == "__main__":

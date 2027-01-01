@@ -1,0 +1,475 @@
+{"luc": "2027-01-01 04:18", "phan": "3 VN-Index", "ban": "biến động 60 phiên", "sai_so_so_voi_moc": 1.0, "trung_20": 0.871, "ghi_chu": "lần chạy đầu, bị lỗi dữ liệu: trước 2009 nguồn ghi giá cao và thấp bằng giá đóng cửa"}
+{"luc": "2027-01-01 04:18", "phan": "3 VN-Index", "ban": "biến động 20 phiên", "sai_so_so_voi_moc": 1.0173, "trung_20": 0.869, "ghi_chu": "lần chạy đầu, bị lỗi dữ liệu: trước 2009 nguồn ghi giá cao và thấp bằng giá đóng cửa"}
+{"luc": "2027-01-01 04:18", "phan": "3 VN-Index", "ban": "trung bình lũy thừa 0,94", "sai_so_so_voi_moc": 0.9954, "trung_20": 0.867, "ghi_chu": "lần chạy đầu, bị lỗi dữ liệu: trước 2009 nguồn ghi giá cao và thấp bằng giá đóng cửa"}
+{"luc": "2027-01-01 04:18", "phan": "3 VN-Index", "ban": "bản hiện tại (HAR)", "sai_so_so_voi_moc": 0.9707, "trung_20": 0.885, "ghi_chu": "lần chạy đầu, bị lỗi dữ liệu: trước 2009 nguồn ghi giá cao và thấp bằng giá đóng cửa"}
+{"luc": "2027-01-01 04:18", "phan": "3 VN-Index", "ban": "HAR và dao động cao thấp", "sai_so_so_voi_moc": 0.9468, "trung_20": 0.868, "ghi_chu": "lần chạy đầu, bị lỗi dữ liệu: trước 2009 nguồn ghi giá cao và thấp bằng giá đóng cửa"}
+{"luc": "2027-01-01 04:18", "phan": "3 VN-Index", "ban": "HAR, phân vị theo mức biến động", "sai_so_so_voi_moc": 0.9774, "trung_20": 0.873, "ghi_chu": "lần chạy đầu, bị lỗi dữ liệu: trước 2009 nguồn ghi giá cao và thấp bằng giá đóng cửa"}
+{"luc": "2027-01-01 04:19", "phan": "3 VN-Index", "ban": "bản hiện tại, chỉ học từ 2007", "sai_so_so_voi_moc": 0.9937, "trung_20": 0.828, "ghi_chu": "dò thêm khi tìm lỗi dữ liệu, so với mốc cũng học từ 2007"}
+{"luc": "2027-01-01 04:19", "phan": "3 VN-Index", "ban": "HAR và dao động cao thấp, chỉ học từ 2007", "sai_so_so_voi_moc": 0.9822, "trung_20": 0.825, "ghi_chu": "dò thêm khi tìm lỗi dữ liệu, so với mốc cũng học từ 2007"}
+{"luc": "2027-01-01 04:20", "phan": "3 VN-Index", "ban": "biến động 60 phiên", "sai_so_so_voi_moc": 1.0, "trung_20": 0.879}
+{"luc": "2027-01-01 04:20", "phan": "3 VN-Index", "ban": "biến động 20 phiên", "sai_so_so_voi_moc": 1.01603, "trung_20": 0.881}
+{"luc": "2027-01-01 04:20", "phan": "3 VN-Index", "ban": "trung bình lũy thừa 0,94", "sai_so_so_voi_moc": 0.99477, "trung_20": 0.882}
+{"luc": "2027-01-01 04:20", "phan": "3 VN-Index", "ban": "bản hiện tại (HAR)", "sai_so_so_voi_moc": 0.96213, "trung_20": 0.885}
+{"luc": "2027-01-01 04:20", "phan": "3 VN-Index", "ban": "HAR và dao động cao thấp", "sai_so_so_voi_moc": 0.93264, "trung_20": 0.821}
+{"luc": "2027-01-01 04:20", "phan": "3 VN-Index", "ban": "HAR, phân vị theo mức biến động", "sai_so_so_voi_moc": 0.96875, "trung_20": 0.873}
+{"luc": "2027-01-01 04:20", "phan": "3 VN-Index", "ban": "bản hiện tại, chỉ học từ 2009", "sai_so_so_voi_moc": 0.93652, "trung_20": 0.818}
+{"luc": "2027-01-01 04:20", "phan": "3 VN-Index", "ban": "biến động 60 phiên, chỉ học từ 2009", "sai_so_so_voi_moc": 0.94797, "trung_20": 0.817}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "tỷ lệ tăng trung bình", "brier": 0.2482, "hon_moc": 0.0}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "tỷ lệ tăng sáu năm gần nhất", "brier": 0.24426, "hon_moc": 0.01588}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "trên hay dưới MA200", "brier": 0.25014, "hon_moc": -0.0078}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "đà 60 phiên dương hay âm", "brier": 0.25005, "hon_moc": -0.00744}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "logistic: MA200, đà 60, biến động", "brier": NaN, "hon_moc": NaN}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "phòng họp thị trường (bản hiện tại)", "brier": 0.2411, "hon_moc": 0.02862}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "riêng ghế xu-huong", "brier": 0.24167, "hon_moc": 0.02631}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "riêng ghế nganh", "brier": 0.24166, "hon_moc": 0.02636}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "riêng ghế vi-mo", "brier": 0.24104, "hon_moc": 0.02887}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "riêng ghế tien-le", "brier": 0.23838, "hon_moc": 0.03958}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "điểm xu hướng năm bậc (bản hiện tại)", "brier": 0.24124, "hon_moc": 0.02805}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "logistic: độ rộng, vĩ mô, biến động", "brier": 0.24423, "hon_moc": 0.01602}
+{"luc": "2027-01-01 04:25", "phan": "4 biến động", "ban": "biến động 60 phiên", "sai_so": 0.28471, "hon_moc": 0.0}
+{"luc": "2027-01-01 04:25", "phan": "4 biến động", "ban": "bản hiện tại (HAR và độ phân tán)", "sai_so": 0.25065, "hon_moc": 0.11963}
+{"luc": "2027-01-01 04:25", "phan": "4 biến động", "ban": "HAR không có độ phân tán", "sai_so": 0.2466, "hon_moc": 0.13384}
+{"luc": "2027-01-01 04:25", "phan": "4 biến động", "ban": "trung bình lũy thừa", "sai_so": 0.23856, "hon_moc": 0.1621}
+{"luc": "2027-01-01 04:25", "phan": "4 biến động", "ban": "chỉ trạng thái Markov", "sai_so": 0.31643, "hon_moc": -0.11142}
+{"luc": "2027-01-01 04:25", "phan": "4 biến động", "ban": "HAR, phân tán và trạng thái Markov", "sai_so": 0.25116, "hon_moc": 0.11784}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "tỷ lệ tăng trung bình từ 2008", "brier": 0.2418, "hon_moc": 0.0}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "tỷ lệ tăng trung bình", "brier": 0.24746, "hon_moc": -0.02339}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "tỷ lệ tăng sáu năm gần nhất", "brier": 0.24426, "hon_moc": -0.01016}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "trên hay dưới MA200", "brier": 0.24978, "hon_moc": -0.03298}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "đà 60 phiên dương hay âm", "brier": 0.24948, "hon_moc": -0.03173}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "logistic: MA200, đà 60, biến động", "brier": 0.24902, "hon_moc": -0.02986}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "phòng họp thị trường (bản hiện tại)", "brier": 0.2411, "hon_moc": 0.00292}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "riêng ghế xu-huong", "brier": 0.24167, "hon_moc": 0.00054}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "riêng ghế nganh", "brier": 0.24166, "hon_moc": 0.0006}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "riêng ghế vi-mo", "brier": 0.24104, "hon_moc": 0.00317}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "riêng ghế tien-le", "brier": 0.23838, "hon_moc": 0.01417}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "điểm xu hướng năm bậc (bản hiện tại)", "brier": 0.24124, "hon_moc": 0.00234}
+{"luc": "2027-01-01 04:25", "phan": "4 xác suất tăng", "ban": "logistic: độ rộng, vĩ mô, biến động", "brier": 0.24423, "hon_moc": -0.01002}
+{"luc": "2027-01-01 04:25", "phan": "4 biến động", "ban": "biến động 60 phiên", "sai_so": 0.28471, "hon_moc": 0.0}
+{"luc": "2027-01-01 04:25", "phan": "4 biến động", "ban": "bản hiện tại (HAR và độ phân tán)", "sai_so": 0.25065, "hon_moc": 0.11963}
+{"luc": "2027-01-01 04:25", "phan": "4 biến động", "ban": "HAR không có độ phân tán", "sai_so": 0.2466, "hon_moc": 0.13384}
+{"luc": "2027-01-01 04:25", "phan": "4 biến động", "ban": "trung bình lũy thừa", "sai_so": 0.23856, "hon_moc": 0.1621}
+{"luc": "2027-01-01 04:25", "phan": "4 biến động", "ban": "chỉ trạng thái Markov", "sai_so": 0.31643, "hon_moc": -0.11142}
+{"luc": "2027-01-01 04:25", "phan": "4 biến động", "ban": "HAR, phân tán và trạng thái Markov", "sai_so": 0.25116, "hon_moc": 0.11784}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "đà 12 tháng bỏ tháng cuối", "ic": 0.03531, "hon_moi_ma": -0.09694, "lai_nhom": -0.0607, "sut_nhom": -0.7276, "lai_top10": -0.0855, "sharpe_top10": -0.1811, "sut_top10": -0.8006}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "đà 6 tháng", "ic": 0.04484, "hon_moi_ma": -0.04677, "lai_nhom": -0.0122, "sut_nhom": -0.6985, "lai_top10": -0.0618, "sharpe_top10": -0.0739, "sut_top10": -0.8119}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "đà 3 tháng", "ic": 0.03999, "hon_moi_ma": -0.02103, "lai_nhom": 0.0135, "sut_nhom": -0.6974, "lai_top10": -0.0011, "sharpe_top10": 0.1447, "sut_top10": -0.7595}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "đảo chiều 5 phiên", "ic": -0.01771, "hon_moi_ma": -0.29448, "lai_nhom": -0.2285, "sut_nhom": -0.9517, "lai_top10": -0.2714, "sharpe_top10": -0.9337, "sut_top10": -0.9712}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "đảo chiều 20 phiên", "ic": -0.02497, "hon_moi_ma": -0.32933, "lai_nhom": -0.2554, "sut_nhom": -0.9706, "lai_top10": -0.3, "sharpe_top10": -1.054, "sut_top10": -0.9836}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "dao động thấp", "ic": 0.08644, "hon_moi_ma": 0.01708, "lai_nhom": 0.0527, "sut_nhom": -0.3834, "lai_top10": 0.0328, "sharpe_top10": 0.3189, "sut_top10": -0.4103}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "gần đỉnh 52 tuần", "ic": 0.09379, "hon_moi_ma": 0.10564, "lai_nhom": 0.1506, "sut_nhom": -0.4887, "lai_top10": 0.1127, "sharpe_top10": 0.6059, "sut_top10": -0.5589}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "thanh khoản thấp", "ic": -0.00076, "hon_moi_ma": -0.08016, "lai_nhom": -0.0446, "sut_nhom": -0.6904, "lai_top10": -0.0584, "sharpe_top10": -0.1442, "sut_top10": -0.7232}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "đà 12 tháng và dao động thấp", "ic": 0.09299, "hon_moi_ma": 0.05484, "lai_nhom": 0.0932, "sut_nhom": -0.4858, "lai_top10": 0.0822, "sharpe_top10": 0.5622, "sut_top10": -0.4953}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "gần đỉnh và dao động thấp", "ic": 0.11101, "hon_moi_ma": 0.11683, "lai_nhom": 0.1632, "sut_nhom": -0.3494, "lai_top10": 0.1426, "sharpe_top10": 1.0193, "sut_top10": -0.3193}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "đà, gần đỉnh, dao động thấp", "ic": 0.10462, "hon_moi_ma": 0.09718, "lai_nhom": 0.1405, "sut_nhom": -0.4379, "lai_top10": 0.1335, "sharpe_top10": 0.8426, "sut_top10": -0.466}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "viet20", "ic": 0.14101, "hon_moi_ma": 0.12683, "lai_nhom": 0.175, "sut_nhom": -0.5447, "lai_top10": 0.1904, "sharpe_top10": 0.9295, "sut_top10": -0.5385}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "rand20", "ic": 0.14411, "hon_moi_ma": 0.12967, "lai_nhom": 0.1782, "sut_nhom": -0.5556, "lai_top10": 0.1959, "sharpe_top10": 0.9574, "sut_top10": -0.5388}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "cat20", "ic": 0.12761, "hon_moi_ma": 0.11686, "lai_nhom": 0.1636, "sut_nhom": -0.4776, "lai_top10": 0.192, "sharpe_top10": 1.0028, "sut_top10": -0.4454}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "tuyến tính", "ic": 0.11969, "hon_moi_ma": 0.07476, "lai_nhom": 0.1153, "sut_nhom": -0.4637, "lai_top10": 0.1185, "sharpe_top10": 0.7327, "sut_top10": -0.4585}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "tuyến tính 12 đặc trưng", "ic": 0.10776, "hon_moi_ma": 0.05484, "lai_nhom": 0.0932, "sut_nhom": -0.4271, "lai_top10": 0.093, "sharpe_top10": 0.6834, "sut_top10": -0.4074}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "viet20 bỏ biến thị trường", "ic": 0.1303, "hon_moi_ma": 0.11507, "lai_nhom": 0.1614, "sut_nhom": -0.4612, "lai_top10": 0.1687, "sharpe_top10": 0.9156, "sut_top10": -0.4422}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "rand20 bỏ biến thị trường", "ic": 0.13102, "hon_moi_ma": 0.12206, "lai_nhom": 0.1695, "sut_nhom": -0.4623, "lai_top10": 0.185, "sharpe_top10": 0.9902, "sut_top10": -0.4389}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "viet20 nhãn 60 phiên", "ic": 0.1229, "hon_moi_ma": 0.10128, "lai_nhom": 0.1454, "sut_nhom": -0.4746, "lai_top10": 0.1478, "sharpe_top10": 0.7944, "sut_top10": -0.4622}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "viet20 nhãn chia dao động", "ic": 0.13597, "hon_moi_ma": 0.12787, "lai_nhom": 0.1762, "sut_nhom": -0.5267, "lai_top10": 0.1891, "sharpe_top10": 0.9326, "sut_top10": -0.5068}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "viet20 học 6 năm gần nhất", "ic": 0.13233, "hon_moi_ma": 0.11671, "lai_nhom": 0.1631, "sut_nhom": -0.6831, "lai_top10": 0.1852, "sharpe_top10": 0.8233, "sut_top10": -0.6801}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "viet20 chỉ học mã còn niêm yết", "ic": 0.13896, "hon_moi_ma": 0.12293, "lai_nhom": 0.1704, "sut_nhom": -0.5664, "lai_top10": 0.1899, "sharpe_top10": 0.9192, "sut_top10": -0.5537}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "viet20 chỉ học mã từ 5 tỷ", "ic": 0.12803, "hon_moi_ma": 0.12511, "lai_nhom": 0.173, "sut_nhom": -0.6083, "lai_top10": 0.188, "sharpe_top10": 0.8814, "sut_top10": -0.5986}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "ba loại cây", "ic": 0.14099, "hon_moi_ma": 0.12995, "lai_nhom": 0.1786, "sut_nhom": -0.5143, "lai_top10": 0.2014, "sharpe_top10": 1.0042, "sut_top10": -0.5086}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "cây và tuyến tính", "ic": 0.14044, "hon_moi_ma": 0.12107, "lai_nhom": 0.1682, "sut_nhom": -0.4774, "lai_top10": 0.1882, "sharpe_top10": 0.9926, "sut_top10": -0.4407}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "cây không biến thị trường", "ic": 0.13146, "hon_moi_ma": 0.12135, "lai_nhom": 0.1687, "sut_nhom": -0.4612, "lai_top10": 0.1839, "sharpe_top10": 0.9833, "sut_top10": -0.4392}
+{"luc": "2027-01-01 04:28", "phan": "1", "ban": "cây nhiều nhãn", "ic": 0.14097, "hon_moi_ma": 0.12928, "lai_nhom": 0.1777, "sut_nhom": -0.487, "lai_top10": 0.1973, "sharpe_top10": 0.993, "sut_top10": -0.4775}
+{"luc": "2027-01-01 04:29", "phan": "1", "ban": "gộp, giữ tới khi rớt khỏi 30% đầu", "ic": 0.14099, "hon_moi_ma": 0.13678, "lai_nhom": 0.1867, "sut_nhom": -0.5118, "lai_top10": 0.1992, "sharpe_top10": 1.0181, "sut_top10": -0.5004}
+{"luc": "2027-01-01 04:29", "phan": "1", "ban": "gộp, giữ 40 phiên", "ic": 0.14099, "hon_moi_ma": 0.12094, "lai_nhom": 0.168, "sut_nhom": -0.5121, "lai_top10": 0.1716, "sharpe_top10": 0.8934, "sut_top10": -0.5036}
+{"luc": "2027-01-01 04:29", "phan": "1", "ban": "gộp, giữ 60 phiên", "ic": 0.14099, "hon_moi_ma": 0.11936, "lai_nhom": 0.1665, "sut_nhom": -0.4973, "lai_top10": 0.1661, "sharpe_top10": 0.8837, "sut_top10": -0.502}
+{"luc": "2027-01-01 04:29", "phan": "1", "ban": "gộp, đổi mỗi 10 phiên", "ic": 0.14099, "hon_moi_ma": 0.12524, "lai_nhom": 0.1732, "sut_nhom": -0.5145, "lai_top10": 0.2117, "sharpe_top10": 1.0284, "sut_top10": -0.5155}
+{"luc": "2027-01-01 04:29", "phan": "1", "ban": "gộp, trung bình điểm 5 phiên", "ic": 0.13793, "hon_moi_ma": 0.12214, "lai_nhom": 0.1694, "sut_nhom": -0.5059, "lai_top10": 0.1923, "sharpe_top10": 0.9773, "sut_top10": -0.4911}
+{"luc": "2027-01-01 04:29", "phan": "1", "ban": "gộp, bỏ một phần ba dao động mạnh nhất", "ic": 0.14099, "hon_moi_ma": 0.13285, "lai_nhom": 0.1823, "sut_nhom": -0.4897, "lai_top10": 0.2096, "sharpe_top10": 1.0633, "sut_top10": -0.4789}
+{"luc": "2027-01-01 04:29", "phan": "1", "ban": "gộp, giữ 40 phiên và rớt khỏi 30% mới bán", "ic": 0.14099, "hon_moi_ma": 0.12091, "lai_nhom": 0.1679, "sut_nhom": -0.5014, "lai_top10": 0.1683, "sharpe_top10": 0.9012, "sut_top10": -0.4934}
+{"luc": "2027-01-01 04:31", "phan": "1 đối chiếu", "ban": "that: theo luật đo: mua từ 5 tỷ, phí thật, trần sàn, đủ mã đã hủy", "lai_top10": 0.2014, "sut_top10": -0.5086, "lai_moi_ma": 0.0348, "sut_moi_ma": -0.6433}
+{"luc": "2027-01-01 04:31", "phan": "1 đối chiếu", "ban": "that: chỉ các mã có trong danh sách ngành của phần mềm", "lai_top10": 0.2123, "sut_top10": -0.5086, "lai_moi_ma": 0.039, "sut_moi_ma": -0.6429}
+{"luc": "2027-01-01 04:31", "phan": "1 đối chiếu", "ban": "that: chỉ các mã còn niêm yết tới nay", "lai_top10": 0.2194, "sut_top10": -0.4993, "lai_moi_ma": 0.0527, "sut_moi_ma": -0.6334}
+{"luc": "2027-01-01 04:31", "phan": "1 đối chiếu", "ban": "that: chỉ nhóm 204 mã gốc", "lai_top10": 0.2668, "sut_top10": -0.4852, "lai_moi_ma": 0.145, "sut_moi_ma": -0.5687}
+{"luc": "2027-01-01 04:31", "phan": "1 đối chiếu", "ban": "that: mã ngừng giao dịch mất trắng thay vì còn một nửa", "lai_top10": 0.1903, "sut_top10": -0.5086, "lai_moi_ma": 0.0321, "sut_moi_ma": -0.6458}
+{"luc": "2027-01-01 04:31", "phan": "1 đối chiếu", "ban": "that: mua cả mã từ 1 tỷ", "lai_top10": 0.2626, "sut_top10": -0.4937, "lai_moi_ma": 0.0688, "sut_moi_ma": -0.6295}
+{"luc": "2027-01-01 04:31", "phan": "1 đối chiếu", "ban": "that: phí gộp 0,6% mỗi vòng, không xét trần sàn", "lai_top10": 0.2356, "sut_top10": -0.5125, "lai_moi_ma": 0.0452, "sut_moi_ma": -0.6418}
+{"luc": "2027-01-01 04:31", "phan": "1 đối chiếu", "ban": "that: mua từ 1 tỷ, danh sách của phần mềm, phí gộp, không trần sàn", "lai_top10": 0.3154, "sut_top10": -0.4919, "lai_moi_ma": 0.0844, "sut_moi_ma": -0.6271}
+{"luc": "2027-01-01 04:31", "phan": "1 đối chiếu", "ban": "that: trượt giá thêm 0,2% mỗi chiều", "lai_top10": 0.1609, "sut_top10": -0.5198, "lai_moi_ma": 0.0263, "sut_moi_ma": -0.6458}
+{"luc": "2027-01-01 04:32", "phan": "1 đối chiếu", "ban": "that: đúng cách cũ, mua từ 1 tỷ", "lai_top10": NaN, "sut_top10": -0.34985, "lai_moi_ma": NaN, "sut_moi_ma": -0.55658}
+{"luc": "2027-01-01 04:32", "phan": "1 đối chiếu", "ban": "that: đúng cách cũ, mua từ 5 tỷ", "lai_top10": NaN, "sut_top10": -0.38014, "lai_moi_ma": NaN, "sut_moi_ma": -0.57059}
+{"luc": "2027-01-01 04:32", "phan": "1 đối chiếu", "ban": "that: cách cũ nhưng đủ mã đã hủy, mua từ 1 tỷ", "lai_top10": NaN, "sut_top10": -0.34985, "lai_moi_ma": NaN, "sut_moi_ma": -0.55647}
+{"luc": "2027-01-01 04:32", "phan": "1 đối chiếu", "ban": "nhu-cu: theo luật đo: mua từ 5 tỷ, phí thật, trần sàn, đủ mã đã hủy", "lai_top10": 0.1703, "sut_top10": -0.5225, "lai_moi_ma": -0.0037, "sut_moi_ma": -0.6507}
+{"luc": "2027-01-01 04:32", "phan": "1 đối chiếu", "ban": "nhu-cu: chỉ các mã có trong danh sách ngành của phần mềm", "lai_top10": 0.1814, "sut_top10": -0.5225, "lai_moi_ma": 0.0008, "sut_moi_ma": -0.6502}
+{"luc": "2027-01-01 04:32", "phan": "1 đối chiếu", "ban": "nhu-cu: chỉ các mã còn niêm yết tới nay", "lai_top10": 0.1852, "sut_top10": -0.5212, "lai_moi_ma": 0.0169, "sut_moi_ma": -0.6399}
+{"luc": "2027-01-01 04:32", "phan": "1 đối chiếu", "ban": "nhu-cu: chỉ nhóm 204 mã gốc", "lai_top10": 0.2361, "sut_top10": -0.5011, "lai_moi_ma": 0.1232, "sut_moi_ma": -0.5684}
+{"luc": "2027-01-01 04:32", "phan": "1 đối chiếu", "ban": "nhu-cu: mã ngừng giao dịch mất trắng thay vì còn một nửa", "lai_top10": 0.1584, "sut_top10": -0.5225, "lai_moi_ma": -0.0072, "sut_moi_ma": -0.6534}
+{"luc": "2027-01-01 04:32", "phan": "1 đối chiếu", "ban": "nhu-cu: mua cả mã từ 1 tỷ", "lai_top10": 0.2055, "sut_top10": -0.5202, "lai_moi_ma": 0.035, "sut_moi_ma": -0.6404}
+{"luc": "2027-01-01 04:32", "phan": "1 đối chiếu", "ban": "nhu-cu: phí gộp 0,6% mỗi vòng, không xét trần sàn", "lai_top10": 0.2039, "sut_top10": -0.5238, "lai_moi_ma": 0.0074, "sut_moi_ma": -0.6493}
+{"luc": "2027-01-01 04:32", "phan": "1 đối chiếu", "ban": "nhu-cu: mua từ 1 tỷ, danh sách của phần mềm, phí gộp, không trần sàn", "lai_top10": 0.257, "sut_top10": -0.5201, "lai_moi_ma": 0.0517, "sut_moi_ma": -0.6376}
+{"luc": "2027-01-01 04:32", "phan": "1 đối chiếu", "ban": "nhu-cu: trượt giá thêm 0,2% mỗi chiều", "lai_top10": 0.1339, "sut_top10": -0.5371, "lai_moi_ma": -0.0124, "sut_moi_ma": -0.6536}
+{"luc": "2027-01-01 04:32", "phan": "1 đối chiếu", "ban": "nhu-cu: đúng cách cũ, mua từ 1 tỷ", "lai_top10": NaN, "sut_top10": -0.3763, "lai_moi_ma": NaN, "sut_moi_ma": -0.5685}
+{"luc": "2027-01-01 04:32", "phan": "1 đối chiếu", "ban": "nhu-cu: đúng cách cũ, mua từ 5 tỷ", "lai_top10": NaN, "sut_top10": -0.40071, "lai_moi_ma": NaN, "sut_moi_ma": -0.59967}
+{"luc": "2027-01-01 04:32", "phan": "1 đối chiếu", "ban": "nhu-cu: cách cũ nhưng đủ mã đã hủy, mua từ 1 tỷ", "lai_top10": NaN, "sut_top10": -0.3763, "lai_moi_ma": NaN, "sut_moi_ma": -0.56837}
+{"luc": "2027-01-01 04:32", "phan": "1", "ban": "ghi chú", "ghi_chu": "Các dòng phần 1 phía trên lệch nhẹ: ngày quyết định đầu tiên rơi vào phiên cuối 2014 nên mọi lịch đứng ngoài tới kỳ đổi đầu tiên. Đã sửa và chấm lại toàn bộ, tên bản giữ nguyên."}
+{"luc": "2027-01-01 04:32", "phan": "1", "ban": "đà 12 tháng bỏ tháng cuối", "ic": 0.03526, "hon_moi_ma": -0.09937, "lai_nhom": -0.0616, "sut_nhom": -0.7275, "lai_top10": -0.0873, "sharpe_top10": -0.1879, "sut_top10": -0.8006}
+{"luc": "2027-01-01 04:32", "phan": "1", "ban": "đà 6 tháng", "ic": 0.04476, "hon_moi_ma": -0.05048, "lai_nhom": -0.0145, "sut_nhom": -0.6985, "lai_top10": -0.0629, "sharpe_top10": -0.0777, "sut_top10": -0.8119}
+{"luc": "2027-01-01 04:32", "phan": "1", "ban": "đà 3 tháng", "ic": 0.03995, "hon_moi_ma": -0.02131, "lai_nhom": 0.0146, "sut_nhom": -0.6974, "lai_top10": -0.0007, "sharpe_top10": 0.1461, "sut_top10": -0.7595}
+{"luc": "2027-01-01 04:32", "phan": "1", "ban": "đảo chiều 5 phiên", "ic": -0.01777, "hon_moi_ma": -0.29606, "lai_nhom": -0.2287, "sut_nhom": -0.9519, "lai_top10": -0.2709, "sharpe_top10": -0.9304, "sut_top10": -0.9714}
+{"luc": "2027-01-01 04:32", "phan": "1", "ban": "đảo chiều 20 phiên", "ic": -0.02495, "hon_moi_ma": -0.33221, "lai_nhom": -0.2565, "sut_nhom": -0.9706, "lai_top10": -0.3001, "sharpe_top10": -1.0544, "sut_top10": -0.9836}
+{"luc": "2027-01-01 04:32", "phan": "1", "ban": "dao động thấp", "ic": 0.08644, "hon_moi_ma": 0.01621, "lai_nhom": 0.0532, "sut_nhom": -0.3834, "lai_top10": 0.0326, "sharpe_top10": 0.3174, "sut_top10": -0.4103}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "gần đỉnh 52 tuần", "ic": 0.09372, "hon_moi_ma": 0.10475, "lai_nhom": 0.1511, "sut_nhom": -0.4887, "lai_top10": 0.1154, "sharpe_top10": 0.617, "sut_top10": -0.5589}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "thanh khoản thấp", "ic": -0.00078, "hon_moi_ma": -0.08256, "lai_nhom": -0.0456, "sut_nhom": -0.6904, "lai_top10": -0.0589, "sharpe_top10": -0.1467, "sut_top10": -0.7232}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "đà 12 tháng và dao động thấp", "ic": 0.09293, "hon_moi_ma": 0.05459, "lai_nhom": 0.0944, "sut_nhom": -0.4858, "lai_top10": 0.0843, "sharpe_top10": 0.5738, "sut_top10": -0.4953}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "gần đỉnh và dao động thấp", "ic": 0.11097, "hon_moi_ma": 0.11579, "lai_nhom": 0.1636, "sut_nhom": -0.3494, "lai_top10": 0.1433, "sharpe_top10": 1.0226, "sut_top10": -0.3193}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "đà, gần đỉnh, dao động thấp", "ic": 0.10455, "hon_moi_ma": 0.09807, "lai_nhom": 0.1431, "sut_nhom": -0.4379, "lai_top10": 0.1347, "sharpe_top10": 0.8491, "sut_top10": -0.466}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "viet20", "ic": 0.14096, "hon_moi_ma": 0.13072, "lai_nhom": 0.1812, "sut_nhom": -0.5447, "lai_top10": 0.1965, "sharpe_top10": 0.9526, "sut_top10": -0.5385}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "rand20", "ic": 0.14406, "hon_moi_ma": 0.13323, "lai_nhom": 0.184, "sut_nhom": -0.5556, "lai_top10": 0.2011, "sharpe_top10": 0.9772, "sut_top10": -0.5388}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "cat20", "ic": 0.12758, "hon_moi_ma": 0.12152, "lai_nhom": 0.1706, "sut_nhom": -0.4776, "lai_top10": 0.198, "sharpe_top10": 1.0264, "sut_top10": -0.4454}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "tuyến tính", "ic": 0.11963, "hon_moi_ma": 0.0783, "lai_nhom": 0.1208, "sut_nhom": -0.4637, "lai_top10": 0.123, "sharpe_top10": 0.7545, "sut_top10": -0.4585}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "tuyến tính 12 đặc trưng", "ic": 0.1077, "hon_moi_ma": 0.05816, "lai_nhom": 0.0984, "sut_nhom": -0.4271, "lai_top10": 0.0975, "sharpe_top10": 0.7102, "sut_top10": -0.4074}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "viet20 bỏ biến thị trường", "ic": 0.13024, "hon_moi_ma": 0.11777, "lai_nhom": 0.1661, "sut_nhom": -0.4612, "lai_top10": 0.1745, "sharpe_top10": 0.9403, "sut_top10": -0.4422}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "rand20 bỏ biến thị trường", "ic": 0.13096, "hon_moi_ma": 0.12432, "lai_nhom": 0.1737, "sut_nhom": -0.4623, "lai_top10": 0.189, "sharpe_top10": 1.0062, "sut_top10": -0.4389}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "viet20 nhãn 60 phiên", "ic": 0.12285, "hon_moi_ma": 0.10352, "lai_nhom": 0.1495, "sut_nhom": -0.4746, "lai_top10": 0.152, "sharpe_top10": 0.8123, "sut_top10": -0.4622}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "viet20 nhãn chia dao động", "ic": 0.13587, "hon_moi_ma": 0.13096, "lai_nhom": 0.1814, "sut_nhom": -0.5267, "lai_top10": 0.1937, "sharpe_top10": 0.9502, "sut_top10": -0.5068}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "viet20 học 6 năm gần nhất", "ic": 0.13226, "hon_moi_ma": 0.12085, "lai_nhom": 0.1696, "sut_nhom": -0.6831, "lai_top10": 0.1903, "sharpe_top10": 0.8403, "sut_top10": -0.6801}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "viet20 chỉ học mã còn niêm yết", "ic": 0.13889, "hon_moi_ma": 0.12615, "lai_nhom": 0.1758, "sut_nhom": -0.5664, "lai_top10": 0.1957, "sharpe_top10": 0.9403, "sut_top10": -0.5537}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "viet20 chỉ học mã từ 5 tỷ", "ic": 0.12794, "hon_moi_ma": 0.12851, "lai_nhom": 0.1786, "sut_nhom": -0.6083, "lai_top10": 0.1943, "sharpe_top10": 0.904, "sut_top10": -0.5986}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "ba loại cây", "ic": 0.14094, "hon_moi_ma": 0.13266, "lai_nhom": 0.1835, "sut_nhom": -0.5143, "lai_top10": 0.2069, "sharpe_top10": 1.0257, "sut_top10": -0.5086}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "cây và tuyến tính", "ic": 0.14039, "hon_moi_ma": 0.12441, "lai_nhom": 0.1737, "sut_nhom": -0.4774, "lai_top10": 0.1945, "sharpe_top10": 1.0185, "sut_top10": -0.4407}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "cây không biến thị trường", "ic": 0.13141, "hon_moi_ma": 0.1231, "lai_nhom": 0.1724, "sut_nhom": -0.4612, "lai_top10": 0.1878, "sharpe_top10": 0.9992, "sut_top10": -0.4392}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "cây nhiều nhãn", "ic": 0.14091, "hon_moi_ma": 0.13201, "lai_nhom": 0.1826, "sut_nhom": -0.487, "lai_top10": 0.2032, "sharpe_top10": 1.0161, "sut_top10": -0.4775}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "gộp, giữ tới khi rớt khỏi 30% đầu", "ic": 0.14094, "hon_moi_ma": 0.13946, "lai_nhom": 0.1915, "sut_nhom": -0.5118, "lai_top10": 0.2046, "sharpe_top10": 1.0401, "sut_top10": -0.5004}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "gộp, giữ 40 phiên", "ic": 0.14094, "hon_moi_ma": 0.12448, "lai_nhom": 0.1738, "sut_nhom": -0.5121, "lai_top10": 0.1778, "sharpe_top10": 0.9182, "sut_top10": -0.5036}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "gộp, giữ 60 phiên", "ic": 0.14094, "hon_moi_ma": 0.12218, "lai_nhom": 0.1714, "sut_nhom": -0.4973, "lai_top10": 0.1716, "sharpe_top10": 0.9046, "sut_top10": -0.502}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "gộp, đổi mỗi 10 phiên", "ic": 0.14094, "hon_moi_ma": 0.12658, "lai_nhom": 0.1764, "sut_nhom": -0.5145, "lai_top10": 0.2154, "sharpe_top10": 1.0425, "sut_top10": -0.5155}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "gộp, trung bình điểm 5 phiên", "ic": 0.13788, "hon_moi_ma": 0.12485, "lai_nhom": 0.1742, "sut_nhom": -0.5059, "lai_top10": 0.1977, "sharpe_top10": 0.999, "sut_top10": -0.4911}
+{"luc": "2027-01-01 04:33", "phan": "1", "ban": "gộp, bỏ một phần ba dao động mạnh nhất", "ic": 0.14094, "hon_moi_ma": 0.13594, "lai_nhom": 0.1877, "sut_nhom": -0.4897, "lai_top10": 0.2152, "sharpe_top10": 1.0853, "sut_top10": -0.4789}
+{"luc": "2027-01-01 04:34", "phan": "1", "ban": "gộp, giữ 40 phiên và rớt khỏi 30% mới bán", "ic": 0.14094, "hon_moi_ma": 0.12444, "lai_nhom": 0.1737, "sut_nhom": -0.5014, "lai_top10": 0.1746, "sharpe_top10": 0.9267, "sut_top10": -0.4934}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "that: theo luật đo: mua từ 5 tỷ, phí thật, trần sàn, đủ mã đã hủy", "lai_top10": 0.2069, "sut_top10": -0.5086, "lai_moi_ma": 0.0362, "sut_moi_ma": -0.6433}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "that: chỉ các mã có trong danh sách ngành của phần mềm", "lai_top10": 0.2179, "sut_top10": -0.5086, "lai_moi_ma": 0.0404, "sut_moi_ma": -0.6429}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "that: chỉ các mã còn niêm yết tới nay", "lai_top10": 0.225, "sut_top10": -0.4993, "lai_moi_ma": 0.0544, "sut_moi_ma": -0.6334}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "that: chỉ nhóm 204 mã gốc", "lai_top10": 0.2715, "sut_top10": -0.4852, "lai_moi_ma": 0.1471, "sut_moi_ma": -0.5687}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "that: mã ngừng giao dịch mất trắng thay vì còn một nửa", "lai_top10": 0.1957, "sut_top10": -0.5086, "lai_moi_ma": 0.0336, "sut_moi_ma": -0.6458}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "that: mua cả mã từ 1 tỷ", "lai_top10": 0.2663, "sut_top10": -0.4937, "lai_moi_ma": 0.0705, "sut_moi_ma": -0.6295}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "that: phí gộp 0,6% mỗi vòng, không xét trần sàn", "lai_top10": 0.2414, "sut_top10": -0.5125, "lai_moi_ma": 0.0467, "sut_moi_ma": -0.6418}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "that: mua từ 1 tỷ, danh sách của phần mềm, phí gộp, không trần sàn", "lai_top10": 0.3195, "sut_top10": -0.4919, "lai_moi_ma": 0.0862, "sut_moi_ma": -0.6271}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "that: trượt giá thêm 0,2% mỗi chiều", "lai_top10": 0.166, "sut_top10": -0.5198, "lai_moi_ma": 0.0277, "sut_moi_ma": -0.6458}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "that: đúng cách cũ, mua từ 1 tỷ", "lai_top10": 0.30287, "sut_top10": -0.36225, "lai_moi_ma": 0.0171, "sut_moi_ma": -0.58357}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "that: đúng cách cũ, mua từ 5 tỷ", "lai_top10": 0.22617, "sut_top10": -0.3982, "lai_moi_ma": -0.01804, "sut_moi_ma": -0.59821}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "that: cách cũ nhưng đủ mã đã hủy, mua từ 1 tỷ", "lai_top10": 0.30363, "sut_top10": -0.36225, "lai_moi_ma": 0.01607, "sut_moi_ma": -0.58345}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "nhu-cu: theo luật đo: mua từ 5 tỷ, phí thật, trần sàn, đủ mã đã hủy", "lai_top10": 0.1765, "sut_top10": -0.5225, "lai_moi_ma": -0.0023, "sut_moi_ma": -0.6507}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "nhu-cu: chỉ các mã có trong danh sách ngành của phần mềm", "lai_top10": 0.1876, "sut_top10": -0.5225, "lai_moi_ma": 0.0023, "sut_moi_ma": -0.6502}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "nhu-cu: chỉ các mã còn niêm yết tới nay", "lai_top10": 0.1913, "sut_top10": -0.5212, "lai_moi_ma": 0.0189, "sut_moi_ma": -0.6399}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "nhu-cu: chỉ nhóm 204 mã gốc", "lai_top10": 0.2404, "sut_top10": -0.5011, "lai_moi_ma": 0.1257, "sut_moi_ma": -0.5684}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "nhu-cu: mã ngừng giao dịch mất trắng thay vì còn một nửa", "lai_top10": 0.1645, "sut_top10": -0.5225, "lai_moi_ma": -0.0058, "sut_moi_ma": -0.6534}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "nhu-cu: mua cả mã từ 1 tỷ", "lai_top10": 0.2098, "sut_top10": -0.5202, "lai_moi_ma": 0.0367, "sut_moi_ma": -0.6404}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "nhu-cu: phí gộp 0,6% mỗi vòng, không xét trần sàn", "lai_top10": 0.2104, "sut_top10": -0.5238, "lai_moi_ma": 0.0089, "sut_moi_ma": -0.6493}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "nhu-cu: mua từ 1 tỷ, danh sách của phần mềm, phí gộp, không trần sàn", "lai_top10": 0.263, "sut_top10": -0.5201, "lai_moi_ma": 0.0535, "sut_moi_ma": -0.6376}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "nhu-cu: trượt giá thêm 0,2% mỗi chiều", "lai_top10": 0.1397, "sut_top10": -0.5371, "lai_moi_ma": -0.011, "sut_moi_ma": -0.6536}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "nhu-cu: đúng cách cũ, mua từ 1 tỷ", "lai_top10": 0.24228, "sut_top10": -0.39087, "lai_moi_ma": -0.01357, "sut_moi_ma": -0.59604}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "nhu-cu: đúng cách cũ, mua từ 5 tỷ", "lai_top10": 0.19223, "sut_top10": -0.42084, "lai_moi_ma": -0.05138, "sut_moi_ma": -0.63131}
+{"luc": "2027-01-01 04:34", "phan": "1 đối chiếu", "ban": "nhu-cu: cách cũ nhưng đủ mã đã hủy, mua từ 1 tỷ", "lai_top10": 0.24589, "sut_top10": -0.39087, "lai_moi_ma": -0.01406, "sut_moi_ma": -0.5959}
+{"luc": "2027-01-01 04:35", "phan": "3 crypto", "ban": "biến động 60 phiên", "sai_so_so_voi_moc": 1.0, "trung_20": 0.799}
+{"luc": "2027-01-01 04:35", "phan": "3 crypto", "ban": "biến động 20 phiên", "sai_so_so_voi_moc": 1.02222, "trung_20": 0.808}
+{"luc": "2027-01-01 04:35", "phan": "3 crypto", "ban": "trung bình lũy thừa 0,94", "sai_so_so_voi_moc": 1.00522, "trung_20": 0.803}
+{"luc": "2027-01-01 04:35", "phan": "3 crypto", "ban": "bản hiện tại (HAR)", "sai_so_so_voi_moc": 0.99974, "trung_20": 0.772}
+{"luc": "2027-01-01 04:35", "phan": "3 crypto", "ban": "HAR và dao động cao thấp", "sai_so_so_voi_moc": 0.99926, "trung_20": 0.774}
+{"luc": "2027-01-01 04:35", "phan": "3 crypto", "ban": "HAR, phân vị theo mức biến động", "sai_so_so_voi_moc": 0.99418, "trung_20": 0.772}
+{"luc": "2027-01-01 04:37", "phan": "3 cổ phiếu", "ban": "biến động 60 phiên", "sai_so_so_voi_moc": 1.0, "trung_20": 0.814}
+{"luc": "2027-01-01 04:37", "phan": "3 cổ phiếu", "ban": "biến động 20 phiên", "sai_so_so_voi_moc": 1.01221, "trung_20": 0.806}
+{"luc": "2027-01-01 04:37", "phan": "3 cổ phiếu", "ban": "trung bình lũy thừa 0,94", "sai_so_so_voi_moc": 0.99926, "trung_20": 0.812}
+{"luc": "2027-01-01 04:37", "phan": "3 cổ phiếu", "ban": "bản hiện tại (HAR)", "sai_so_so_voi_moc": 0.99008, "trung_20": 0.813}
+{"luc": "2027-01-01 04:37", "phan": "3 cổ phiếu", "ban": "HAR và dao động cao thấp", "sai_so_so_voi_moc": 0.98851, "trung_20": 0.808}
+{"luc": "2027-01-01 04:37", "phan": "3 cổ phiếu", "ban": "HAR và biến động VN-Index", "sai_so_so_voi_moc": 0.99065, "trung_20": 0.811}
+{"luc": "2027-01-01 04:37", "phan": "3 cổ phiếu", "ban": "HAR, cao thấp, VN-Index", "sai_so_so_voi_moc": 0.98918, "trung_20": 0.809}
+{"luc": "2027-01-01 04:37", "phan": "3 cổ phiếu", "ban": "HAR, phân vị theo mức biến động", "sai_so_so_voi_moc": 0.98838, "trung_20": 0.813}
+{"luc": "2027-01-01 04:37", "phan": "3 cổ phiếu", "ban": "đủ cả, phân vị theo mức biến động", "sai_so_so_voi_moc": 0.98715, "trung_20": 0.808}
+{"luc": "2027-01-01 04:37", "phan": "3 VN-Index", "ban": "biến động 60 phiên", "sai_so_so_voi_moc": 1.0, "trung_20": 0.879}
+{"luc": "2027-01-01 04:37", "phan": "3 VN-Index", "ban": "biến động 20 phiên", "sai_so_so_voi_moc": 1.01603, "trung_20": 0.881}
+{"luc": "2027-01-01 04:37", "phan": "3 VN-Index", "ban": "trung bình lũy thừa 0,94", "sai_so_so_voi_moc": 0.99477, "trung_20": 0.882}
+{"luc": "2027-01-01 04:37", "phan": "3 VN-Index", "ban": "bản hiện tại (HAR)", "sai_so_so_voi_moc": 0.96245, "trung_20": 0.876}
+{"luc": "2027-01-01 04:37", "phan": "3 VN-Index", "ban": "HAR và dao động cao thấp", "sai_so_so_voi_moc": 0.93567, "trung_20": 0.814}
+{"luc": "2027-01-01 04:37", "phan": "3 VN-Index", "ban": "HAR, phân vị theo mức biến động", "sai_so_so_voi_moc": 0.96836, "trung_20": 0.873}
+{"luc": "2027-01-01 04:37", "phan": "3 VN-Index", "ban": "bản hiện tại, chỉ học từ 2009", "sai_so_so_voi_moc": 0.93902, "trung_20": 0.81}
+{"luc": "2027-01-01 04:37", "phan": "3 VN-Index", "ban": "biến động 60 phiên, chỉ học từ 2009", "sai_so_so_voi_moc": 0.94797, "trung_20": 0.817}
+{"luc": "2027-01-01 04:38", "phan": "3 crypto", "ban": "biến động 60 phiên", "sai_so_so_voi_moc": 1.0, "trung_20": 0.798}
+{"luc": "2027-01-01 04:38", "phan": "3 crypto", "ban": "biến động 20 phiên", "sai_so_so_voi_moc": 1.02074, "trung_20": 0.809}
+{"luc": "2027-01-01 04:38", "phan": "3 crypto", "ban": "trung bình lũy thừa 0,94", "sai_so_so_voi_moc": 1.00366, "trung_20": 0.804}
+{"luc": "2027-01-01 04:38", "phan": "3 crypto", "ban": "HAR học từ crypto", "sai_so_so_voi_moc": 1.00251, "trung_20": 0.774}
+{"luc": "2027-01-01 04:38", "phan": "3 crypto", "ban": "HAR và dao động cao thấp", "sai_so_so_voi_moc": 1.00562, "trung_20": 0.777}
+{"luc": "2027-01-01 04:38", "phan": "3 crypto", "ban": "HAR, phân vị theo mức biến động", "sai_so_so_voi_moc": 1.00403, "trung_20": 0.778}
+{"luc": "2027-01-01 04:38", "phan": "3 crypto", "ban": "hệ số cổ phiếu, phân vị của chính nó (bản hiện tại)", "sai_so_so_voi_moc": 0.97442, "trung_20": 0.797}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2001-2014", "ban": "dưới MA200 còn một nửa (bản hiện tại)", "lai": 0.05347, "sharpe": 0.24939, "sut": -0.58885, "co_phieu": 0.76679, "sut_giu_co_dinh": -0.68494, "lai_giu_co_dinh": 0.04061}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2001-2014", "ban": "dưới MA200 đứng ngoài", "lai": 0.06698, "sharpe": 0.33149, "sut": -0.58601, "co_phieu": 0.53358, "sut_giu_co_dinh": -0.54648, "lai_giu_co_dinh": 0.03422}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2001-2014", "ban": "MA200, vùng đệm 3%, còn một nửa", "lai": 0.05622, "sharpe": 0.26034, "sut": -0.58491, "co_phieu": 0.77454, "sut_giu_co_dinh": -0.68828, "lai_giu_co_dinh": 0.04108}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2001-2014", "ban": "MA200, vùng đệm 3%, đứng ngoài", "lai": 0.07091, "sharpe": 0.34833, "sut": -0.57202, "co_phieu": 0.54907, "sut_giu_co_dinh": -0.55763, "lai_giu_co_dinh": 0.03449}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2001-2014", "ban": "MA200, đợi 5 phiên, còn một nửa", "lai": 0.06601, "sharpe": 0.30326, "sut": -0.59846, "co_phieu": 0.77074, "sut_giu_co_dinh": -0.68733, "lai_giu_co_dinh": 0.04067}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2001-2014", "ban": "MA200, đợi 5 phiên, đứng ngoài", "lai": 0.09201, "sharpe": 0.44641, "sut": -0.53111, "co_phieu": 0.54148, "sut_giu_co_dinh": -0.55219, "lai_giu_co_dinh": 0.03436}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2001-2014", "ban": "dưới MA100 còn một nửa", "lai": 0.06853, "sharpe": 0.33748, "sut": -0.6299, "co_phieu": 0.74005, "sut_giu_co_dinh": -0.67341, "lai_giu_co_dinh": 0.03805}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2001-2014", "ban": "MA50 dưới MA200 còn một nửa", "lai": 0.05599, "sharpe": 0.2623, "sut": -0.59701, "co_phieu": 0.75722, "sut_giu_co_dinh": -0.68132, "lai_giu_co_dinh": 0.03985}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2001-2014", "ban": "mục tiêu biến động 20 phiên", "lai": -0.01484, "sharpe": -0.07934, "sut": -0.67385, "co_phieu": 0.82667, "sut_giu_co_dinh": -0.73355, "lai_giu_co_dinh": 0.03058}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2001-2014", "ban": "mục tiêu biến động 60 phiên", "lai": 0.02234, "sharpe": 0.10831, "sut": -0.66996, "co_phieu": 0.85191, "sut_giu_co_dinh": -0.73641, "lai_giu_co_dinh": 0.03215}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2001-2014", "ban": "mục tiêu biến động và MA200 còn một nửa", "lai": -0.0076, "sharpe": -0.04753, "sut": -0.60474, "co_phieu": 0.62621, "sut_giu_co_dinh": -0.60375, "lai_giu_co_dinh": 0.03357}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2001-2014", "ban": "biến động cao hoặc dưới MA200 còn một nửa", "lai": 0.01561, "sharpe": 0.09056, "sut": -0.55512, "co_phieu": 0.67897, "sut_giu_co_dinh": -0.65052, "lai_giu_co_dinh": 0.03605}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2001-2014", "ban": "biến động cao và dưới MA200 đứng ngoài, một trong hai còn một nửa", "lai": -0.00095, "sharpe": -0.00602, "sut": -0.52664, "co_phieu": 0.59374, "sut_giu_co_dinh": -0.58709, "lai_giu_co_dinh": 0.03177}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2001-2014", "ban": "cách đỉnh 250 phiên quá 10% còn một nửa", "lai": 0.06245, "sharpe": 0.36319, "sut": -0.58362, "co_phieu": 0.66545, "sut_giu_co_dinh": -0.64492, "lai_giu_co_dinh": 0.03507}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2001-2014", "ban": "cách đỉnh 250 phiên quá 15% còn một nửa", "lai": 0.05272, "sharpe": 0.28568, "sut": -0.64091, "co_phieu": 0.72212, "sut_giu_co_dinh": -0.66675, "lai_giu_co_dinh": 0.03315}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2015-2025", "ban": "dưới MA200 còn một nửa (bản hiện tại)", "lai": 0.09844, "sharpe": 0.64686, "sut": -0.38012, "co_phieu": 0.82429, "sut_giu_co_dinh": -0.41278, "lai_giu_co_dinh": 0.09851}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2015-2025", "ban": "dưới MA200 đứng ngoài", "lai": 0.07777, "sharpe": 0.56412, "sut": -0.32431, "co_phieu": 0.64858, "sut_giu_co_dinh": -0.32414, "lai_giu_co_dinh": 0.08199}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2015-2025", "ban": "MA200, vùng đệm 3%, còn một nửa", "lai": 0.09376, "sharpe": 0.61337, "sut": -0.38781, "co_phieu": 0.81919, "sut_giu_co_dinh": -0.4115, "lai_giu_co_dinh": 0.09781}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2015-2025", "ban": "MA200, vùng đệm 3%, đứng ngoài", "lai": 0.0663, "sharpe": 0.48172, "sut": -0.34261, "co_phieu": 0.63838, "sut_giu_co_dinh": -0.32001, "lai_giu_co_dinh": 0.08071}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2015-2025", "ban": "MA200, đợi 5 phiên, còn một nửa", "lai": 0.09561, "sharpe": 0.61471, "sut": -0.34887, "co_phieu": 0.82429, "sut_giu_co_dinh": -0.41278, "lai_giu_co_dinh": 0.09851}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2015-2025", "ban": "MA200, đợi 5 phiên, đứng ngoài", "lai": 0.07607, "sharpe": 0.53437, "sut": -0.28641, "co_phieu": 0.64858, "sut_giu_co_dinh": -0.32414, "lai_giu_co_dinh": 0.08199}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2015-2025", "ban": "dưới MA100 còn một nửa", "lai": 0.08589, "sharpe": 0.56923, "sut": -0.3688, "co_phieu": 0.83066, "sut_giu_co_dinh": -0.41438, "lai_giu_co_dinh": 0.09946}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2015-2025", "ban": "MA50 dưới MA200 còn một nửa", "lai": 0.09641, "sharpe": 0.59706, "sut": -0.3577, "co_phieu": 0.82902, "sut_giu_co_dinh": -0.41397, "lai_giu_co_dinh": 0.09918}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2015-2025", "ban": "mục tiêu biến động 20 phiên", "lai": 0.08022, "sharpe": 0.51983, "sut": -0.35554, "co_phieu": 0.86455, "sut_giu_co_dinh": -0.42265, "lai_giu_co_dinh": 0.10376}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2015-2025", "ban": "mục tiêu biến động 60 phiên", "lai": 0.09427, "sharpe": 0.5603, "sut": -0.41855, "co_phieu": 0.88742, "sut_giu_co_dinh": -0.42804, "lai_giu_co_dinh": 0.1055}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2015-2025", "ban": "mục tiêu biến động và MA200 còn một nửa", "lai": 0.0767, "sharpe": 0.58111, "sut": -0.31331, "co_phieu": 0.74718, "sut_giu_co_dinh": -0.35127, "lai_giu_co_dinh": 0.08968}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2015-2025", "ban": "biến động cao hoặc dưới MA200 còn một nửa", "lai": 0.09422, "sharpe": 0.66939, "sut": -0.32631, "co_phieu": 0.79898, "sut_giu_co_dinh": -0.40633, "lai_giu_co_dinh": 0.09528}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2015-2025", "ban": "biến động cao và dưới MA200 đứng ngoài, một trong hai còn một nửa", "lai": 0.06174, "sharpe": 0.48412, "sut": -0.26939, "co_phieu": 0.71085, "sut_giu_co_dinh": -0.34214, "lai_giu_co_dinh": 0.08537}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2015-2025", "ban": "cách đỉnh 250 phiên quá 10% còn một nửa", "lai": 0.07744, "sharpe": 0.51958, "sut": -0.33658, "co_phieu": 0.8232, "sut_giu_co_dinh": -0.41251, "lai_giu_co_dinh": 0.09834}
+{"luc": "2027-01-01 04:38", "phan": "5 VN-Index 2015-2025", "ban": "cách đỉnh 250 phiên quá 15% còn một nửa", "lai": 0.08638, "sharpe": 0.52812, "sut": -0.39314, "co_phieu": 0.88547, "sut_giu_co_dinh": -0.42759, "lai_giu_co_dinh": 0.10536}
+{"luc": "2027-01-01 04:38", "phan": "5 BTC 2018-2025", "ban": "dưới MA200 còn một nửa (bản hiện tại)", "lai": 0.39585, "sharpe": 0.66983, "sut": -0.6851, "co_phieu": 0.78618, "sut_giu_co_dinh": -0.66508, "lai_giu_co_dinh": 0.35592}
+{"luc": "2027-01-01 04:38", "phan": "5 BTC 2018-2025", "ban": "dưới MA200 đứng ngoài", "lai": 0.33782, "sharpe": 0.65198, "sut": -0.65059, "co_phieu": 0.57236, "sut_giu_co_dinh": -0.54599, "lai_giu_co_dinh": 0.28565}
+{"luc": "2027-01-01 04:38", "phan": "5 BTC 2018-2025", "ban": "MA200, vùng đệm 3%, còn một nửa", "lai": 0.4219, "sharpe": 0.70673, "sut": -0.62765, "co_phieu": 0.786, "sut_giu_co_dinh": -0.66498, "lai_giu_co_dinh": 0.35588}
+{"luc": "2027-01-01 04:38", "phan": "5 BTC 2018-2025", "ban": "MA200, vùng đệm 3%, đứng ngoài", "lai": 0.38763, "sharpe": 0.73472, "sut": -0.52788, "co_phieu": 0.572, "sut_giu_co_dinh": -0.54575, "lai_giu_co_dinh": 0.28552}
+{"luc": "2027-01-01 04:38", "phan": "5 BTC 2018-2025", "ban": "MA200, đợi 5 phiên, còn một nửa", "lai": 0.37159, "sharpe": 0.59672, "sut": -0.66285, "co_phieu": 0.78798, "sut_giu_co_dinh": -0.65913, "lai_giu_co_dinh": 0.37142}
+{"luc": "2027-01-01 04:38", "phan": "5 BTC 2018-2025", "ban": "MA200, đợi 5 phiên, đứng ngoài", "lai": 0.29991, "sharpe": 0.5358, "sut": -0.70406, "co_phieu": 0.57597, "sut_giu_co_dinh": -0.54838, "lai_giu_co_dinh": 0.28787}
+{"luc": "2027-01-01 04:38", "phan": "5 BTC 2018-2025", "ban": "dưới MA100 còn một nửa", "lai": 0.48186, "sharpe": 0.80066, "sut": -0.60011, "co_phieu": 0.7786, "sut_giu_co_dinh": -0.6636, "lai_giu_co_dinh": 0.35196}
+{"luc": "2027-01-01 04:38", "phan": "5 BTC 2018-2025", "ban": "MA50 dưới MA200 còn một nửa", "lai": 0.36683, "sharpe": 0.57765, "sut": -0.65113, "co_phieu": 0.78455, "sut_giu_co_dinh": -0.6649, "lai_giu_co_dinh": 0.35511}
+{"luc": "2027-01-01 04:38", "phan": "5 BTC 2018-2025", "ban": "mục tiêu biến động 20 phiên", "lai": 0.37444, "sharpe": 0.56196, "sut": -0.76031, "co_phieu": 0.93524, "sut_giu_co_dinh": -0.76046, "lai_giu_co_dinh": 0.37136}
+{"luc": "2027-01-01 04:38", "phan": "5 BTC 2018-2025", "ban": "mục tiêu biến động 60 phiên", "lai": 0.30969, "sharpe": 0.45423, "sut": -0.74586, "co_phieu": 0.93784, "sut_giu_co_dinh": -0.7607, "lai_giu_co_dinh": 0.37181}
+{"luc": "2027-01-01 04:38", "phan": "5 BTC 2018-2025", "ban": "mục tiêu biến động và MA200 còn một nửa", "lai": 0.35929, "sharpe": 0.6783, "sut": -0.63397, "co_phieu": 0.73299, "sut_giu_co_dinh": -0.62789, "lai_giu_co_dinh": 0.34173}
+{"luc": "2027-01-01 04:38", "phan": "5 BTC 2018-2025", "ban": "biến động cao hoặc dưới MA200 còn một nửa", "lai": 0.42233, "sharpe": 0.73076, "sut": -0.67054, "co_phieu": 0.77553, "sut_giu_co_dinh": -0.66198, "lai_giu_co_dinh": 0.34968}
+{"luc": "2027-01-01 04:38", "phan": "5 BTC 2018-2025", "ban": "biến động cao và dưới MA200 đứng ngoài, một trong hai còn một nửa", "lai": 0.37002, "sharpe": 0.69102, "sut": -0.59268, "co_phieu": 0.73349, "sut_giu_co_dinh": -0.62819, "lai_giu_co_dinh": 0.34185}
+{"luc": "2027-01-01 04:38", "phan": "5 BTC 2018-2025", "ban": "cách đỉnh 250 phiên quá 10% còn một nửa", "lai": 0.3236, "sharpe": 0.66738, "sut": -0.51406, "co_phieu": 0.67016, "sut_giu_co_dinh": -0.60482, "lai_giu_co_dinh": 0.31946}
+{"luc": "2027-01-01 04:38", "phan": "5 BTC 2018-2025", "ban": "cách đỉnh 250 phiên quá 15% còn một nửa", "lai": 0.30702, "sharpe": 0.59331, "sut": -0.58613, "co_phieu": 0.72699, "sut_giu_co_dinh": -0.62665, "lai_giu_co_dinh": 0.33672}
+{"luc": "2027-01-01 04:42", "phan": "2 giao dịch riêng", "ban": "điểm nến (bản hiện tại)", "ic": 0.12986, "lai_truoc_phi": 0.514, "lai_sau_phi": 0.0948, "sut": -0.5497, "vong_quay": 35.6437}
+{"luc": "2027-01-01 04:42", "phan": "2 giao dịch riêng", "ban": "nến, tuyến tính", "ic": 0.10091, "lai_truoc_phi": 0.2692, "lai_sau_phi": -0.0333, "sut": -0.6292, "vong_quay": 31.2293}
+{"luc": "2027-01-01 04:42", "phan": "2 giao dịch riêng", "ban": "đảo chiều 1 phiên", "ic": 0.03163, "lai_truoc_phi": -0.094, "lai_sau_phi": -0.4119, "sut": -0.9971, "vong_quay": 41.9524}
+{"luc": "2027-01-01 04:42", "phan": "2 giao dịch riêng", "ban": "đảo chiều 5 phiên", "ic": 0.01302, "lai_truoc_phi": -0.2053, "lai_sau_phi": -0.4763, "sut": -0.9992, "vong_quay": 42.1023}
+{"luc": "2027-01-01 04:42", "phan": "2 giao dịch riêng", "ban": "khối lượng đột biến", "ic": -0.01134, "lai_truoc_phi": -0.101, "lai_sau_phi": -0.3858, "sut": -0.995, "vong_quay": 42.161}
+{"luc": "2027-01-01 04:42", "phan": "2 giao dịch riêng", "ban": "khối lượng cạn", "ic": 0.01134, "lai_truoc_phi": -0.0539, "lai_sau_phi": -0.3608, "sut": -0.9933, "vong_quay": 38.2697}
+{"luc": "2027-01-01 04:42", "phan": "2 giao dịch riêng", "ban": "thanh khoản thấp", "ic": -0.00671, "lai_truoc_phi": 0.0663, "lai_sau_phi": -0.2076, "sut": -0.9328, "vong_quay": 28.1679}
+{"luc": "2027-01-01 04:43", "phan": "2 giao dịch riêng", "ban": "đảo chiều 1 và 5 phiên, dao động thấp", "ic": 0.04578, "lai_truoc_phi": -0.0025, "lai_sau_phi": -0.3139, "sut": -0.9853, "vong_quay": 41.6802}
+{"luc": "2027-01-01 04:43", "phan": "2 giao dịch riêng", "ban": "bảng xếp hạng 20 phiên", "ic": 0.09986, "lai_truoc_phi": 0.3852, "lai_sau_phi": 0.159, "sut": -0.5203, "vong_quay": 20.5346}
+{"luc": "2027-01-01 04:43", "phan": "2 chọn lúc mua", "ban": "chờ điểm nến trên 70, tối đa 10 phiên (nhom)", "hon_mua_ngay": -0.00056, "lai": 0.1827, "sut": -0.4886, "co_phieu": 0.9487}
+{"luc": "2027-01-01 04:43", "phan": "2 chọn lúc mua", "ban": "chờ điểm nến trên 70, tối đa 10 phiên (top10)", "hon_mua_ngay": -0.00385, "lai": 0.202, "sut": -0.4907, "co_phieu": 0.9539}
+{"luc": "2027-01-01 04:43", "phan": "2 chọn lúc mua", "ban": "chờ điểm nến trên 70 tới kỳ đổi sau (nhom)", "hon_mua_ngay": -0.00114, "lai": 0.182, "sut": -0.4913, "co_phieu": 0.9529}
+{"luc": "2027-01-01 04:43", "phan": "2 chọn lúc mua", "ban": "chờ điểm nến trên 70 tới kỳ đổi sau (top10)", "hon_mua_ngay": -0.00485, "lai": 0.2009, "sut": -0.4951, "co_phieu": 0.9577}
+{"luc": "2027-01-01 04:43", "phan": "2 chọn lúc mua", "ban": "chờ điểm nến trên 50, tối đa 5 phiên (nhom)", "hon_mua_ngay": 0.00157, "lai": 0.1853, "sut": -0.5007, "co_phieu": 0.98}
+{"luc": "2027-01-01 04:43", "phan": "2 chọn lúc mua", "ban": "chờ điểm nến trên 50, tối đa 5 phiên (top10)", "hon_mua_ngay": 0.00078, "lai": 0.2078, "sut": -0.5026, "co_phieu": 0.9814}
+{"luc": "2027-01-01 04:43", "phan": "2 chọn lúc mua", "ban": "chờ ngẫu nhiên 30% số phiên, tối đa 10 phiên (nhom)", "hon_mua_ngay": -0.01918, "lai": 0.1609, "sut": -0.488, "co_phieu": 0.9185}
+{"luc": "2027-01-01 04:43", "phan": "2 chọn lúc mua", "ban": "chờ ngẫu nhiên 30% số phiên, tối đa 10 phiên (top10)", "hon_mua_ngay": -0.03119, "lai": 0.1696, "sut": -0.4854, "co_phieu": 0.9128}
+{"luc": "2027-01-01 04:43", "phan": "2 chọn lúc mua", "ban": "cộng 0.25 lần điểm nến vào bảng xếp hạng (nhom)", "hon_mua_ngay": 0.00576, "lai": 0.1902, "sut": -0.5248, "co_phieu": 0.9945}
+{"luc": "2027-01-01 04:43", "phan": "2 chọn lúc mua", "ban": "cộng 0.25 lần điểm nến vào bảng xếp hạng (top10)", "hon_mua_ngay": 0.00103, "lai": 0.2079, "sut": -0.511, "co_phieu": 0.9942}
+{"luc": "2027-01-01 04:43", "phan": "2 chọn lúc mua", "ban": "cộng 0.5 lần điểm nến vào bảng xếp hạng (nhom)", "hon_mua_ngay": -0.00068, "lai": 0.1826, "sut": -0.538, "co_phieu": 0.9941}
+{"luc": "2027-01-01 04:43", "phan": "2 chọn lúc mua", "ban": "cộng 0.5 lần điểm nến vào bảng xếp hạng (top10)", "hon_mua_ngay": -0.0039, "lai": 0.2018, "sut": -0.5151, "co_phieu": 0.9938}
+{"luc": "2027-01-01 04:43", "phan": "2 chọn lúc mua", "ban": "cộng 1.0 lần điểm nến vào bảng xếp hạng (nhom)", "hon_mua_ngay": -0.00208, "lai": 0.1809, "sut": -0.5505, "co_phieu": 0.9939}
+{"luc": "2027-01-01 04:43", "phan": "2 chọn lúc mua", "ban": "cộng 1.0 lần điểm nến vào bảng xếp hạng (top10)", "hon_mua_ngay": -0.01347, "lai": 0.1903, "sut": -0.5239, "co_phieu": 0.9935}
+{"luc": "2027-01-01 04:48", "phan": "1 từ 2019", "ban": "khối ngoại mua ròng 5 phiên", "ic": -0.00788, "hon_moi_ma": -0.0452, "lai_nhom": 0.0315, "sut_nhom": -0.488, "lai_top10": 0.0088, "sharpe_top10": 0.1461, "sut_top10": -0.476}
+{"luc": "2027-01-01 04:48", "phan": "1 từ 2019", "ban": "khối ngoại bán ròng 5 phiên", "ic": 0.00788, "hon_moi_ma": -0.00829, "lai_nhom": 0.0703, "sut_nhom": -0.5418, "lai_top10": 0.0387, "sharpe_top10": 0.2845, "sut_top10": -0.5486}
+{"luc": "2027-01-01 04:48", "phan": "1 từ 2019", "ban": "ba loại cây cộng khối ngoại 5 phiên", "ic": 0.11588, "hon_moi_ma": 0.07876, "lai_nhom": 0.1681, "sut_nhom": -0.5243, "lai_top10": 0.1828, "sharpe_top10": 0.8701, "sut_top10": -0.4839}
+{"luc": "2027-01-01 04:48", "phan": "1 từ 2019", "ban": "ba loại cây, cùng kỳ", "ic": 0.12281, "hon_moi_ma": 0.11803, "lai_nhom": 0.2148, "sut_nhom": -0.5143, "lai_top10": 0.2442, "sharpe_top10": 1.0984, "sut_top10": -0.5086}
+{"luc": "2027-01-01 04:48", "phan": "1 từ 2019", "ban": "khối ngoại mua ròng 20 phiên", "ic": -0.0071, "hon_moi_ma": -0.01142, "lai_nhom": 0.0669, "sut_nhom": -0.4503, "lai_top10": 0.0423, "sharpe_top10": 0.3033, "sut_top10": -0.4451}
+{"luc": "2027-01-01 04:48", "phan": "1 từ 2019", "ban": "khối ngoại bán ròng 20 phiên", "ic": 0.0071, "hon_moi_ma": -0.00657, "lai_nhom": 0.0721, "sut_nhom": -0.565, "lai_top10": 0.044, "sharpe_top10": 0.3126, "sut_top10": -0.5477}
+{"luc": "2027-01-01 04:48", "phan": "1 từ 2019", "ban": "ba loại cây cộng khối ngoại 20 phiên", "ic": 0.11586, "hon_moi_ma": 0.09271, "lai_nhom": 0.1847, "sut_nhom": -0.5224, "lai_top10": 0.2042, "sharpe_top10": 0.9511, "sut_top10": -0.4699}
+{"luc": "2027-01-01 04:48", "phan": "1 từ 2019", "ban": "ba loại cây, cùng kỳ", "ic": 0.12281, "hon_moi_ma": 0.11803, "lai_nhom": 0.2148, "sut_nhom": -0.5143, "lai_top10": 0.2442, "sharpe_top10": 1.0984, "sut_top10": -0.5086}
+{"luc": "2027-01-01 04:48", "phan": "1", "ban": "điểm kỹ thuật", "ic": 0.05592, "hon_moi_ma": 0.04181, "lai_nhom": 0.0809, "sut_nhom": -0.6054, "lai_top10": 0.0814, "sharpe_top10": 0.4409, "sut_top10": -0.6346}
+{"luc": "2027-01-01 04:48", "phan": "1", "ban": "asia20 đi kèm (không hoàn toàn sạch)", "ic": 0.09447, "hon_moi_ma": 0.06607, "lai_nhom": 0.1074, "sut_nhom": -0.6894, "lai_top10": 0.1114, "sharpe_top10": 0.5409, "sut_top10": -0.7038}
+{"luc": "2027-01-01 04:48", "phan": "1", "ban": "cây cộng gần đỉnh và dao động thấp", "ic": 0.13394, "hon_moi_ma": 0.13181, "lai_nhom": 0.1823, "sut_nhom": -0.3921, "lai_top10": 0.1841, "sharpe_top10": 1.0859, "sut_top10": -0.3517}
+{"luc": "2027-01-01 04:48", "phan": "1", "ban": "cây cộng một nửa gần đỉnh và dao động thấp", "ic": 0.13941, "hon_moi_ma": 0.13332, "lai_nhom": 0.1842, "sut_nhom": -0.4143, "lai_top10": 0.1953, "sharpe_top10": 1.0927, "sut_top10": -0.3755}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "giữ cố định 75%", "lai": 0.1646, "sharpe": 1.065, "sut": -0.4083, "co_phieu": 0.754, "vong_quay": 6.5341}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "giữ cố định 50%", "lai": 0.1139, "sharpe": 1.1043, "sut": -0.285, "co_phieu": 0.5036, "vong_quay": 4.367}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "dưới MA200 còn một nửa (bản hiện tại)", "lai": 0.1896, "sharpe": 1.1832, "sut": -0.3409, "co_phieu": 0.8174, "vong_quay": 8.2089}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "dưới MA200 đứng ngoài", "lai": 0.1591, "sharpe": 1.1361, "sut": -0.2939, "co_phieu": 0.6449, "vong_quay": 7.854}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "MA200, vùng đệm 3%, còn một nửa", "lai": 0.1887, "sharpe": 1.1787, "sut": -0.3415, "co_phieu": 0.8137, "vong_quay": 7.4104}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "MA200, vùng đệm 3%, đứng ngoài", "lai": 0.1561, "sharpe": 1.1196, "sut": -0.2933, "co_phieu": 0.6327, "vong_quay": 6.2303}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "MA200, đợi 5 phiên, còn một nửa", "lai": 0.1959, "sharpe": 1.1958, "sut": -0.3396, "co_phieu": 0.8182, "vong_quay": 7.6005}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "MA200, đợi 5 phiên, đứng ngoài", "lai": 0.1704, "sharpe": 1.1706, "sut": -0.2646, "co_phieu": 0.6424, "vong_quay": 6.6111}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "dưới MA100 còn một nửa", "lai": 0.1717, "sharpe": 1.1021, "sut": -0.3339, "co_phieu": 0.8211, "vong_quay": 9.2195}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "MA50 dưới MA200 còn một nửa", "lai": 0.1884, "sharpe": 1.1118, "sut": -0.3718, "co_phieu": 0.8237, "vong_quay": 7.4388}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "mục tiêu biến động 20 phiên", "lai": 0.1575, "sharpe": 0.9891, "sut": -0.37, "co_phieu": 0.8599, "vong_quay": 7.9226}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "mục tiêu biến động 60 phiên", "lai": 0.1738, "sharpe": 0.9917, "sut": -0.454, "co_phieu": 0.8866, "vong_quay": 7.7017}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "mục tiêu biến động và MA200 còn một nửa", "lai": 0.1537, "sharpe": 1.1133, "sut": -0.2859, "co_phieu": 0.741, "vong_quay": 7.7265}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "biến động cao hoặc dưới MA200 còn một nửa", "lai": 0.1739, "sharpe": 1.1421, "sut": -0.3171, "co_phieu": 0.7903, "vong_quay": 8.1119}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "biến động cao và dưới MA200 đứng ngoài, một trong hai còn một nửa", "lai": 0.1282, "sharpe": 0.99, "sut": -0.2626, "co_phieu": 0.7043, "vong_quay": 8.4248}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "cách đỉnh 250 phiên quá 10% còn một nửa", "lai": 0.1727, "sharpe": 1.1011, "sut": -0.3278, "co_phieu": 0.8168, "vong_quay": 8.2637}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "cách đỉnh 250 phiên quá 15% còn một nửa", "lai": 0.1674, "sharpe": 0.9854, "sut": -0.4505, "co_phieu": 0.8807, "vong_quay": 8.411}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "dưới 40% số mã trên MA50 còn một nửa", "lai": 0.178, "sharpe": 1.1155, "sut": -0.3225, "co_phieu": 0.8427, "vong_quay": 8.7912}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "rổ chia đều dưới MA200 còn một nửa", "lai": 0.2056, "sharpe": 1.26, "sut": -0.3114, "co_phieu": 0.8249, "vong_quay": 8.2887}
+{"luc": "2027-01-01 07:56", "phan": "5 top10", "ban": "rổ chia đều dưới MA200 đứng ngoài", "lai": 0.1885, "sharpe": 1.3028, "sut": -0.2369, "co_phieu": 0.6596, "vong_quay": 8.0189}
+{"luc": "2027-01-01 07:57", "phan": "5 top10", "ban": "5 mã", "lai": 0.1974, "sharpe": 0.9262, "sut": -0.5245, "co_phieu": 0.995, "vong_quay": 9.4958}
+{"luc": "2027-01-01 07:57", "phan": "5 top10", "ban": "20 mã", "lai": 0.2005, "sharpe": 1.0277, "sut": -0.5067, "co_phieu": 0.995, "vong_quay": 7.32}
+{"luc": "2027-01-01 07:57", "phan": "5 top10", "ban": "30 mã", "lai": 0.1918, "sharpe": 0.9888, "sut": -0.5153, "co_phieu": 0.9951, "vong_quay": 6.5425}
+{"luc": "2027-01-01 07:57", "phan": "5 top10", "ban": "10 mã, mỗi ngành tối đa 2", "lai": 0.1993, "sharpe": 1.0033, "sut": -0.4961, "co_phieu": 0.9946, "vong_quay": 8.7458}
+{"luc": "2027-01-01 07:57", "phan": "5 top10", "ban": "20 mã, mỗi ngành tối đa 3", "lai": 0.191, "sharpe": 0.9919, "sut": -0.4948, "co_phieu": 0.9947, "vong_quay": 7.3971}
+{"luc": "2027-01-01 07:57", "phan": "5 top10", "ban": "10 mã, chia ngược với ATR", "lai": 0.1787, "sharpe": 1.0945, "sut": -0.3739, "co_phieu": 0.9564, "vong_quay": 8.1289}
+{"luc": "2027-01-01 07:57", "phan": "5 top10", "ban": "mỗi lệnh rủi ro 1%, dừng lỗ 2,5 ATR (mặc định của phần mềm)", "lai": 0.1618, "sharpe": 1.0857, "sut": -0.3099, "co_phieu": 0.8576, "vong_quay": 8.8978}
+{"luc": "2027-01-01 07:57", "phan": "5 top10", "ban": "tổng rủi ro 6% chia cho 10 mã, có dừng lỗ", "lai": 0.1418, "sharpe": 1.1058, "sut": -0.2571, "co_phieu": 0.7888, "vong_quay": 8.0708}
+{"luc": "2027-01-01 07:57", "phan": "5 top10", "ban": "dừng lỗ 2,5 ATR và kéo theo 4 ATR (bản hiện tại)", "lai": 0.1784, "sharpe": 1.0181, "sut": -0.4083, "co_phieu": 0.8766, "vong_quay": 9.1761}
+{"luc": "2027-01-01 07:57", "phan": "5 top10", "ban": "chỉ dừng lỗ 2,5 ATR", "lai": 0.1831, "sharpe": 1.0287, "sut": -0.4106, "co_phieu": 0.8983, "vong_quay": 9.0304}
+{"luc": "2027-01-01 07:57", "phan": "5 top10", "ban": "chỉ kéo theo 4 ATR", "lai": 0.1925, "sharpe": 1.0269, "sut": -0.4723, "co_phieu": 0.9318, "vong_quay": 8.9553}
+{"luc": "2027-01-01 07:57", "phan": "5 top10", "ban": "dừng lỗ 4 ATR và kéo theo 6 ATR", "lai": 0.1927, "sharpe": 1.0145, "sut": -0.4735, "co_phieu": 0.9529, "vong_quay": 8.8069}
+{"luc": "2027-01-01 07:57", "phan": "5 top10", "ban": "nửa tiền theo bảng xếp hạng, nửa tiền theo gần đỉnh và dao động thấp, 10 mã mỗi bên", "lai": 0.1817, "sharpe": 1.1264, "sut": -0.3736, "co_phieu": 0.9963, "vong_quay": 6.6896}
+{"luc": "2027-01-01 07:57", "phan": "5 top10", "ban": "5 mã theo bảng xếp hạng, 5 mã gần đỉnh và dao động thấp", "lai": 0.162, "sharpe": 0.9946, "sut": -0.3796, "co_phieu": 0.9961, "vong_quay": 7.5137}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "giữ cố định 75%", "lai": 0.1476, "sharpe": 0.9918, "sut": -0.4123, "co_phieu": 0.7535, "vong_quay": 6.1548}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "giữ cố định 50%", "lai": 0.1029, "sharpe": 1.0304, "sut": -0.2886, "co_phieu": 0.5032, "vong_quay": 4.1165}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "dưới MA200 còn một nửa (bản hiện tại)", "lai": 0.17, "sharpe": 1.1001, "sut": -0.3485, "co_phieu": 0.8182, "vong_quay": 7.7487}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "dưới MA200 đứng ngoài", "lai": 0.1419, "sharpe": 1.0503, "sut": -0.2934, "co_phieu": 0.6459, "vong_quay": 7.4314}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "MA200, vùng đệm 3%, còn một nửa", "lai": 0.1669, "sharpe": 1.0823, "sut": -0.3498, "co_phieu": 0.8143, "vong_quay": 6.9597}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "MA200, vùng đệm 3%, đứng ngoài", "lai": 0.1355, "sharpe": 1.0103, "sut": -0.2948, "co_phieu": 0.6335, "vong_quay": 5.8254}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "MA200, đợi 5 phiên, còn một nửa", "lai": 0.1736, "sharpe": 1.1001, "sut": -0.3531, "co_phieu": 0.8187, "vong_quay": 7.1397}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "MA200, đợi 5 phiên, đứng ngoài", "lai": 0.1489, "sharpe": 1.0612, "sut": -0.2638, "co_phieu": 0.643, "vong_quay": 6.1911}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "dưới MA100 còn một nửa", "lai": 0.1557, "sharpe": 1.0356, "sut": -0.345, "co_phieu": 0.8221, "vong_quay": 8.7789}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "MA50 dưới MA200 còn một nửa", "lai": 0.1649, "sharpe": 1.0132, "sut": -0.3849, "co_phieu": 0.8239, "vong_quay": 6.9828}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "mục tiêu biến động 20 phiên", "lai": 0.1363, "sharpe": 0.8883, "sut": -0.3904, "co_phieu": 0.8603, "vong_quay": 7.499}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "mục tiêu biến động 60 phiên", "lai": 0.1544, "sharpe": 0.9161, "sut": -0.4595, "co_phieu": 0.8866, "vong_quay": 7.2995}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "mục tiêu biến động và MA200 còn một nửa", "lai": 0.1356, "sharpe": 1.0151, "sut": -0.2872, "co_phieu": 0.7421, "vong_quay": 7.3228}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "biến động cao hoặc dưới MA200 còn một nửa", "lai": 0.1551, "sharpe": 1.0552, "sut": -0.3238, "co_phieu": 0.7915, "vong_quay": 7.6777}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "biến động cao và dưới MA200 đứng ngoài, một trong hai còn một nửa", "lai": 0.1117, "sharpe": 0.8911, "sut": -0.2649, "co_phieu": 0.7055, "vong_quay": 8.0593}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "cách đỉnh 250 phiên quá 10% còn một nửa", "lai": 0.1546, "sharpe": 1.0201, "sut": -0.3388, "co_phieu": 0.8172, "vong_quay": 7.8092}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "cách đỉnh 250 phiên quá 15% còn một nửa", "lai": 0.1494, "sharpe": 0.9109, "sut": -0.4599, "co_phieu": 0.8808, "vong_quay": 7.943}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "dưới 40% số mã trên MA50 còn một nửa", "lai": 0.1614, "sharpe": 1.0448, "sut": -0.3291, "co_phieu": 0.8432, "vong_quay": 8.3453}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "rổ chia đều dưới MA200 còn một nửa", "lai": 0.186, "sharpe": 1.1793, "sut": -0.3257, "co_phieu": 0.8254, "vong_quay": 7.8341}
+{"luc": "2027-01-01 07:57", "phan": "5 nhom", "ban": "rổ chia đều dưới MA200 đứng ngoài", "lai": 0.1724, "sharpe": 1.2286, "sut": -0.2302, "co_phieu": 0.6603, "vong_quay": 7.6132}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "giữ cố định 75%", "lai": 0.112, "sharpe": 1.0559, "sut": -0.2423, "co_phieu": 0.7529, "vong_quay": 4.0886}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "giữ cố định 50%", "lai": 0.076, "sharpe": 1.0739, "sut": -0.1655, "co_phieu": 0.5026, "vong_quay": 2.7303}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "dưới MA200 còn một nửa (bản hiện tại)", "lai": 0.1322, "sharpe": 1.1027, "sut": -0.2592, "co_phieu": 0.8215, "vong_quay": 5.7077}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "dưới MA200 đứng ngoài", "lai": 0.1166, "sharpe": 1.0463, "sut": -0.2525, "co_phieu": 0.6485, "vong_quay": 6.0543}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "MA200, vùng đệm 3%, còn một nửa", "lai": 0.1338, "sharpe": 1.1192, "sut": -0.2448, "co_phieu": 0.8162, "vong_quay": 4.9284}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "MA200, vùng đệm 3%, đứng ngoài", "lai": 0.1197, "sharpe": 1.0808, "sut": -0.2226, "co_phieu": 0.6352, "vong_quay": 4.4707}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "MA200, đợi 5 phiên, còn một nửa", "lai": 0.1378, "sharpe": 1.1217, "sut": -0.2272, "co_phieu": 0.8213, "vong_quay": 5.0855}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "MA200, đợi 5 phiên, đứng ngoài", "lai": 0.1273, "sharpe": 1.099, "sut": -0.2042, "co_phieu": 0.6455, "vong_quay": 4.7887}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "dưới MA100 còn một nửa", "lai": 0.1148, "sharpe": 0.9816, "sut": -0.2892, "co_phieu": 0.8258, "vong_quay": 6.7665}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "MA50 dưới MA200 còn một nửa", "lai": 0.1324, "sharpe": 1.0685, "sut": -0.251, "co_phieu": 0.8264, "vong_quay": 4.8962}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "mục tiêu biến động 20 phiên", "lai": 0.1157, "sharpe": 0.9714, "sut": -0.2643, "co_phieu": 0.8635, "vong_quay": 5.2611}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "mục tiêu biến động 60 phiên", "lai": 0.1296, "sharpe": 1.0302, "sut": -0.2811, "co_phieu": 0.8874, "vong_quay": 4.9194}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "mục tiêu biến động và MA200 còn một nửa", "lai": 0.1152, "sharpe": 1.0693, "sut": -0.2091, "co_phieu": 0.7449, "vong_quay": 5.533}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "biến động cao hoặc dưới MA200 còn một nửa", "lai": 0.1251, "sharpe": 1.1011, "sut": -0.2034, "co_phieu": 0.7949, "vong_quay": 5.6961}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "biến động cao và dưới MA200 đứng ngoài, một trong hai còn một nửa", "lai": 0.0991, "sharpe": 0.9478, "sut": -0.2006, "co_phieu": 0.7087, "vong_quay": 6.44}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "cách đỉnh 250 phiên quá 10% còn một nửa", "lai": 0.1229, "sharpe": 1.0454, "sut": -0.2148, "co_phieu": 0.8204, "vong_quay": 5.7655}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "cách đỉnh 250 phiên quá 15% còn một nửa", "lai": 0.1243, "sharpe": 0.9831, "sut": -0.2947, "co_phieu": 0.8837, "vong_quay": 5.6867}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "dưới 40% số mã trên MA50 còn một nửa", "lai": 0.1186, "sharpe": 0.9884, "sut": -0.2452, "co_phieu": 0.8485, "vong_quay": 6.2227}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "rổ chia đều dưới MA200 còn một nửa", "lai": 0.1419, "sharpe": 1.1731, "sut": -0.2155, "co_phieu": 0.8283, "vong_quay": 5.7347}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "rổ chia đều dưới MA200 đứng ngoài", "lai": 0.1356, "sharpe": 1.1952, "sut": -0.1955, "co_phieu": 0.6627, "vong_quay": 6.1139}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "giữ cố định 75%", "lai": 0.0357, "sharpe": 0.2952, "sut": -0.5279, "co_phieu": 0.7498, "vong_quay": 1.6081}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "giữ cố định 50%", "lai": 0.0282, "sharpe": 0.3094, "sut": -0.3835, "co_phieu": 0.5, "vong_quay": 1.0916}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "dưới MA200 còn một nửa (bản hiện tại)", "lai": 0.0299, "sharpe": 0.2581, "sut": -0.4548, "co_phieu": 0.823, "vong_quay": 2.8966}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "dưới MA200 đứng ngoài", "lai": 0.0132, "sharpe": 0.163, "sut": -0.4146, "co_phieu": 0.6503, "vong_quay": 3.7316}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "MA200, vùng đệm 3%, còn một nửa", "lai": 0.0273, "sharpe": 0.2428, "sut": -0.474, "co_phieu": 0.8168, "vong_quay": 2.1169}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "MA200, vùng đệm 3%, đứng ngoài", "lai": 0.0074, "sharpe": 0.1258, "sut": -0.448, "co_phieu": 0.6365, "vong_quay": 2.1453}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "MA200, đợi 5 phiên, còn một nửa", "lai": 0.0324, "sharpe": 0.2694, "sut": -0.5049, "co_phieu": 0.8215, "vong_quay": 2.2554}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "MA200, đợi 5 phiên, đứng ngoài", "lai": 0.0186, "sharpe": 0.1964, "sut": -0.5076, "co_phieu": 0.6463, "vong_quay": 2.4273}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "dưới MA100 còn một nửa", "lai": 0.0251, "sharpe": 0.2307, "sut": -0.4546, "co_phieu": 0.83, "vong_quay": 3.9712}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "MA50 dưới MA200 còn một nửa", "lai": 0.0315, "sharpe": 0.2614, "sut": -0.4999, "co_phieu": 0.8265, "vong_quay": 2.0526}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "mục tiêu biến động 20 phiên", "lai": 0.0085, "sharpe": 0.1382, "sut": -0.5547, "co_phieu": 0.8642, "vong_quay": 2.3819}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "mục tiêu biến động 60 phiên", "lai": 0.0183, "sharpe": 0.1909, "sut": -0.5759, "co_phieu": 0.887, "vong_quay": 2.002}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "mục tiêu biến động và MA200 còn một nửa", "lai": 0.0062, "sharpe": 0.1178, "sut": -0.4693, "co_phieu": 0.7476, "vong_quay": 2.9929}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "biến động cao hoặc dưới MA200 còn một nửa", "lai": 0.0143, "sharpe": 0.1693, "sut": -0.4584, "co_phieu": 0.7975, "vong_quay": 3.0181}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "biến động cao và dưới MA200 đứng ngoài, một trong hai còn một nửa", "lai": -0.0113, "sharpe": -0.0036, "sut": -0.4762, "co_phieu": 0.712, "vong_quay": 4.0536}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "cách đỉnh 250 phiên quá 10% còn một nửa", "lai": 0.0151, "sharpe": 0.1738, "sut": -0.4836, "co_phieu": 0.8228, "vong_quay": 3.0066}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "cách đỉnh 250 phiên quá 15% còn một nửa", "lai": 0.0064, "sharpe": 0.129, "sut": -0.5664, "co_phieu": 0.8851, "vong_quay": 2.7056}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "dưới 40% số mã trên MA50 còn một nửa", "lai": 0.0258, "sharpe": 0.233, "sut": -0.4672, "co_phieu": 0.8518, "vong_quay": 3.3717}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "rổ chia đều dưới MA200 còn một nửa", "lai": 0.0316, "sharpe": 0.2662, "sut": -0.4704, "co_phieu": 0.8299, "vong_quay": 2.9031}
+{"luc": "2027-01-01 07:57", "phan": "5 moi-ma", "ban": "rổ chia đều dưới MA200 đứng ngoài", "lai": 0.0168, "sharpe": 0.1856, "sut": -0.4347, "co_phieu": 0.6649, "vong_quay": 3.75}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "5 mã", "lai": 0.1096, "sharpe": 0.7711, "sut": -0.3726, "co_phieu": 0.997, "vong_quay": 6.1541}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "20 mã", "lai": 0.151, "sharpe": 1.0427, "sut": -0.3601, "co_phieu": 0.9974, "vong_quay": 4.5717}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "30 mã", "lai": 0.14, "sharpe": 0.9423, "sut": -0.3889, "co_phieu": 0.9969, "vong_quay": 4.1061}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "10 mã, mỗi ngành tối đa 2", "lai": 0.1329, "sharpe": 0.9475, "sut": -0.3618, "co_phieu": 0.9973, "vong_quay": 5.5262}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "20 mã, mỗi ngành tối đa 3", "lai": 0.1326, "sharpe": 0.9202, "sut": -0.4067, "co_phieu": 0.997, "vong_quay": 4.7342}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "10 mã, chia ngược với ATR", "lai": 0.1452, "sharpe": 1.0881, "sut": -0.2893, "co_phieu": 0.9972, "vong_quay": 5.3779}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "mỗi lệnh rủi ro 1%, dừng lỗ 2,5 ATR (mặc định của phần mềm)", "lai": 0.1109, "sharpe": 0.976, "sut": -0.2625, "co_phieu": 0.8675, "vong_quay": 6.6755}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "tổng rủi ro 6% chia cho 10 mã, có dừng lỗ", "lai": 0.1061, "sharpe": 0.9728, "sut": -0.2515, "co_phieu": 0.8473, "vong_quay": 6.5072}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "dừng lỗ 2,5 ATR và kéo theo 4 ATR (bản hiện tại)", "lai": 0.1092, "sharpe": 0.9207, "sut": -0.2887, "co_phieu": 0.8688, "vong_quay": 6.6562}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "chỉ dừng lỗ 2,5 ATR", "lai": 0.1228, "sharpe": 0.9911, "sut": -0.288, "co_phieu": 0.9116, "vong_quay": 6.0538}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "chỉ kéo theo 4 ATR", "lai": 0.1224, "sharpe": 0.9708, "sut": -0.2888, "co_phieu": 0.9144, "vong_quay": 6.3205}
+{"luc": "2027-01-01 07:57", "phan": "5 top10 theo gần đỉnh và dao động thấp", "ban": "dừng lỗ 4 ATR và kéo theo 6 ATR", "lai": 0.133, "sharpe": 1.0216, "sut": -0.2888, "co_phieu": 0.9455, "vong_quay": 5.9087}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "giữ cố định 75%", "lai": 0.1251, "sharpe": 0.7351, "sut": -0.2931, "co_phieu": 0.7424, "vong_quay": 3.5092}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "giữ cố định 50%", "lai": 0.0881, "sharpe": 0.7521, "sut": -0.202, "co_phieu": 0.4955, "vong_quay": 2.3524}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "dưới MA200 còn một nửa (bản hiện tại)", "lai": 0.0738, "sharpe": 0.4513, "sut": -0.4542, "co_phieu": 0.7781, "vong_quay": 5.7931}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "dưới MA200 đứng ngoài", "lai": -0.0103, "sharpe": 0.0395, "sut": -0.57, "co_phieu": 0.5744, "vong_quay": 6.9966}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "MA200, vùng đệm 3%, còn một nửa", "lai": 0.0907, "sharpe": 0.5241, "sut": -0.415, "co_phieu": 0.79, "vong_quay": 4.4629}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "MA200, vùng đệm 3%, đứng ngoài", "lai": 0.0225, "sharpe": 0.2117, "sut": -0.5097, "co_phieu": 0.5944, "vong_quay": 4.299}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "MA200, đợi 5 phiên, còn một nửa", "lai": 0.0896, "sharpe": 0.5199, "sut": -0.4058, "co_phieu": 0.78, "vong_quay": 4.5124}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "MA200, đợi 5 phiên, đứng ngoài", "lai": 0.0216, "sharpe": 0.2072, "sut": -0.5232, "co_phieu": 0.5742, "vong_quay": 4.3973}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "dưới MA100 còn một nửa", "lai": 0.0974, "sharpe": 0.5576, "sut": -0.3992, "co_phieu": 0.7531, "vong_quay": 5.9637}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "MA50 dưới MA200 còn một nửa", "lai": 0.0729, "sharpe": 0.4569, "sut": -0.3649, "co_phieu": 0.7573, "vong_quay": 4.1921}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "mục tiêu biến động 20 phiên", "lai": 0.0984, "sharpe": 0.5715, "sut": -0.3457, "co_phieu": 0.8642, "vong_quay": 4.6264}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "mục tiêu biến động 60 phiên", "lai": 0.1215, "sharpe": 0.648, "sut": -0.3564, "co_phieu": 0.9046, "vong_quay": 4.3679}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "mục tiêu biến động và MA200 còn một nửa", "lai": 0.0563, "sharpe": 0.4139, "sut": -0.3563, "co_phieu": 0.6807, "vong_quay": 5.1777}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "biến động cao hoặc dưới MA200 còn một nửa", "lai": 0.0911, "sharpe": 0.5788, "sut": -0.3484, "co_phieu": 0.7267, "vong_quay": 5.3505}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "biến động cao và dưới MA200 đứng ngoài, một trong hai còn một nửa", "lai": 0.0318, "sharpe": 0.2734, "sut": -0.4039, "co_phieu": 0.6502, "vong_quay": 6.2189}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "cách đỉnh 250 phiên quá 10% còn một nửa", "lai": 0.0837, "sharpe": 0.5598, "sut": -0.2998, "co_phieu": 0.6854, "vong_quay": 4.5494}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "cách đỉnh 250 phiên quá 15% còn một nửa", "lai": 0.0635, "sharpe": 0.4214, "sut": -0.3978, "co_phieu": 0.7559, "vong_quay": 5.2907}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "dưới 40% số mã trên MA50 còn một nửa", "lai": 0.1218, "sharpe": 0.658, "sut": -0.3728, "co_phieu": 0.7776, "vong_quay": 5.1552}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "rổ chia đều dưới MA200 còn một nửa", "lai": 0.0829, "sharpe": 0.4871, "sut": -0.3548, "co_phieu": 0.7941, "vong_quay": 4.7132}
+{"luc": "2027-01-01 07:59", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2014", "ban": "rổ chia đều dưới MA200 đứng ngoài", "lai": 0.0038, "sharpe": 0.1169, "sut": -0.4452, "co_phieu": 0.6027, "vong_quay": 4.8126}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "giữ cố định 75%", "lai": 0.0379, "sharpe": 0.2753, "sut": -0.5904, "co_phieu": 0.7494, "vong_quay": 2.9802}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "giữ cố định 50%", "lai": 0.0358, "sharpe": 0.3006, "sut": -0.4367, "co_phieu": 0.4996, "vong_quay": 2.0222}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "dưới MA200 còn một nửa (bản hiện tại)", "lai": -0.0033, "sharpe": 0.1162, "sut": -0.669, "co_phieu": 0.7818, "vong_quay": 4.9707}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "dưới MA200 đứng ngoài", "lai": -0.0552, "sharpe": -0.124, "sut": -0.7072, "co_phieu": 0.5734, "vong_quay": 6.1739}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "MA200, vùng đệm 3%, còn một nửa", "lai": 0.0199, "sharpe": 0.2062, "sut": -0.6404, "co_phieu": 0.7932, "vong_quay": 3.6531}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "MA200, vùng đệm 3%, đứng ngoài", "lai": -0.0078, "sharpe": 0.0874, "sut": -0.6447, "co_phieu": 0.5928, "vong_quay": 3.4301}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "MA200, đợi 5 phiên, còn một nửa", "lai": 0.01, "sharpe": 0.1688, "sut": -0.656, "co_phieu": 0.7835, "vong_quay": 3.6911}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "MA200, đợi 5 phiên, đứng ngoài", "lai": -0.0255, "sharpe": 0.0104, "sut": -0.6846, "co_phieu": 0.5728, "vong_quay": 3.5029}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "dưới MA100 còn một nửa", "lai": 0.0088, "sharpe": 0.1615, "sut": -0.6466, "co_phieu": 0.7578, "vong_quay": 5.239}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "MA50 dưới MA200 còn một nửa", "lai": -0.0112, "sharpe": 0.0819, "sut": -0.6183, "co_phieu": 0.761, "vong_quay": 3.3073}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "mục tiêu biến động 20 phiên", "lai": -0.0228, "sharpe": 0.0473, "sut": -0.675, "co_phieu": 0.8729, "vong_quay": 3.962}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "mục tiêu biến động 60 phiên", "lai": -0.01, "sharpe": 0.108, "sut": -0.698, "co_phieu": 0.911, "vong_quay": 3.6326}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "mục tiêu biến động và MA200 còn một nửa", "lai": -0.0279, "sharpe": -0.0257, "sut": -0.5995, "co_phieu": 0.6835, "vong_quay": 4.4866}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "biến động cao hoặc dưới MA200 còn một nửa", "lai": 0.0107, "sharpe": 0.1615, "sut": -0.5942, "co_phieu": 0.7312, "vong_quay": 4.6461}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "biến động cao và dưới MA200 đứng ngoài, một trong hai còn một nửa", "lai": -0.0595, "sharpe": -0.1882, "sut": -0.6422, "co_phieu": 0.6497, "vong_quay": 5.5338}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "cách đỉnh 250 phiên quá 10% còn một nửa", "lai": 0.0039, "sharpe": 0.1274, "sut": -0.5546, "co_phieu": 0.6903, "vong_quay": 3.855}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "cách đỉnh 250 phiên quá 15% còn một nửa", "lai": -0.0192, "sharpe": 0.0432, "sut": -0.6323, "co_phieu": 0.7598, "vong_quay": 4.4821}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "dưới 40% số mã trên MA50 còn một nửa", "lai": 0.0471, "sharpe": 0.3074, "sut": -0.6303, "co_phieu": 0.7833, "vong_quay": 4.4898}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "rổ chia đều dưới MA200 còn một nửa", "lai": 0.0112, "sharpe": 0.1739, "sut": -0.5944, "co_phieu": 0.7974, "vong_quay": 3.8726}
+{"luc": "2027-01-01 07:59", "phan": "5 moi-ma 2009-2014", "ban": "rổ chia đều dưới MA200 đứng ngoài", "lai": -0.0297, "sharpe": -0.0029, "sut": -0.5904, "co_phieu": 0.6016, "vong_quay": 3.8894}
+{"luc": "2027-01-01 08:00", "phan": "5 top10", "ban": "Top 10 + VN-Index dưới MA200 còn một nửa", "lai": 0.1896, "sharpe": 1.1832, "sut": -0.3409, "co_phieu": 0.8174, "vong_quay": 8.2089}
+{"luc": "2027-01-01 08:00", "phan": "5 top10", "ban": "Top 10 + rổ chia đều dưới MA200 còn một nửa", "lai": 0.2056, "sharpe": 1.26, "sut": -0.3114, "co_phieu": 0.8249, "vong_quay": 8.2887}
+{"luc": "2027-01-01 08:00", "phan": "5 top10", "ban": "chia ngược với ATR + mua đủ", "lai": 0.1787, "sharpe": 1.0945, "sut": -0.3739, "co_phieu": 0.9564, "vong_quay": 8.1289}
+{"luc": "2027-01-01 08:00", "phan": "5 top10", "ban": "chia ngược với ATR + VN-Index dưới MA200 còn một nửa", "lai": 0.1621, "sharpe": 1.1731, "sut": -0.3146, "co_phieu": 0.7926, "vong_quay": 7.8618}
+{"luc": "2027-01-01 08:00", "phan": "5 top10", "ban": "chia ngược với ATR + rổ chia đều dưới MA200 còn một nửa", "lai": 0.1756, "sharpe": 1.2481, "sut": -0.2636, "co_phieu": 0.7992, "vong_quay": 7.956}
+{"luc": "2027-01-01 08:00", "phan": "5 top10", "ban": "nửa bảng xếp hạng nửa đơn giản + mua đủ", "lai": 0.1817, "sharpe": 1.1264, "sut": -0.3736, "co_phieu": 0.9963, "vong_quay": 6.6896}
+{"luc": "2027-01-01 08:00", "phan": "5 top10", "ban": "nửa bảng xếp hạng nửa đơn giản + VN-Index dưới MA200 còn một nửa", "lai": 0.1654, "sharpe": 1.2472, "sut": -0.2847, "co_phieu": 0.8198, "vong_quay": 6.689}
+{"luc": "2027-01-01 08:00", "phan": "5 top10", "ban": "nửa bảng xếp hạng nửa đơn giản + rổ chia đều dưới MA200 còn một nửa", "lai": 0.1783, "sharpe": 1.3274, "sut": -0.2348, "co_phieu": 0.827, "vong_quay": 6.7401}
+{"luc": "2027-01-01 08:00", "phan": "5 top10", "ban": "nửa nửa, chia ngược với ATR + mua đủ", "lai": 0.1671, "sharpe": 1.1723, "sut": -0.3197, "co_phieu": 0.9773, "vong_quay": 6.3802}
+{"luc": "2027-01-01 08:00", "phan": "5 top10", "ban": "nửa nửa, chia ngược với ATR + VN-Index dưới MA200 còn một nửa", "lai": 0.1521, "sharpe": 1.2592, "sut": -0.2626, "co_phieu": 0.8074, "vong_quay": 6.455}
+{"luc": "2027-01-01 08:00", "phan": "5 top10", "ban": "nửa nửa, chia ngược với ATR + rổ chia đều dưới MA200 còn một nửa", "lai": 0.1633, "sharpe": 1.3328, "sut": -0.2156, "co_phieu": 0.8142, "vong_quay": 6.5127}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "giữ cố định 75%", "lai": 0.1164, "sharpe": 0.867, "sut": -0.2974, "co_phieu": 0.7492, "vong_quay": 3.8725}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "giữ cố định 50%", "lai": 0.0801, "sharpe": 0.8834, "sut": -0.2053, "co_phieu": 0.5001, "vong_quay": 2.5891}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "dưới MA200 còn một nửa (bản hiện tại)", "lai": 0.111, "sharpe": 0.7599, "sut": -0.4542, "co_phieu": 0.8061, "vong_quay": 5.7291}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "dưới MA200 đứng ngoài", "lai": 0.0699, "sharpe": 0.5421, "sut": -0.57, "co_phieu": 0.6222, "vong_quay": 6.3851}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "MA200, vùng đệm 3%, còn một nửa", "lai": 0.1182, "sharpe": 0.7981, "sut": -0.415, "co_phieu": 0.8069, "vong_quay": 4.7558}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "MA200, vùng đệm 3%, đứng ngoài", "lai": 0.0843, "sharpe": 0.6311, "sut": -0.5097, "co_phieu": 0.6207, "vong_quay": 4.4091}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "MA200, đợi 5 phiên, còn một nửa", "lai": 0.1203, "sharpe": 0.8049, "sut": -0.4058, "co_phieu": 0.8067, "vong_quay": 4.8749}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "MA200, đợi 5 phiên, đứng ngoài", "lai": 0.0887, "sharpe": 0.6533, "sut": -0.5232, "co_phieu": 0.6202, "vong_quay": 4.6496}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "dưới MA100 còn một nửa", "lai": 0.1084, "sharpe": 0.7473, "sut": -0.3992, "co_phieu": 0.8001, "vong_quay": 6.4746}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "MA50 dưới MA200 còn một nửa", "lai": 0.1108, "sharpe": 0.7636, "sut": -0.3649, "co_phieu": 0.802, "vong_quay": 4.6396}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "mục tiêu biến động 20 phiên", "lai": 0.1092, "sharpe": 0.7573, "sut": -0.3459, "co_phieu": 0.8637, "vong_quay": 5.0257}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "mục tiêu biến động 60 phiên", "lai": 0.1264, "sharpe": 0.8192, "sut": -0.3605, "co_phieu": 0.8936, "vong_quay": 4.7099}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "mục tiêu biến động và MA200 còn một nửa", "lai": 0.0939, "sharpe": 0.7522, "sut": -0.3563, "co_phieu": 0.7222, "vong_quay": 5.3991}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "biến động cao hoặc dưới MA200 còn một nửa", "lai": 0.1127, "sharpe": 0.8379, "sut": -0.3484, "co_phieu": 0.7708, "vong_quay": 5.5656}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "biến động cao và dưới MA200 đứng ngoài, một trong hai còn một nửa", "lai": 0.0746, "sharpe": 0.6252, "sut": -0.4039, "co_phieu": 0.6879, "vong_quay": 6.3622}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "cách đỉnh 250 phiên quá 10% còn một nửa", "lai": 0.1088, "sharpe": 0.8186, "sut": -0.2998, "co_phieu": 0.7728, "vong_quay": 5.3281}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "cách đỉnh 250 phiên quá 15% còn một nửa", "lai": 0.1027, "sharpe": 0.7208, "sut": -0.3978, "co_phieu": 0.8386, "vong_quay": 5.5453}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "dưới 40% số mã trên MA50 còn một nửa", "lai": 0.1194, "sharpe": 0.7985, "sut": -0.3728, "co_phieu": 0.8234, "vong_quay": 5.8378}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "rổ chia đều dưới MA200 còn một nửa", "lai": 0.1201, "sharpe": 0.8045, "sut": -0.3548, "co_phieu": 0.8161, "vong_quay": 5.3722}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "rổ chia đều dưới MA200 đứng ngoài", "lai": 0.0866, "sharpe": 0.6391, "sut": -0.4452, "co_phieu": 0.6415, "vong_quay": 5.6668}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "5 mã", "lai": 0.1428, "sharpe": 0.7863, "sut": -0.3818, "co_phieu": 0.9977, "vong_quay": 5.8931}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "20 mã", "lai": 0.1399, "sharpe": 0.7796, "sut": -0.5794, "co_phieu": 0.9854, "vong_quay": 4.3038}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "30 mã", "lai": 0.0988, "sharpe": 0.5782, "sut": -0.6523, "co_phieu": 0.9708, "vong_quay": 3.8785}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "10 mã, mỗi ngành tối đa 2", "lai": 0.1396, "sharpe": 0.7904, "sut": -0.4284, "co_phieu": 0.9937, "vong_quay": 5.3224}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "20 mã, mỗi ngành tối đa 3", "lai": 0.1225, "sharpe": 0.6912, "sut": -0.5916, "co_phieu": 0.9837, "vong_quay": 4.4993}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "10 mã, chia ngược với ATR", "lai": 0.1388, "sharpe": 0.8643, "sut": -0.3485, "co_phieu": 0.9796, "vong_quay": 5.0827}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "mỗi lệnh rủi ro 1%, dừng lỗ 2,5 ATR (mặc định của phần mềm)", "lai": 0.1152, "sharpe": 0.8181, "sut": -0.3713, "co_phieu": 0.8427, "vong_quay": 6.8283}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "tổng rủi ro 6% chia cho 10 mã, có dừng lỗ", "lai": 0.1001, "sharpe": 0.8177, "sut": -0.3225, "co_phieu": 0.7912, "vong_quay": 6.3759}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "dừng lỗ 2,5 ATR và kéo theo 4 ATR (bản hiện tại)", "lai": 0.1155, "sharpe": 0.7866, "sut": -0.3894, "co_phieu": 0.8458, "vong_quay": 6.8158}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "chỉ dừng lỗ 2,5 ATR", "lai": 0.1307, "sharpe": 0.8348, "sut": -0.3637, "co_phieu": 0.902, "vong_quay": 5.9559}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "chỉ kéo theo 4 ATR", "lai": 0.1258, "sharpe": 0.8136, "sut": -0.3973, "co_phieu": 0.891, "vong_quay": 6.4735}
+{"luc": "2027-01-01 08:01", "phan": "5 top10 theo gần đỉnh và dao động thấp 2009-2025", "ban": "dừng lỗ 4 ATR và kéo theo 6 ATR", "lai": 0.1342, "sharpe": 0.8312, "sut": -0.3843, "co_phieu": 0.9299, "vong_quay": 5.8783}
+{"luc": "2027-01-01 08:03", "phan": "kiểm tra rò rỉ", "ban": "ba loại cây, chậm 0 phiên", "hon_moi_ma": 0.13266, "lai_top10": 0.2069, "sut_top10": -0.5086}
+{"luc": "2027-01-01 08:03", "phan": "kiểm tra rò rỉ", "ban": "ba loại cây, chậm 1 phiên", "hon_moi_ma": 0.11885, "lai_top10": 0.1917, "sut_top10": -0.5067}
+{"luc": "2027-01-01 08:03", "phan": "kiểm tra rò rỉ", "ban": "ba loại cây, chậm 2 phiên", "hon_moi_ma": 0.11432, "lai_top10": 0.182, "sut_top10": -0.5021}
+{"luc": "2027-01-01 08:03", "phan": "kiểm tra rò rỉ", "ban": "ba loại cây, chậm 5 phiên", "hon_moi_ma": 0.09482, "lai_top10": 0.153, "sut_top10": -0.5212}
+{"luc": "2027-01-01 08:04", "phan": "kiểm tra rò rỉ", "ban": "nhãn bị tráo, lần 1", "ic": 0.00308, "hon_moi_ma": -0.15523, "lai_nhom": -0.1122, "sut_nhom": -0.8003, "lai_top10": -0.1222, "sharpe_top10": -0.3506, "sut_top10": -0.8304}
+{"luc": "2027-01-01 08:05", "phan": "kiểm tra rò rỉ", "ban": "nhãn bị tráo, lần 2", "ic": 0.00353, "hon_moi_ma": -0.18111, "lai_nhom": -0.1347, "sut_nhom": -0.8555, "lai_top10": -0.1729, "sharpe_top10": -0.6178, "sut_top10": -0.8961}

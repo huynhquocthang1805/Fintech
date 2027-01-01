@@ -157,6 +157,48 @@ class Features(unittest.TestCase):
         self.assertAlmostEqual(float(y[t, j]), float(P.C[t + 20, j] / P.O[t + 1, j] - 1), 5)
 
 
+@unittest.skipIf(sim is None, "chưa cài numba")
+class Split(unittest.TestCase):
+    def test_gap_before_test_year(self):
+        """Tín hiệu học cuối cùng cách năm kiểm tra đúng hai lần tầm nhìn, nên nhãn của nó kết thúc trước năm đó ít nhất một tầm nhìn."""
+        import rank
+        dates = np.array([y * 10000 + m * 100 + d for y in range(2012, 2017) for m in range(1, 13) for d in range(1, 21)])
+        q = rank.Task.__new__(rank.Task)
+        q.P, q.h, q.day = SimpleNamespace(T=len(dates), row=lambda day: int(np.searchsorted(dates, day))), 20, np.arange(len(dates) + 1) * 3      # mỗi phiên ba mã
+        for year in (2014, 2016):
+            for h in (5, 20, 60):
+                learn, test = q.split(year, h)
+                first, last = test.start // 3, (learn.stop - 1) // 3
+                self.assertEqual(first - last, 2 * h)
+                self.assertEqual({int(d) // 10000 for d in dates[first:test.stop // 3]}, {year})
+
+
+class Transformer(unittest.TestCase):
+    def test_export_runs_in_app(self):
+        """Mạng PyTorch xuất ra phải cho đúng kết quả khi phần mềm chạy bằng numpy."""
+        try:
+            import torch
+        except ImportError:
+            self.skipTest("chưa cài torch")
+        import net
+        from core.ml.former import Former
+        torch.manual_seed(3)
+        g, N = np.random.default_rng(3), 30
+        m = net.Net().eval()
+        for p in m.parameters():
+            p.data += 0.05 * torch.randn_like(p)                        # để cổng và lớp điều khiển khác 0
+        seq, tab, state, mk = g.standard_normal((N, 60, 8)), g.random((N, 58)) - 0.5, g.standard_normal(8), g.standard_normal((60, 5))
+        group = g.integers(0, 4, N)
+        a = Former(net.export(m))(seq, tab, state, mk, group)
+        T = lambda x: torch.tensor(np.asarray(x, np.float32))[None]
+        wide = lambda x: torch.cat([x, torch.ones_like(x[:, :5])], 1)   # thêm năm ô trống: mã giả không được ảnh hưởng mã thật
+        live = torch.arange(N + 5)[None] < N
+        with torch.no_grad():
+            b = m(wide(T(seq)), wide(T(tab)), T(state), T(mk), wide(torch.tensor(group)[None]), live)
+        for x, y in zip(a, b):
+            self.assertTrue(np.allclose(x, y[0, :N].numpy(), atol=2e-4))
+
+
 class Holdout(unittest.TestCase):
     def test_locked(self):
         """Không ai lỡ tay đọc được giá của kỳ giữ kín."""

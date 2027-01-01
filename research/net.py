@@ -1,9 +1,8 @@
 """Transformer nến của phần mềm, viết lại bằng PyTorch để huấn luyện. Cùng tên trọng số với former.py nên xuất ra là chạy được bằng numpy.
 
-    python research/net.py do [cpu|cuda]          đo tốc độ trên dữ liệu ngẫu nhiên, chạy được một mình trên Colab
-    python research/net.py hoc 2015 2016 ...      huấn luyện cuốn chiếu bằng cổ phiếu Việt Nam, mỗi năm một mô hình
+    python research/net.py [cpu|cuda]             đo tốc độ trên dữ liệu ngẫu nhiên, chạy được một mình trên Colab
 
-File này chỉ cần numpy và torch. Phần đọc dữ liệu chỉ nạp khi huấn luyện thật.
+File này chỉ cần numpy và torch. Phần huấn luyện nằm ở net_train.py.
 """
 import math
 import os
@@ -101,6 +100,17 @@ def agree(p, y, live):
     return ((p * y).sum(1) / torch.sqrt((p * p).sum(1) * (y * y).sum(1) + 1e-8)).mean()
 
 
+def half(device):
+    """Kiểu số rút gọn mà card thật sự chạy nhanh. T4 chỉ giả lập bfloat16 nên phải dùng float16."""
+    if device != "cuda":
+        return None
+    try:
+        real = torch.cuda.is_bf16_supported(including_emulation=False)
+    except TypeError:
+        real = torch.cuda.is_bf16_supported()
+    return torch.bfloat16 if real else torch.float16
+
+
 # ---------- đo tốc độ ----------
 
 def speed(device, days=8, width=256, steps=30, warm=5):
@@ -112,23 +122,25 @@ def speed(device, days=8, width=256, steps=30, warm=5):
     opt = torch.optim.AdamW(net.parameters(), 1e-3)
     seq, tab, state, mk = (torch.randn(s, device=device) for s in ((days, width, SEQ, CH), (days, width, STOCK), (days, STATE), (days, SEQ, MCH)))
     group, live, y = torch.randint(0, 19, (days, width), device=device), torch.ones(days, width, dtype=torch.bool, device=device), torch.randn(days, width, device=device)
-    amp = device == "cuda"
+    amp, kind = device == "cuda", half(device)
+    scaler = torch.amp.GradScaler("cuda", enabled=kind is torch.float16)
     for k in range(steps + warm):
         if k == warm:
             if amp:
                 torch.cuda.synchronize()
             began = time.time()
-        with torch.autocast(device, torch.float16 if amp and not torch.cuda.is_bf16_supported() else torch.bfloat16, enabled=amp):
+        with torch.autocast(device, kind, enabled=amp):
             r, _ = net(seq, tab, state, mk, group, live)
         loss = 1 - agree(r[..., 0].float(), y, live)
         opt.zero_grad(set_to_none=True)
-        loss.backward()
-        opt.step()
+        scaler.scale(loss).backward()
+        scaler.step(opt)
+        scaler.update()
     if amp:
         torch.cuda.synchronize()
     sec = time.time() - began
     name = torch.cuda.get_device_name(0) if amp else f"CPU {torch.get_num_threads()} luồng"
-    mem = f", {torch.cuda.max_memory_allocated() / 1e6:.0f} MB" if amp else ""
+    mem = f", {torch.cuda.max_memory_allocated() / 1e6:.0f} MB, {str(kind)[6:]}" if amp else ""
     print(f"{name}: {days * width * steps / sec:,.0f} mã mỗi giây, {sum(p.numel() for p in net.parameters()):,} tham số{mem}, torch {torch.__version__}", flush=True)
 
 
@@ -137,10 +149,5 @@ if __name__ == "__main__":
         sys.stdout.reconfigure(encoding="utf-8")
     except AttributeError:
         pass
-    args = [a for a in sys.argv[1:] if not a.startswith("-")]
-    if not args or args[0] == "do":
-        for dev in args[1:] or (["cuda", "cpu"] if torch.cuda.is_available() else ["cpu"]):
-            speed(dev, steps=30 if dev == "cuda" else 6, warm=5 if dev == "cuda" else 1)
-    else:
-        from net_train import main
-        main(args[1:])
+    for dev in [a for a in sys.argv[1:] if a in ("cpu", "cuda")] or (["cuda", "cpu"] if torch.cuda.is_available() else ["cpu"]):
+        speed(dev, steps=30 if dev == "cuda" else 6, warm=5 if dev == "cuda" else 1)
