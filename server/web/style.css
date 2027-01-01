@@ -795,12 +795,15 @@ th[data-term] button{text-decoration:inherit}
   .order-form .kinds span{padding:4px 2px;min-height:40px;font-stretch:90%;font-size:clamp(12px,3.5vw,14px);line-height:1.2}
   .tx aside{position:static}
   .order-fields{gap:10px}
-  /* Chừa ba cột để ngày giờ và nút lịch không bị cắt. */
+  /* Chừa chỗ cho gợi ý mã và nút lịch. Các hàng tiếp theo vẫn chia đôi. */
   .order-form .order-fields:where(:has(.date-field:not([hidden])):has(label:first-child:not([hidden]))){
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    & label:where(:not(.full)){grid-column:span 2}
-    & label:first-child{grid-column:span 1}
-    & label.date-field{grid-column:span 3}
+    grid-template-columns:repeat(2,108px minmax(0,1fr));
+    & > :is(label:not(.full),.fee-field){grid-column:span 2}
+    & > label:first-child{grid-column:span 1}
+    & > label.date-field{grid-column:span 3}
+    @media(max-width:359px){
+      & > label:first-child,& > label.date-field{grid-column:1/-1}
+    }
   }
   .order-fields input:not([type=radio]){padding-inline:8px;min-height:44px}
   .order-fields .date-field input[type=datetime-local]{padding-inline:6px;font-stretch:92%;font-size:16px}
