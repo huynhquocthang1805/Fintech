@@ -159,10 +159,25 @@ def _unreachable(cfg, e):
     return LLMError(f"Không kết nối được tới {name}. Kiểm tra mạng rồi thử lại.", "net")
 
 
-def _get(cfg, path, body=None, timeout=20):
+MAX_LIST_BYTES = 4 * 1024 * 1024
+MAX_LIST_PAGES = 5
+MAX_MODELS = 1000
+
+
+def _base(cfg):
+    return cfg["base"] if cfg["provider"] == "other" else PROVIDERS[cfg["provider"]]["base"]
+
+
+def _get(cfg, path, body=None, timeout=6):
     try:
-        with _open(cfg["base"].rstrip("/") + path, _headers(cfg), body, timeout) as r:
-            return json.loads(r.read().decode("utf-8"))
+        with _open(_base(cfg).rstrip("/") + path, _headers(cfg), body, timeout) as r:
+            raw = r.read(MAX_LIST_BYTES + 1)
+            if len(raw) > MAX_LIST_BYTES:
+                raise LLMError("Danh sách mô hình quá lớn. Thử lại sau.", "net")
+            data = json.loads(raw.decode("utf-8"))
+            if not isinstance(data, dict):
+                raise ValueError
+            return data
     except urllib.error.HTTPError as e:
         with e:
             raise _explain(cfg, e.code, e.read(20_000))
@@ -465,7 +480,7 @@ def _stream_one(cfg, system, messages, tools, effort, ctx, stop, on_wait):
     try:
         stop.add(None)
         timeout = 420 if kind == "ollama" else 180
-        with _open(cfg["base"].rstrip("/") + path, _headers(cfg), body, timeout) as r:
+        with _open(_base(cfg).rstrip("/") + path, _headers(cfg), body, timeout) as r:
             sock = getattr(getattr(r.fp, "raw", None), "_sock", None)
             stop.add(sock)
             for event in READERS[path if path == "/responses" else kind](r, cfg):
@@ -532,7 +547,12 @@ def stream(cfg, system, messages, tools=(), effort="medium", ctx=8192, stop=None
                     yield kind, value
                 return
             except LLMError as e:
-                if candidate.get("_started") or candidate.get("_usage") or e.kind not in ("model", "quota", "busy", "tools", "key"):
+                if candidate.get("_started") or candidate.get("_usage"):
+                    raise
+                if e.kind == "net" and job == "critic":
+                    last = e
+                    break
+                if e.kind not in ("model", "quota", "busy", "tools", "key"):
                     raise
                 last = e
                 if e.rate and not waited and tries < 3 and (e.wait is None or e.wait <= 10):
@@ -556,7 +576,7 @@ def stream(cfg, system, messages, tools=(), effort="medium", ctx=8192, stop=None
 def _available(cfg):
     p = cfg["provider"]
     if p == "ollama":
-        for m in _get(cfg, "/api/tags", timeout=6).get("models") or []:
+        for m in (_get(cfg, "/api/tags", timeout=6).get("models") or [])[:32]:
             name = m.get("name") or m.get("model") or ""
             if not name or m.get("remote_host") or m.get("remote_model") or name.endswith("cloud"):
                 continue
@@ -572,10 +592,12 @@ def _available(cfg):
         return
     path = {"claude": "/models?limit=100", "openrouter": "/models/user"}.get(p, "/models")
     seen = set()
-    while path and path not in seen:
+    while path and path not in seen and len(seen) < MAX_LIST_PAGES:
         seen.add(path)
         page = _get(cfg, path)
-        for m in page.get("data") or []:
+        for m in (page.get("data") or [])[:MAX_MODELS]:
+            if not isinstance(m, dict):
+                continue
             name = str(m.get("id") or "").removeprefix("models/")
             caps = {}
             if p == "claude":
@@ -597,15 +619,20 @@ def _available(cfg):
                     pass
             yield row
         path = ""
-        if page.get("has_more") and page.get("last_id"):
+        if page.get("has_more") and page.get("last_id") and len(str(page["last_id"])) <= 512:
             path = "/models?limit=100&after_id=" + urllib.parse.quote(page["last_id"], safe="")
-        elif page.get("nextPageToken"):
+        elif page.get("nextPageToken") and len(str(page["nextPageToken"])) <= 512:
             path = "/models?pageToken=" + urllib.parse.quote(page["nextPageToken"], safe="")
 
 
 def models(cfg):
     p = cfg["provider"]
-    rows = [row for row in _available(cfg) if policy.usable(p, row)]
+    rows = []
+    for row in _available(cfg):
+        if policy.usable(p, row):
+            rows.append(row)
+            if len(rows) == MAX_MODELS:
+                break
     if not rows:
         if p == "ollama":
             raise LLMError("Ollama chưa có mô hình văn bản trên máy. Có thể tải bằng lệnh ollama pull qwen3:8b", "model")
@@ -648,6 +675,10 @@ class Settings:
     def attach(self, c, job="analyst"):
         if c["provider"] not in self.providers:
             raise LLMError("Dịch vụ này không được hỗ trợ.", "model")
+        if c.get("base") != _base(c):
+            c = {**c, "base": _base(c)}
+            if "key" in c:
+                c["key"] = self.key(c["provider"], c["base"])
         with self.db.lock:
             catalog = self.catalogs.setdefault((c["provider"], c["base"]), policy.Catalog())
         return {**c, "job": job, "_catalog": catalog, "_spend": self.spend}
@@ -679,7 +710,7 @@ class Settings:
         if p not in self.providers:
             raise LLMError("Chọn một dịch vụ AI.")
         spec = PROVIDERS[p]
-        base = str(raw.get("base") or "").strip().rstrip("/") if p in ("other", "ollama") else ""
+        base = str(raw.get("base") or "").strip().rstrip("/") if p == "other" else ""
         base = re.sub(r"/chat/completions$", "", base) or spec["base"]
         if not re.match(r"https?://[^/\s]+", base):
             raise LLMError("Nhập địa chỉ dịch vụ, ví dụ http://127.0.0.1:1234/v1")
@@ -738,7 +769,7 @@ class Settings:
             have = {r["key"][7:] for r in self.db.all("SELECT key FROM setting WHERE key LIKE 'ai.key.%'")}
         ready = bool(c and c.get("provider") in self.providers and (c["provider"] in ("ollama", "other") or c["provider"] in have))
         plan, summary, sharing = policy.describe(self, c, conn) if ready else ({}, "", "")
-        return {"ready": ready, "provider": c and c.get("provider"), "model": plan.get("analyst"), "base": c and c.get("base"),
+        return {"ready": ready, "provider": c and c.get("provider"), "model": plan.get("analyst"), "base": _base(c) if ready else None,
                 "name": PROVIDERS[c["provider"]]["name"] if ready else None, "used": self.db.get("ai.used"),
                 "summary": summary, "plan": plan, "sharing": sharing, "ollamaShare": self.db.get("ai.ollama_share"),
                 "upgradeNotice": bool(ready and self.db.get("ai.upgrade_notice")),

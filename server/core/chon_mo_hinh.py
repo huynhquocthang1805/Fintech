@@ -146,17 +146,45 @@ class Catalog:
         self.lock = threading.RLock()
         self.rows, self.until, self.cooling = [], 0, {}
         self.disabled_until, self.last_failure = 0, None
+        self.refreshing, self.orders = False, {}
+        self.refreshed = threading.Condition(self.lock)
+
+    def _refresh(self, fetch):
+        # Chỉ một lượt lấy danh sách. Khi đã có bản cũ, các ghế khác dùng ngay.
+        with self.refreshed:
+            if self.refreshing and not self.rows:
+                self.refreshed.wait_for(lambda: not self.refreshing)
+            if self.refreshing or time.monotonic() < max(self.until, self.disabled_until):
+                return
+            self.refreshing = True
+        result = None
+        try:
+            result = fetch()
+        except Exception as error:
+            if not self.rows or getattr(error, "kind", None) not in ("net", "busy"):
+                if getattr(error, "kind", None) in ("key", "quota", "model"):
+                    result = []
+                raise
+        finally:
+            with self.refreshed:
+                if result is not None:
+                    self.rows = result
+                    self.orders.clear()
+                self.until = time.monotonic() + (900 if result else 60)
+                self.refreshing = False
+                self.refreshed.notify_all()
 
     def choices(self, provider, job, fetch=None, avoid=""):
+        if fetch:
+            self._refresh(fetch)
         with self.lock:
-            if fetch and time.monotonic() >= self.until:
-                self.rows = fetch()
-                self.until = time.monotonic() + 900
             now = time.monotonic()
             if self.disabled_until > now:
                 return []
-            rows = [r for r in self.rows if self.cooling.get(r["id"], 0) <= now]
-            return ranked(provider, rows, job, avoid)
+            key = (provider, job, avoid)
+            if key not in self.orders:
+                self.orders[key] = ranked(provider, self.rows, job, avoid)
+            return [r for r in self.orders[key] if self.cooling.get(r["id"], 0) <= now]
 
     def available(self, model=None):
         with self.lock:

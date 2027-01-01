@@ -1,5 +1,6 @@
 """Thử ba giao thức trên loopback, cơ sở dữ liệu chỉ ở RAM."""
 import json
+from concurrent.futures import ThreadPoolExecutor
 import threading
 import time
 from types import SimpleNamespace
@@ -27,6 +28,8 @@ class Fake(BaseHTTPRequestHandler):
     def do_GET(self):
         p, path = self.path[1:].split("/", 1)
         self.server.gets.append(path)
+        if self.server.on_get:
+            return self.send(*self.server.on_get(path))
         data = self.server.rows[p]
         if path == "api/tags":
             return self.send(200, {"models": data})
@@ -97,7 +100,7 @@ class Auto(unittest.TestCase):
         self.addCleanup(self.db.con.close)
         self.settings = llm.Settings(self.db)
         self.server.rows, self.server.errors = {}, {}
-        self.server.respond = None
+        self.server.respond = self.server.on_get = None
         self.server.gets, self.server.posts, self.server.alias = [], [], None
 
     def connect(self, p, names):
@@ -361,3 +364,72 @@ class Auto(unittest.TestCase):
         self.ask("analyst")
         self.ask("critic")
         self.assertEqual([p for p, _, _ in self.server.posts], ["claude", "gemini"])
+
+    def test_list_refresh_does_not_block_readers(self):
+        self.connect("openai", ["gpt-5"])
+        self.settings.load()["_catalog"].until = 0
+        started, release = threading.Event(), threading.Event()
+
+        def slow(path):
+            started.set()
+            release.wait(3)
+            return 500, {"error": {"message": "overloaded"}}
+
+        self.server.on_get = slow
+        self.server.posts.clear()
+        self.server.gets.clear()
+        with ThreadPoolExecutor(4) as pool:
+            refreshing = pool.submit(self.ask, "analyst")
+            try:
+                self.assertTrue(started.wait(2))
+                self.assertEqual(pool.submit(self.settings.public).result(timeout=1)["model"], "gpt-5")
+                self.assertEqual(pool.submit(self.ask, "chair").result(timeout=1)["model"], "gpt-5")
+            finally:
+                release.set()
+            self.assertEqual(refreshing.result()["model"], "gpt-5")
+        self.ask("chat")
+        self.assertEqual(len(self.server.gets), 1)
+        self.assertEqual(len(self.server.posts), 3)
+
+    def test_list_limits(self):
+        self.server.on_get = lambda path: (200, {"data": [{"id": "claude-opus-5-6"}], "has_more": True,
+                                                 "last_id": str(len(self.server.gets))})
+        self.connect("claude", [])
+        self.assertEqual(len(self.server.gets), llm.MAX_LIST_PAGES)
+        self.assertEqual(len(self.server.posts), 1)
+        self.server.on_get = lambda path: (200, {"data": [{"id": "gpt-5"}] * 20000})
+        self.connect("openai", [])
+        self.assertEqual(len(self.settings.load()["_catalog"].rows), llm.MAX_MODELS)
+        with patch.object(llm, "MAX_LIST_BYTES", 64):
+            self.server.on_get = lambda path: (200, {"data": [{"id": "gpt-5", "name": "x" * 200}]})
+            with self.assertRaises(llm.LLMError):
+                self.connect("openai", [])
+        self.assertEqual(len(self.server.posts), 2)
+        self.assertEqual(len(self.server.gets), llm.MAX_LIST_PAGES + 2)
+
+    def test_named_service_ignores_saved_address(self):
+        self.connect("gemini", ["gemini-4-carbon"])
+        base = llm.PROVIDERS["gemini"]["base"]
+        forged = llm.PROVIDERS["claude"]["base"]
+        self.server.rows["claude"] = ["wrong"]
+        self.db.put("ai", dict(self.db.get("ai"), base=forged))
+        self.settings = llm.Settings(self.db)
+        self.assertEqual(self.settings.public()["base"], base)
+        self.assertEqual(self.settings.load()["base"], base)
+        self.assertEqual(self.settings.draft({"provider": "ollama", "base": forged})["base"], llm.PROVIDERS["ollama"]["base"])
+        self.server.posts.clear()
+        self.ask("analyst")
+        self.assertEqual([p for p, _, _ in self.server.posts], ["gemini"])
+
+    def test_unreachable_critic_tries_main_only_before_start(self):
+        self.connect("claude", ["claude-opus-5-6", "claude-sonnet-5-6"])
+        self.connect("openai", ["gpt-5.4"])
+        self.server.posts.clear()
+        self.server.respond = lambda name: "disconnect" if "claude" in name else None
+        self.assertEqual(self.ask("critic")["model"], "gpt-5.4")
+        self.assertEqual([p for p, _, _ in self.server.posts], ["claude", "openai"])
+        self.server.posts.clear()
+        self.server.respond = lambda name: "think_error"
+        with self.assertRaises(llm.LLMError):
+            self.ask("critic")
+        self.assertEqual([p for p, _, _ in self.server.posts], ["claude"])
