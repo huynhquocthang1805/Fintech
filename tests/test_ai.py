@@ -143,6 +143,8 @@ class Auto(unittest.TestCase):
     def test_free_gemini_keeps_helium_after_two_refusals(self):
         names = ["gemini-4-carbon", "gemini-4-neon", "gemini-helium"]
         for refused in [(403, "forbidden"), (404, "not found"), (429, "insufficient_quota"),
+                        (403, "Your API key does not have access to this model."),
+                        (400, "No permission to access the requested model."),
                         (429, "You exceeded your current quota, please check your plan and billing details."),
                         (429, "Quota exceeded. Check your billing details. Please retry in 20s."),
                         (429, "Quota exceeded for free_tier_requests_per_minute, limit: 0, model: paid. Retry in 15s")]:
@@ -319,6 +321,46 @@ class Auto(unittest.TestCase):
         with self.assertRaises(llm.LLMError):
             self.connect("gemini", ["gemini-4-neon"])
         self.assertEqual(self.settings.public()["provider"], "openai")
+
+    def test_pause_explains_cause_and_retry_time(self):
+        for response, cause, minutes, calls in [
+                ((401, "revoked"), "Khóa API", 5, 1),
+                ((402, "no credit"), "hết hạn mức", 15, 1),
+                ((403, "Account is blocked for every model"), "Tài khoản Claude", 5, 1),
+                ((500, "busy"), "lỗi 500", 1, 2),
+                ((403, "forbidden"), "quyền truy cập", 5, 2)]:
+            with self.subTest(response=response):
+                self.server.respond = None
+                self.connect("claude", ["claude-fable-5-2", "claude-opus-5-6"])
+                self.server.posts.clear()
+                self.server.respond = lambda model: response
+                now = time.monotonic()
+                with patch.object(llm.policy.time, "monotonic", return_value=now) as clock:
+                    for offset, left in [(0, f"{minutes} phút"), (60*minutes - 10, "10 giây")]:
+                        clock.return_value = now + offset
+                        with self.assertRaises(llm.LLMError) as error:
+                            self.ask("chair")
+                        for msg in (str(error.exception), self.settings.public()["summary"]):
+                            self.assertIn(cause, msg)
+                            self.assertIn("thử lại sau " + left, msg)
+                            self.assertNotIn("claude-opus", msg)
+                    self.assertEqual(len(self.server.posts), calls)
+                    self.server.respond = None
+                    clock.return_value = now + 60*minutes + 1
+                    self.assertEqual(self.ask("chair")["model"], "claude-fable-5-2")
+                    self.assertEqual(len(self.server.posts), calls + 1)
+
+    def test_cold_catalog_remembers_wrong_key(self):
+        self.connect("gemini", ["gemini-helium"])
+        self.settings = llm.Settings(self.db)
+        self.server.on_get = lambda path: (401, {"error": {"message": "revoked"}})
+        self.server.gets.clear()
+        self.server.posts.clear()
+        for _ in range(2):
+            with self.assertRaisesRegex(llm.LLMError, "Khóa API.*thử lại sau 1 phút"):
+                self.ask("chair")
+        self.assertEqual(len(self.server.gets), 1)
+        self.assertEqual(self.server.posts, [])
 
     def test_web_service_restrictions_apply_to_old_critic(self):
         self.connect("ollama", [{"name": "qwen3:8b"}])

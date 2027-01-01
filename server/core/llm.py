@@ -123,23 +123,29 @@ def _explain(cfg, code, raw):
     low, tail = text.lower(), text[:220]
     if "api key" in low and re.search(r"not valid|invalid|incorrect|expired", low) or code == 401:
         return LLMError(f"Khóa API của {name} không đúng hoặc đã hết hiệu lực.", "key")
-    if code == 403 and re.search(r"account|organization|workspace|tài khoản", low) and "model" not in low:
-        return LLMError(f"Tài khoản {name} bị từ chối truy cập.", "key", account=True)
     if code == 402 or code in (400, 403, 429) and re.search(
             r"credit balance|insufficient balance|out of credits|billing (?:account )?(?:disabled|suspended)|"
             r"(?:account|organization)(?:-wide|'s)? quota|quota for (?:your |this )?(?:account|organization)", low):
         return LLMError(f"Tài khoản {name} hết hạn mức hoặc chưa nạp tiền.", "quota", account=True)
+    mentions_model = "model" in low or bool(model and model.lower() in low)
+    if code == 403:
+        subject = r"(?:account|organization|workspace|tài khoản)"
+        blocked = subject + r"[ _-]+(?:(?:is|was|has been) )?(?:blocked|disabled|locked|suspended|deactivated|banned)"
+        if re.search(blocked, str(raw).lower()) or re.search(subject, low) and not mentions_model and "billing" not in low:
+            return LLMError(f"Tài khoản {name} bị từ chối truy cập.", "key", account=True)
     if "tool" in low and re.search(r"not support|unsupported|doesn't support|not available|not allowed", low):
         return LLMError(f"Mô hình {model} không dùng được công cụ.", "tools")
-    if (code in (403, 410) and model and "api key" not in low
-            or code == 400 and re.search(r"model.*(not supported|unavailable|access|not allowed|permission|refused)|unsupported.*model", low)):
+    if code == 403 and model and not mentions_model and "api key" not in low:
+        return LLMError(f"{name} từ chối yêu cầu (403). Kiểm tra quyền truy cập.", "model")
+    if (code in (403, 410) and model and (mentions_model or "api key" not in low)
+            or code == 400 and mentions_model and re.search(r"not supported|unsupported|unavailable|access|not allowed|permission|refused", low)):
         return LLMError(f"{name} không cho dùng {model}.", "model")
     if code == 429:
         detail = str(raw).lower()
         again = re.search(r'(?:retry in|try again in|retry after|retrydelay["\s:]+)\s*(\d+(?:\.\d+)?)\s*(ms|s|m)', detail)
         wait = float(again[1]) * {"ms": .001, "s": 1, "m": 60}[again[2]] if again else None
         if re.search(r"per[ _-]?day|daily quota", detail):
-            return LLMError(f"Hết lượt dùng trong ngày của {model} ở {name}. Thử lại ngày mai.", "quota")
+            return LLMError(f"Hết lượt dùng trong ngày của {model} ở {name}.", "quota")
         # Gemini có thể kèm hướng dẫn xem billing và retry dù hạn mức mô hình bằng 0.
         zero = re.search(r'limit["\s:]+0\b', detail)
         minute = re.search(r"per[ _-]?minute|\b[rt]pm\b", detail)
@@ -156,7 +162,7 @@ def _explain(cfg, code, raw):
     if code == 404 or "model" in low and re.search(r"not found|does not exist|not exist", low):
         return LLMError(f"{name} không có model {model or 'này'}.", "model")
     if code >= 500:
-        return LLMError(f"{name} đang quá tải hoặc gặp sự cố (lỗi {code}). Thử lại sau ít phút.", "busy")
+        return LLMError(f"{name} đang quá tải hoặc gặp sự cố (lỗi {code}).", "busy")
     if code == 403:
         return LLMError(f"{name} từ chối khóa này: {tail}", "key")
     return LLMError(f"{name} báo lỗi {code}: {tail}")
@@ -534,10 +540,11 @@ def stream(cfg, system, messages, tools=(), effort="medium", ctx=8192, stop=None
         if tries >= limit:
             break
         try:
-            rows = catalog.choices(p, job, lambda: models(service)[0], service.get("_avoid", ""))
+            avoid = service.get("_avoid", "")
+            rows = catalog.choices(p, job, lambda: models(service)[0], avoid)
         except LLMError as e:
             last = e
-            continue
+            rows = []
         if not rows and job == "chat" and p == "ollama":
             rows = catalog.choices(p, "brief")
         while rows and tries < limit:
@@ -582,6 +589,9 @@ def stream(cfg, system, messages, tools=(), effort="medium", ctx=8192, stop=None
                     break
             finally:
                 _account(candidate)
+        paused = catalog.paused(p, job, avoid)
+        if paused:
+            last = LLMError(paused[1], paused[0])
     raise last or LLMError("Các mô hình phù hợp đang tạm ngừng. Thử lại sau ít phút.", "model")
 
 

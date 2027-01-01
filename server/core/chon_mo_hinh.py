@@ -1,4 +1,5 @@
 """Chính sách dùng chung. Không có khóa, model mặc định hay danh sách tài khoản toàn cục."""
+import math
 import re
 import threading
 import time
@@ -149,6 +150,7 @@ class Catalog:
         self.lock = threading.RLock()
         self.rows, self.until, self.cooling = [], 0, {}
         self.disabled_until, self.last_failure = 0, None
+        self.reason = None
         self.refreshing, self.orders = False, {}
         self.refreshed = threading.Condition(self.lock)
 
@@ -160,11 +162,13 @@ class Catalog:
             if self.refreshing or time.monotonic() < max(self.until, self.disabled_until):
                 return
             self.refreshing = True
-        result = None
+        result = reason = None
         try:
             result = fetch()
         except Exception as error:
             if not self.rows or getattr(error, "kind", None) not in ("net", "busy"):
+                if hasattr(error, "kind"):
+                    reason = (error.kind, str(error))
                 if getattr(error, "kind", None) in ("key", "quota", "model"):
                     result = []
                 raise
@@ -174,6 +178,8 @@ class Catalog:
                     self.rows = result
                     self.orders.clear()
                 self.until = time.monotonic() + (900 if result else 60)
+                if reason and not self.rows:
+                    self.disabled_until, self.reason = self.until, reason
                 self.refreshing = False
                 self.refreshed.notify_all()
 
@@ -187,14 +193,30 @@ class Catalog:
             key = (provider, job, avoid)
             if key not in self.orders:
                 self.orders[key] = ranked(provider, self.rows, job, avoid)
-            return [r for r in self.orders[key] if self._until(r["id"], job) <= now]
+            return [r for r in self.orders[key] if self._pause(r["id"], job)[0] <= now]
 
-    def _until(self, model, job):
-        return max(self.cooling.get(model, 0), self.cooling.get((model, job), 0))
+    def _pause(self, model, job):
+        return max(self.cooling.get(model, (0,)), self.cooling.get((model, job), (0,)))
+
+    def paused(self, provider, job, avoid=""):
+        """Chỉ giữ lý do đã ẩn khóa, không giữ ngoại lệ và yêu cầu gốc."""
+        with self.lock:
+            now = time.monotonic()
+            if self.disabled_until > now:
+                until, (kind, reason) = self.disabled_until, self.reason
+            else:
+                rows = self.orders.get((provider, job, avoid), ())
+                first = min((self._pause(r["id"], job) for r in rows), default=(0,))
+                if first[0] <= now:
+                    return None
+                until, kind, reason = first
+            minutes, seconds = divmod(math.ceil(until - now), 60)
+            delay = " ".join(x for x in (f"{minutes} phút" if minutes else "", f"{seconds} giây" if seconds else "") if x)
+            return kind, f"{reason} Có thể thử lại sau {delay}."
 
     def available(self, model=None, job=None):
         with self.lock:
-            return max(self.disabled_until, self._until(model, job)) <= time.monotonic()
+            return max(self.disabled_until, self._pause(model, job)[0]) <= time.monotonic()
 
     def success(self):
         with self.lock:
@@ -204,17 +226,18 @@ class Catalog:
         with self.lock:
             now = time.monotonic()
             seconds = {"busy": 60, "quota": 900}.get(error.kind, 300)
-            until = now + max(seconds, error.wait or 0)
+            until = now + max(seconds, min(error.wait or 0, 86400))
             # Không biết gọi công cụ vẫn có thể viết bản tin hay tham gia hội đồng.
             key = (model, "chat") if error.kind == "tools" else model
             # Bốn ghế có thể đang cùng chờ một model. Chỉ tính lỗi đó một lần.
-            if self.cooling.get(key, 0) > now and not (error.account or error.kind == "key"):
+            if self.cooling.get(key, (0,))[0] > now and not (error.account or error.kind == "key"):
                 return
-            self.cooling[key] = until
+            self.cooling[key] = (until, error.kind, str(error))
             if not (error.account or error.possible_account or error.kind in ("key", "busy")):
                 return
-            if error.account or error.kind == "key" or (self.last_failure and now - self.last_failure < 60):
+            if error.account or error.kind == "key" or (self.last_failure is not None and now - self.last_failure < 60):
                 self.disabled_until = max(self.disabled_until, until)
+                self.reason = (error.kind, str(error))
                 self.last_failure = None
             else:
                 self.last_failure = now
@@ -226,7 +249,7 @@ def pick(c, job):
     rows = catalog.choices(p, job, avoid=c.get("_avoid", ""))
     if rows:
         return rows[0]["id"]
-    if catalog.rows:
+    if catalog.rows or not catalog.available():
         return ""
     return c.get("auto", {}).get(job, "")
 
@@ -271,6 +294,7 @@ def describe(settings, main, conn):
         name = plan[job] = pick(route, job)
         if job == "analyst":
             plan["chair"] = pick(route, "chair")
+            paused = route["_catalog"].paused(route["provider"], job)
         if job == "critic":
             critic = route
         if name:
@@ -287,5 +311,5 @@ def describe(settings, main, conn):
         sharing += " Phản biện cũng ở trên máy."
     else:
         sharing += " Phản biện dùng cùng dịch vụ."
-    summary = ", ".join(parts) if parts else "Mô hình sẽ được chọn ở lần gọi đầu tiên"
+    summary = paused[1].rstrip(".") if paused else ", ".join(parts) or "Mô hình sẽ được chọn ở lần gọi đầu tiên"
     return plan, sharing + " " + summary, sharing
