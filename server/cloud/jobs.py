@@ -29,7 +29,7 @@ class Jobs:
     def start(self):
         for x in (self.hub.live, self.hub.patrol, self.hub.room):
             x.start()
-        for job, first, gap in ((self.house.wake, 0, None), (self.people, 25, 30), (self.common, 40, 30), (self.chores, 10, 60)):
+        for job, first, gap in ((self.house.wake, 0, None), (self.site.leave, 1, 1), (self.people, 25, 30), (self.common, 40, 30), (self.chores, 10, 60)):
             threading.Thread(target=self.loop, args=(job, first, gap), daemon=True).start()
 
     def loop(self, job, first, gap):

@@ -42,8 +42,11 @@ def only(folder):
 
 
 def prepare(c):
-    """Tạo thư mục, chỉ tài khoản chạy máy chủ đọc được."""
+    """Tạo thư mục, chỉ tài khoản chạy máy chủ đọc được. Máy chủ thuê thường để giờ UTC, còn ngày trong sổ là ngày ở Việt Nam."""
     os.umask(0o077)
+    if hasattr(time, "tzset"):
+        os.environ["TZ"] = "<+07>-7"
+        time.tzset()
     for to in (c.data, c.saves):
         try:
             to.mkdir(parents=True, exist_ok=True)

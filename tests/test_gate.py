@@ -335,11 +335,13 @@ class Limited(kit.Web):
     def test_open_pages_and_slow_work_are_counted(self):
         b = self.sign("an")
         pages = [b.watch() for _ in range(gate.PAGES)]
+        self.site.leave()
+        self.assertEqual(self.site.turns.n[("live", self.an)], gate.PAGES)      # trang đang mở thì để yên
         self.assertEqual({p.code for p in pages}, {200})
         self.assertEqual(b.watch().code, 429)
         pages[0].close()
-        for _ in range(100):      # máy chủ biết trang đã đóng khi đẩy tin tiếp theo không được
-            self.hub.live.hear(self.house.seats[self.an].person.guard, {"id": 1, "level": 1, "text": "x"})
+        for _ in range(100):      # không có giá hay tin nào mới, máy chủ tự thấy trang đã đóng
+            self.site.leave()
             if self.site.turns.n[("live", self.an)] < gate.PAGES:
                 break
             time.sleep(.05)

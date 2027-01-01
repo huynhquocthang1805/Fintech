@@ -16,6 +16,7 @@ import ipaddress
 import json
 import math
 import re
+import select
 import socket
 import socketserver
 import sqlite3
@@ -160,6 +161,20 @@ class Turns:
             return sum(n for (k, *_), n in self.n.items() if k == kind)
 
 
+def closed(line):
+    """Bên kia đã đóng kết nối này chưa. Chỉ nhìn chứ không lấy gì ra, và không chờ."""
+    try:
+        if hasattr(select, "poll"):      # select chỉ nhận số file dưới 1024, máy chủ đông người thì vượt
+            p = select.poll()
+            p.register(line, select.POLLIN)
+            ready = p.poll(0)
+        else:
+            ready = select.select([line], [], [], 0)[0]
+        return bool(ready) and not line.recv(1, socket.MSG_PEEK)
+    except (OSError, ValueError):
+        return True
+
+
 def pages(plain):
     """Mọi file của giao diện, đọc sẵn vào bộ nhớ. Trang ghép điện thoại chỉ có trên máy cá nhân nên không có ở đây."""
     out = {}
@@ -221,6 +236,10 @@ class Site:
         for s in rows:
             s.cut()
         return len(rows)
+
+    def leave(self):
+        """Trang nào vừa đóng thì thả chỗ ngay. Nếu đợi tới lúc ghi không được mới biết thì ngoài giờ giao dịch mất tới 16 giây, xem lướt qua vài mã là hết chỗ."""
+        self.cut(lambda s: closed(s.line))
 
     def trust(self, mark):
         """Phiên này vừa nhập lại đúng mật khẩu."""
@@ -617,7 +636,7 @@ class Gate(app.Handler):
     @contextmanager
     def hold(self, cut):
         """Nhớ kết nối đẩy dài này, để cắt ngay khi người đó đăng xuất, bị khóa hoặc xóa tài khoản."""
-        site, s = self.server.site, SimpleNamespace(pid=self.me["id"], mark=self.me["mark"], cut=cut, at=time.monotonic())
+        site, s = self.server.site, SimpleNamespace(pid=self.me["id"], mark=self.me["mark"], cut=cut, at=time.monotonic(), line=self.connection)
         with site.lock:
             site.streams[id(s)] = s
         try:
