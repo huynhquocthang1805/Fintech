@@ -235,7 +235,7 @@ day	id	url	digest	tone	symbols	second
 2026-02-26	10805690	https://www.hsx.vn/vi/tin-tuc/fuessvfl-ket-thuc-giao-dich-hoan-doi-ngay-25-02-2026/2440410	87b703df8718bab0	0		0
 2026-02-27	10805928	https://hnx.vn/vi-vn/m-tin-tuc-hnx/tintuc-599823-1.html	345ef7311ebe419a	0	SHS	.
 2026-02-27	10806085	https://www.hsx.vn/vi/tin-tuc/nha-giay-chung-nhan-dang-ky-doanh-nghiep-thay-doi-lan-thu-16/2440823	d3264b859537cb7b	0	NHA	0
-2026-02-27	10806098	https://www.hsx.vn/vi/tin-tuc/c47-giai-trinh-kqkd-sau-kiem-toan-bctc-nam-2025-so-voi-cung-ky-nam-truoc/2440770	7660cf17fea9977c	0	C	.
+2026-02-27	10806098	https://www.hsx.vn/vi/tin-tuc/c47-giai-trinh-kqkd-sau-kiem-toan-bctc-nam-2025-so-voi-cung-ky-nam-truoc/2440770	7660cf17fea9977c	0	C47	.
 2026-02-27	10805908	https://hnx.vn/vi-vn/m-tin-tuc-hnx/tintuc-599752-1.html	2cce259f5528a6ec	0	HAV	.
 2026-02-27	10806157	https://hnx.vn/vi-vn/m-tin-tuc-hnx/tintuc-599893-1.html	6196e4ba97000ca9	0	PVV	.
 2026-02-27	10806176	https://hnx.vn/vi-vn/m-tin-tuc-hnx/tintuc-599865-0.html	7a6ea46067596823	0	POM	0
@@ -401,7 +401,7 @@ day	id	url	digest	tone	symbols	second
 2026-05-28	10888503	https://www.hsx.vn/vi/tin-tuc/scs-thong-bao-giao-dich-co-phieu-cua-nguoi-noi-bo-khoa-nang-luu/2466031	b757f1d26e0e1a21	0	SCS	0
 2026-05-28	10888355	https://hnx.vn/vi-vn/m-tin-tuc-hnx/tintuc-617338-1.html	ecd96d1427f3fef9	-	HHN	.
 2026-05-28	10888408	https://hnx.vn/vi-vn/m-tin-tuc-hnx/tintuc-617581-1.html	37f10200ed9f4659	0	RIC	.
-2026-05-28	10888423	https://hnx.vn/vi-vn/m-tin-tuc-hnx/tintuc-617566-1.html	15c14e81d5344f6c	0	F	.
+2026-05-28	10888423	https://hnx.vn/vi-vn/m-tin-tuc-hnx/tintuc-617566-1.html	15c14e81d5344f6c	0	F88	.
 2026-05-28	10887876	https://vneconomy.vn/ngan-hang-acb-se-rot-them-2000-ty-cho-chung-khoan-acb.htm	dfbc7909671ab5bb	0	ACB	.
 2026-05-28	10887877	https://vneconomy.vn/khong-ban-duoc-nhu-dang-ky-rox-living-chi-1500-ty-mua-100-trieu-co-phieu-msb.htm	1dffb6bd4367eb43	0	MSB	.
 2026-05-28	10888062	https://vneconomy.vn/tan-chu-tich-fed-va-bai-kiem-tra-khac-nghiet-tu-thi-truong-trai-phieu.htm	22a3f4ebdce85b27	0		0
