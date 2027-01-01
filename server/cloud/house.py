@@ -18,6 +18,7 @@ from contextlib import contextmanager
 
 from core import llm
 from core.db import DB
+from core.info import kept
 from core.lab import Past
 from core.market import COINS, Market, NotFound, Offline
 from core.people import Person, Shared
@@ -31,6 +32,8 @@ BOARDS = ("VNINDEX", "VN30", "HNX", "UPCOM")
 ERASED = "da-xoa.txt"       # mã của các tài khoản đã xóa, nằm trong thư mục sao lưu
 FULL = 100_000_000          # sổ của một người lớn hơn mức này thì không ghi thêm được, để một người không làm đầy ổ đĩa của mọi người
 STRANGE = (40, 60)          # cả máy chủ mỗi phút tra tối đa chừng này mã chưa từng gặp, kẻo nguồn giá chặn máy chủ
+SAME = 60                   # bức tranh chung của thị trường dùng lại trong chừng này giây
+REST = 30                   # nguồn vừa hỏng thì chừng này giây sau mới hỏi lại
 
 
 # ---------- giá dùng chung ----------
@@ -174,11 +177,70 @@ class Keys(llm.Settings):
 
 # ---------- phần chung ----------
 
+class Turns:
+    """Nhiều người cùng cần một thứ thì một người làm, những người khác đợi rồi dùng chung. Đợi quá lâu thì thôi, tự làm."""
+
+    def __init__(self, wait=40):
+        self.wait, self.locks = wait, Shelf(4000)
+
+    @contextmanager
+    def __call__(self, key):
+        lock = self.locks.setdefault(key, threading.RLock())
+        held = lock.acquire(timeout=self.wait)
+        try:
+            yield
+        finally:
+            if held:
+                lock.release()
+
+
 class Hub(Shared):
+    """Phần chung của bản web. Lúc 8:30 và 15:12 bản tin của mọi người được viết cùng một lượt, nên số liệu giống nhau cho mọi người chỉ được tính hoặc hỏi nguồn một lần."""
+
     def __init__(self, db, market=None):
         super().__init__(db, Silent(db), market or Stall(db))
-        table = self.minds.ml.table
-        self.minds.ml.table = lambda want=None: table()      # một người mở mã chưa được chấm thì không bắt cả máy chủ chấm lại
+        ml, view, info, press = self.minds.ml, self.minds.view, self.minds.info, self.minds.press
+        self.turn, self.seen, self.bad = Turns(), {}, Shelf(4000)
+        table, self._build, self._press = ml.table, view.build, press._keep
+        ml.table = lambda want=None: table()      # một người mở mã chưa được chấm thì không bắt cả máy chủ chấm lại
+        view.build, info._keep, press._keep = self.picture, self.figures, self.flow
+
+    def _fresh(self, market):
+        at, got = self.seen.get(market, (0, None))
+        return got if got and time.monotonic() - at < (3 if got.get("busy") else SAME) else None
+
+    def picture(self, market, book=None):
+        """Bức tranh chung của thị trường, xem outlook.py. Nó không dính tới sổ của ai, và ai cũng nhận cùng một bản nên chỉ được đọc."""
+        got = self._fresh(market)
+        if not got:
+            with self.turn(("xu hướng", market)):
+                got = self._fresh(market)
+                if not got:
+                    got = self._build(market, "real")
+                    self.seen[market] = time.monotonic(), got
+        return got
+
+    def figures(self, key, ttl, load):
+        """Số liệu lấy từ nguồn ngoài, xem info.py. Nguồn đang hỏng thì mọi người dùng bản cũ, không thay nhau đứng đợi."""
+        at, body = self.db.cached(key)
+        if body is not None and time.time() - at < ttl:
+            return body
+
+        def once():
+            if self.bad.get(key, 0) > time.time():
+                raise Offline(key)
+            try:
+                return load()
+            except Exception:
+                self.bad[key] = time.time() + REST
+                raise
+        with self.turn(key):
+            return kept(self.db, key, ttl, once)
+
+    def flow(self, key, *how):
+        """Sức mua bán của một mã, xem pressure.py: nhiều người cùng xem một mã thì nguồn chỉ bị hỏi một lần."""
+        with self.turn(("sức mua", key)):
+            return self._press(key, *how)
 
     def core(self, m):
         """Gắn mã cho tin tức chỉ theo nhóm mã lớn. Theo cả mã người dùng đang giữ thì nhìn tin là đoán được ai đó giữ gì."""

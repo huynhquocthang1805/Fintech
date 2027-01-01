@@ -1,4 +1,5 @@
 """Bản web giữ sổ của nhiều người: mỗi người một file, mở đúng một lần, khóa và xóa không để sót gì. Không dùng internet."""
+import copy
 import shutil
 import sqlite3
 import threading
@@ -9,6 +10,7 @@ from unittest import mock
 import cloud_kit as kit
 from cloud import house
 from core import llm, market
+from core.bus import Bus
 from core.live import Sub
 
 
@@ -165,6 +167,130 @@ class SharedParts(kit.Base):
         with mock.patch.object(type(self.hub.minds.ml), "table", lambda s, want=None: seen.append(want)):
             house.Hub(self.hub.db, self.hub.market).minds.ml.table("PNJ")
         self.assertEqual(seen, [None])
+
+
+class OnceForAll(kit.Base):
+    """Lúc 8:30 bản tin của mọi người được viết cùng một lượt: số liệu giống nhau chỉ được tính và hỏi nguồn một lần."""
+
+    def setUp(self):
+        super().setUp()
+        self.asked = []
+
+    def slow(self, *answer):
+        """Một nguồn trả lời chậm, đếm số lần bị hỏi. Câu trả lời là lỗi thì báo lỗi."""
+        answer = list(answer)
+
+        def load(*a):
+            self.asked.append(a)
+            time.sleep(.05)
+            got = answer.pop(0) if len(answer) > 1 else answer[0]
+            if isinstance(got, Exception):
+                raise got
+            return got
+        return load
+
+    def test_the_market_picture_is_worked_out_once_a_minute(self):
+        self.hub._build = self.slow({"ready": True, "busy": False})
+        got = together(8, lambda: self.hub.minds.view.build("vn", "real"))
+        self.assertEqual((len(self.asked), len({id(x) for x in got})), (1, 1))
+        self.hub.minds.view.build("crypto", "paper")
+        self.assertEqual([a[0] for a in self.asked], ["vn", "crypto"])
+        at = time.monotonic()
+        for later, asked in ((house.SAME - 2, 2), (house.SAME + 2, 3)):
+            with mock.patch.object(house.time, "monotonic", return_value=at + later):
+                self.hub.minds.view.build("vn", "real")
+            self.assertEqual(len(self.asked), asked)
+
+    def test_a_picture_still_being_worked_out_is_looked_at_again_soon(self):
+        self.hub._build = self.slow({"ready": True, "busy": True, "step": "Đang chấm điểm"})
+        self.hub.minds.view.build("vn", "real")
+        at = time.monotonic()
+        for later, asked in ((1, 1), (4, 2)):
+            with mock.patch.object(house.time, "monotonic", return_value=at + later):
+                self.hub.minds.view.build("vn", "real")
+            self.assertEqual(len(self.asked), asked)
+
+    def test_no_picture_is_kept_when_working_it_out_fails(self):
+        self.hub._build = self.slow(market.Offline("mất mạng"), {"ready": True})
+        with self.assertRaises(market.Offline):
+            self.hub.minds.view.build("vn", "real")
+        self.assertEqual(self.hub.minds.view.build("vn", "real"), {"ready": True})
+
+    def test_a_source_is_asked_once_however_many_wait(self):
+        keep, load = self.hub.minds.info._keep, self.slow([1, 2])
+        got = together(8, lambda: keep("thử", 60, load))
+        self.assertEqual((len(self.asked), got), (1, [[1, 2]] * 8))
+        got[0].append("của riêng một người")
+        self.assertEqual(keep("thử", 60, load), [1, 2])      # ai cũng có bản của mình, sửa bản này không đụng tới người khác
+        self.assertEqual(len(self.asked), 1)
+
+    def test_a_broken_source_is_left_alone_for_a_while(self):
+        keep, load = self.hub.minds.info._keep, self.slow(market.Offline("mất mạng"), [3])
+        self.hub.db.keep("thử", [1])
+        self.assertEqual(together(6, lambda: keep("thử", 0, load)), [[1]] * 6)      # mọi người dùng bản cũ
+        self.assertEqual(len(self.asked), 1)
+        with mock.patch.object(house.time, "time", return_value=time.time() + house.REST + 1):
+            self.assertEqual(keep("thử", 0, load), [3])
+        self.assertIsNone(keep("chưa từng có", 60, self.slow(market.NotFound("x"))))
+
+    def test_one_slow_source_does_not_hold_the_others(self):
+        keep, go = self.hub.minds.info._keep, threading.Event()
+        t = threading.Thread(target=lambda: keep("chậm", 60, lambda: go.wait(5) and [1]))
+        t.start()
+        self.addCleanup(t.join)
+        self.addCleanup(go.set)
+        at = time.monotonic()
+        self.assertEqual(keep("nhanh", 60, lambda: [2]), [2])
+        self.assertLess(time.monotonic() - at, 2)
+
+    def test_nobody_waits_forever_for_a_stuck_source(self):
+        self.hub.turn.wait, go = .1, threading.Event()
+        t = threading.Thread(target=lambda: self.hub.figures("kẹt", 60, lambda: go.wait(5) and [1]))
+        t.start()
+        self.addCleanup(t.join)
+        self.addCleanup(go.set)
+        time.sleep(.05)
+        self.assertEqual(self.hub.figures("kẹt", 60, lambda: [2]), [2])
+
+    def test_two_people_on_one_symbol_ask_once(self):
+        keep, load = self.hub.minds.press._keep, self.slow([5])
+        self.assertEqual(together(6, lambda: keep("now.FPT", 12, 300, load)), [[5]] * 6)
+        self.assertEqual(len(self.asked), 1)
+
+    def test_every_reader_leaves_the_shared_picture_as_it_was(self):
+        """Mọi người nhận cùng một bản, nên nơi nào ghi thêm gì vào đó thì người khác sẽ thấy."""
+        an, minds = self.house.open(self.member("an")).person, self.hub.minds
+        now = {"mom20": .03, "mom60": .05, "mom120": .1, "ma200": .08, "kalman": .5, "breadth": .6, "dbreadth": .05, "state": .4, "vol": -4.2}
+        trend = {**now, "now": now, "states": [.1, .2, .7], "inner": .4, "vol": .01, "vol_pct": .4, "absorb_pct": .6, "run": 12}
+        sectors = [{"name": f"Ngành {i}", "r20": .01 * i, "r60": .02 * i, "top": ["FPT", "VCB"], "all": ["FPT", "VCB"]} for i in range(7)]
+        minds.ml.table = lambda want=None: {"ready": True, "busy": False, "day": "2026-12-31", "rows": {}, "out": {}, "trend": trend, "sectors": sectors}
+        for i, title in enumerate(("FPT báo lãi tăng mạnh", "Cổ phiếu VCB giảm sàn", "Lãi suất điều hành giữ nguyên")):
+            self.hub.db.run("INSERT INTO news(id,market,at,source,title,text,url,grp,syms) VALUES(?,'vn',?,'Báo',?,'','','Thị trường','')", str(i), market.now_vn().isoformat()[:16], title)
+        with mock.patch.object(market, "fetch", kit.fake_market.fetch):
+            picture = minds.view.build("vn", "real")
+            was = copy.deepcopy(picture)
+            self.assertTrue(picture["verdict"] and picture["news"]["stories"] and picture["sectors"])
+            for slot in ("sang", "chieu"):
+                self.assertTrue(an.daily.blocks(slot))
+            self.assertGreaterEqual(len(minds.forum.read()["seats"]), 4)
+            self.assertIn("tin tốt", " ".join(minds.view.lines("vn")[0]))
+            self.assertIs(minds.view.build("vn", "real"), picture)
+        self.assertEqual(picture, was)
+
+    def test_the_same_news_is_told_once_even_after_a_restart(self):
+        db = self.house.open(self.member("an")).person.db
+        first = Bus(db)
+        with mock.patch.object(db, "get", wraps=db.get) as read:
+            self.assertEqual([first.say("thủng dừng lỗ", key="dung.1") for _ in range(5)], [True, False, False, False, False])
+            self.assertEqual(read.call_count, 1)      # giá nằm dưới dừng lỗ cả buổi thì không đọc lại sổ ở từng nhịp giá
+        self.assertFalse(Bus(db).say("thủng dừng lỗ", key="dung.1"))
+
+    def test_news_that_could_not_be_written_down_is_told_next_time(self):
+        db = self.house.open(self.member("an")).person.db
+        bus = Bus(db)
+        with mock.patch.object(db, "put", side_effect=sqlite3.OperationalError("đầy")), self.assertRaises(sqlite3.OperationalError):
+            bus.say("tới mục tiêu", key="dich.1")
+        self.assertTrue(bus.say("tới mục tiêu", key="dich.1"))
 
 
 class Prices(kit.Base):
