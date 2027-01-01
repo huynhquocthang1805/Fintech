@@ -48,6 +48,15 @@ class Shared:
         self.people.append(person)
         self.patrol.guards.append(person.guard)
 
+    def leave(self, person):
+        """Thôi tính người này: không canh giá, không báo tin nữa, và đóng các trang người đó đang mở."""
+        for xs, x in ((self.people, person), (self.patrol.guards, person.guard)):
+            if x in xs:
+                xs.remove(x)
+        for sub in list(self.live.subs):
+            if sub.who is person.guard:
+                sub.cut()
+
     def start(self):
         """Chạy các việc nền, mỗi việc một vòng cho mọi người: giá trực tiếp, canh giá, đọc tin, việc hằng ngày."""
         for x in (self.live, self.patrol, self.room, self.rounds):

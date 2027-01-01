@@ -36,6 +36,15 @@ class Closed(Exception):
     """Đầu kia đóng kết nối."""
 
 
+def readable(s, sec):
+    """Chờ tối đa sec giây xem có gì để đọc. select trên Linux hỏng khi phần mềm mở quá 1.024 file và kết nối, nên có poll thì dùng poll."""
+    if hasattr(select, "poll"):
+        p = select.poll()
+        p.register(s, select.POLLIN)
+        return bool(p.poll(sec * 1000))
+    return bool(select.select([s], [], [], sec)[0])
+
+
 class Wire:
     """Kết nối WebSocket tối giản, chỉ dùng thư viện có sẵn của Python."""
 
@@ -83,8 +92,7 @@ class Wire:
         return out
 
     def ready(self, sec):
-        """Chờ tối đa sec giây xem có gì để đọc."""
-        return bool(self.buf) or bool(getattr(self.s, "pending", lambda: 0)()) or bool(select.select([self.s], [], [], sec)[0])
+        return bool(self.buf) or bool(getattr(self.s, "pending", lambda: 0)()) or readable(self.s, sec)
 
     def read(self):
         """Tin nhắn chữ kế tiếp, hoặc None nếu vừa nhận khung điều khiển."""
@@ -173,6 +181,10 @@ class Live:
         """Riêng phần mã của người mở trang này."""
         return self.basis[sub.m][1].get(sub.who) or set()
 
+    def sees(self, sub, s):
+        """Trang này có được nhận giá mã s không. Mở cả thị trường cũng chỉ nhận mã có trên bảng chung, để không ai nhìn bảng mà biết người khác đang giữ một mã lạ."""
+        return sub.all and s in (self.board.codes if sub.m == "vn" else self.board.coin_memo[1]) or s in sub.syms or s in self.own(sub)
+
     def wanted(self, m):
         out = set(self.always(m))
         for s in list(self.subs):
@@ -196,9 +208,9 @@ class Live:
         self.kick[sub.m].set()
         sub.depth = sub.m == "vn" and sub.focus in self.depth      # sổ lệnh đang có thì đưa ngay, khỏi đợi lần đổi kế tiếp
         self.always(sub.m)
-        sub.dirty |= {s for s in (self.rows[sub.m] if sub.all else sub.syms | self.own(sub)) if s in self.rows[sub.m]}
+        sub.dirty |= {s for s in list(self.rows[sub.m]) if self.sees(sub, s)}
         if sub.all and sub.m == "vn":
-            sub.big.extend(self.big)
+            sub.big.extend(r for r in list(self.big) if self.sees(sub, r[1]))
         sub.ev.set()
         return sub
 
@@ -221,7 +233,7 @@ class Live:
 
     def mark(self, m, s, trade=None):
         for x in list(self.subs):
-            if x.m == m and (x.all or s in x.syms or s in self.own(x)):
+            if x.m == m and self.sees(x, s):
                 x.dirty.add(s)
                 if trade and x.focus == s:
                     x.tape.append(trade)
@@ -245,7 +257,7 @@ class Live:
         row = [r[0], s, r[1], r[2], r[3], round(r[4], 2)]
         self.big.append(row)
         for x in list(self.subs):
-            if x.all and x.m == "vn":
+            if x.all and x.m == "vn" and self.sees(x, s):
                 x.big.append(row)
                 x.ev.set()
 
@@ -371,7 +383,7 @@ class Live:
             if x.focus == s and x.m == "vn":
                 x.depth = True
                 x.ev.set()
-            elif x.all:
+            elif x.all and x.m == "vn" and self.sees(x, s):
                 x.dirty.add(s)      # chờ đi cùng gói sau, không đánh thức trang chỉ vì sổ lệnh đổi
 
     def _index(self, d):

@@ -65,6 +65,13 @@ class DB:
         self.lock = threading.RLock()
         self.con = sqlite3.connect(str(self.path), check_same_thread=False, isolation_level=None)
         self.con.row_factory = sqlite3.Row
+        try:
+            self._ready()
+        except BaseException:      # file hỏng: trả file lại ngay, Python tự dọn thì không biết lúc nào
+            self.con.close()
+            raise
+
+    def _ready(self):
         self.con.execute("PRAGMA journal_mode=WAL")
         self.con.executescript(SCHEMA)
         for m, symbols in WATCH.items():

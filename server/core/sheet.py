@@ -27,6 +27,9 @@ COLUMNS = {
     "note": "ghichu note",
 }
 LOOKUP = {name: field for field, names in COLUMNS.items() for name in names.split()}
+COLS = 256                # file lệnh thật chỉ chừng chục cột, cột quá xa là file hỏng hoặc cố ý làm đầy bộ nhớ
+UNPACKED = 200_000_000    # file Excel là file nén, đây là mức tối đa sau khi giải nén
+MOST = None               # số dòng tối đa mỗi file, bản web đặt trong cloud/serve.py
 KINDS = {"buy": "Mua", "sell": "Bán", "div": "Cổ tức tiền", "bonus": "Cổ phiếu thưởng", "deposit": "Nạp tiền", "withdraw": "Rút tiền"}
 
 
@@ -84,6 +87,13 @@ def when(value):
 
 def read(data, name=""):
     """bytes hoặc str thành danh sách dòng."""
+    rows = _rows(data)
+    if MOST and len(rows) > MOST:
+        raise ValueError("File có quá nhiều dòng, mỗi lần nhập tối đa " + f"{MOST:,}".replace(",", ".") + " dòng.")
+    return rows
+
+
+def _rows(data):
     if isinstance(data, bytes) and data[:2] == b"PK":
         return _xlsx(data)
     if isinstance(data, bytes) and data[:4] == b"\xd0\xcf\x11\xe0":
@@ -100,11 +110,13 @@ def read(data, name=""):
         return []
     sample = lines[:20]
     sep = max("\t;,|", key=lambda c: min(sum(x.count(c) for x in sample), 10 ** 6))
-    return [[c.strip() for c in r] for r in csv.reader(io.StringIO("\n".join(lines)), delimiter=sep)]
+    return [[c.strip() for c in r[:COLS]] for r in csv.reader(io.StringIO("\n".join(lines)), delimiter=sep)]
 
 
 def _xlsx(data):
     z = zipfile.ZipFile(io.BytesIO(data))
+    if sum(x.file_size for x in z.infolist()) > UNPACKED:
+        raise ValueError("File Excel này quá lớn. Chép riêng bảng lệnh sang một file mới rồi thử lại.")
     shared = []
     if "xl/sharedStrings.xml" in z.namelist():
         for si in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si", NS):
@@ -123,6 +135,8 @@ def _xlsx(data):
                 for ch in ref[0]:
                     col = col * 26 + ord(ch) - 64
                 col -= 1
+            if col >= COLS:
+                continue
             v, kind = c.find("m:v", NS), c.get("t")
             if kind == "s" and v is not None:
                 cells[col] = shared[int(v.text)]

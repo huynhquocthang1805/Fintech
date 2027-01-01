@@ -60,7 +60,7 @@ class Today:
 
     def _hot(self, live=None, floor=20, n=6):
         """Những mã đổi giá mạnh nhất trong nhóm có giá trị giao dịch từ chừng ấy trở lên."""
-        rows = [(s, r) for s, r in (self.board.live()[1] if live is None else live).items() if r and r[0] and r[1] and (r[8] or 0) >= floor]
+        rows = [(s, r) for s, r in (self.board.common() if live is None else live).items() if r and r[0] and r[1] and (r[8] or 0) >= floor]
         rows.sort(key=lambda x: -abs(x[1][0] / x[1][1] - 1))
         return [{"s": s, "price": r[0], "ref": r[1], "ceil": r[2], "floor": r[3], "o": r[4], "h": r[5], "l": r[6], "val": round(r[8], 1)} for s, r in rows[:n]]
 

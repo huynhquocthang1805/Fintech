@@ -65,7 +65,7 @@ class Daily:
             ideas = self.ai.idea_lines(self.ai.ideas(sv, "vn"), "vn")
             return [("Qua đêm", world or ["Chưa lấy được số liệu thế giới."]), ("Thị trường", facts.market_lines(sv, "vn") + self.ai.view.lines("vn")[0][:3] + self.ai.forum.lines()), ("Danh mục", book + todo + due), ("Lịch sự kiện 7 ngày tới", self._events(7, codes) or ["Không có sự kiện nào của mã bạn giữ hoặc theo dõi."]),
                     ("Tin về mã của bạn", heads or ["Không có tin mới."]), ("Gợi ý theo quy tắc", ideas[:6]), ("Tin chính", top)]
-        live = self.ai.board.live()[1]
+        live = self.ai.board.common()
         moved = [(s, r[0] / r[1] - 1, r[8] or 0) for s, r in live.items() if r[7] and r[1]]
         up, down = sum(c > 1e-9 for _, c, _ in moved), sum(c < -1e-9 for _, c, _ in moved)
         foreign, big = sum(r[11] or 0 for r in live.values()), [x for x in moved if x[2] >= 10]

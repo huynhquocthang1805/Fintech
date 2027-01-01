@@ -145,7 +145,7 @@ class Patrol:
             try:
                 self.once()
             except (Offline, NotFound):
-                pass
+                self.beat = time.time()      # nguồn giá hỏng, vòng canh thì không
             except Exception:
                 traceback.print_exc()
             time.sleep(gap)

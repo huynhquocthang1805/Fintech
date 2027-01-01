@@ -85,6 +85,27 @@ class TwoPeople(unittest.TestCase):
         self.assertNotIn("DGC", live.own(binh))
         self.assertIn("DGC", live.wanted("vn"))          # nhưng máy chủ vẫn phải nhận giá DGC để canh cho An
 
+    def test_the_whole_market_does_not_show_a_strange_symbol_somebody_holds(self):
+        """An giữ một chứng quyền và một coin không có trên bảng chung: trang Bảng giá của Bình không được thấy hai mã đó."""
+        live, board = self.hub.live, self.hub.minds.board
+        board.codes, board.coin_memo = frozenset({"FPT", "DGC"}), (0, {"BTCUSDT": [1] * 14})
+        board.live_memo = (time.time() + 9e9, live.rows["vn"], "SSI", "2026-12-31")
+        for s in ("CFPT2501", "FPT"):
+            self.an.sv.db.run("INSERT OR REPLACE INTO watch VALUES('vn',?,0)", s)
+        self.an.sv.db.run("INSERT INTO watch VALUES('crypto','LAUSDT',0)")
+        self.fresh()
+        for m, strange, known in (("vn", "CFPT2501", "FPT"), ("crypto", "LAUSDT", "BTCUSDT")):
+            an, binh = (live.join(Sub(p.guard, m, True, ())) for p in (self.an, self.binh))
+            live.rows[m].update({strange: [100] * 14, known: [90] * 14})
+            for s in (strange, known):
+                live.mark(m, s)
+            late = live.join(Sub(self.binh.guard, m, True, ()))
+            self.assertEqual((an.dirty >= {strange, known}, strange in binh.dirty, known in binh.dirty, strange in late.dirty, known in late.dirty), (True, False, True, False, True), m)
+        live._splash("CFPT2501", ["10:00:00", "", "B", 100, 1e5, 9.9])
+        self.assertEqual([len(x.big) for x in live.subs if x.m == "vn" and x.who is self.binh.guard], [0, 0])
+        self.assertEqual(set(board.common()), {"FPT"})
+        self.assertNotIn("CFPT2501", board.table("vn")["live"])
+
     def test_prices_come_in_for_everything_anybody_holds(self):
         self.binh.sv.save_tx("vn", {**BUY, "symbol": "REE", "price": 60, "stop": 55, "target": None})
         self.fresh()

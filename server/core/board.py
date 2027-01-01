@@ -132,6 +132,7 @@ class Board:
         self.learner = None                   # bot học máy, để lấy thứ hạng
         self.after = None                     # việc chạy tiếp khi đã có dữ liệu mới
         self.feed = None                      # luồng giá trực tiếp, xem live.py
+        self.codes = frozenset()              # mã có trong lần chụp cả thị trường gần nhất
 
     # ----- giá trong phiên -----
 
@@ -146,6 +147,7 @@ class Board:
                 try:
                     got, d = f()
                     if len(got) >= 100:
+                        self.codes = frozenset(got)
                         got = self.feed.merge(got, d) if self.feed else got
                         self.live_memo = (time.time(), got, name, d)
                         self._keep_flow(got, d)
@@ -155,6 +157,10 @@ class Board:
             if rows:
                 self.live_memo = (time.time() - ttl + 20, rows, src, day)
             return self.live_memo
+
+    def common(self):
+        """Giá của những mã ai cũng thấy. Kho giá trực tiếp còn có cả mã lạ mà chỉ một người đang giữ, như chứng quyền, không bày ra cho người khác."""
+        return {s: r for s, r in self.live()[1].items() if s in self.codes}
 
     def _ssi(self):
         """Hai bảng của SSI khá nặng. UPCoM giao dịch thưa nên hỏi lại chậm hơn để đỡ tốn mạng."""
@@ -256,7 +262,8 @@ class Board:
             names = {k + "USDT": v for k, v in mk.COINS.items()}
             return {"market": market, "v": "crypto", "cols": LIVE, "live": rows, "names": names, "error": None if rows else "Chưa lấy được giá. Kiểm tra mạng, phần mềm sẽ tự thử lại."}
         self.wake()
-        at, live, src, day = self.live()
+        at, _, src, day = self.live()
+        live = self.common()
         ml, also = (self.learner.kept(), self.learner.busy) if self.learner else ({}, False)
         v = f"{self.version or '0'}.{ml.get('day')}.{ml.get('n')}"
         out = {"market": market, "v": v, "day": self.day, "busy": self.busy or also, "step": self.step if self.busy else f"Bot học máy: {self.learner.step[:1].lower()}{self.learner.step[1:]}" if also else "", "error": None if self.busy or also else self.error or (None if live or self.rows else "Chưa lấy được giá. Kiểm tra mạng, phần mềm sẽ tự thử lại."), "session": mk.session("vn"), "at": round(at), "source": src, "live_day": day, "cols": LIVE, "live": live}
@@ -495,7 +502,7 @@ class Board:
         """Lọc nhanh cả thị trường cho trợ lý, mỗi mã một dòng."""
         if not self.rows:
             return ["Bảng cả thị trường chưa có dữ liệu."]
-        live, got = self.live()[1], []
+        live, got = self.common(), []
         for s, r in self.rows.items():
             x, q = dict(zip(STATIC, r)), dict(zip(LIVE, live[s])) if s in live else None
             if not q or not q["vol"] or (x["val20"] or 0) < 1:
