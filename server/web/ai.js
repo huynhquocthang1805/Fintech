@@ -13,9 +13,11 @@ export async function aiForm(done = () => {}) {
   if (AWAY) return toast('Kết nối AI ở trên máy tính. Nối xong thì điện thoại dùng được luôn.')
   const a = await loadAi(true).catch(e => { toast(e.message) })
   if (!a) return
-  let found = null, pick = a.provider || 'ollama'
+  const local = a.providers.some(p => p.id === 'ollama')
+  let found = null, pick = a.ready ? a.provider : a.providers[0]?.id
+  if (!pick) return toast('Chưa có dịch vụ AI khả dụng.')
   const form = dialog(html`<form novalidate>${head('Kết nối AI cho các bot')}
-    <p class="sub">T - Trading tự chọn mô hình theo từng việc. Dịch vụ chính nhận câu hỏi và số liệu danh mục. Khi nối thêm dịch vụ, bot phản biện có thể gửi dữ liệu và ý kiến hội đồng sang hãng khác. Chỉ nối Ollama nếu muốn giữ dữ liệu trên máy.</p>
+    <p class="sub">T - Trading tự chọn mô hình theo từng việc. Dịch vụ chính nhận câu hỏi và số liệu danh mục. Khi nối thêm dịch vụ, bot phản biện có thể gửi dữ liệu và ý kiến hội đồng sang hãng khác. ${local ? 'Chỉ nối Ollama nếu muốn giữ dữ liệu trên máy.' : ''}</p>
     <div class="providers" role="radiogroup" aria-label="Dịch vụ AI" data-list></div>
     <div class="fields" data-fields></div><p class="sub" data-plan></p>
     <p class="err" role="alert"></p>
@@ -36,7 +38,7 @@ export async function aiForm(done = () => {}) {
     for (const r of $$('[name=provider]', form)) r.onchange = () => { pick = r.value; fail(form, ''); draw() }
   }
   draw()
-  api('ai/detect').then(r => { found = r; if (pick === 'ollama') draw() }).catch(() => {})
+  if (local) api('ai/detect').then(r => { found = r; if (pick === 'ollama') draw() }).catch(() => {})
   $('[data-forget]', form).onclick = () => attempt(async () => { await api('ai/forget', { body: { provider: pick } }); Object.assign(a, await loadAi(true)); draw(); toast(`Đã ngắt ${spec().name} và xóa khóa.`); done() })
   form.onsubmit = async e => {
     e.preventDefault()

@@ -589,8 +589,11 @@ def capabilities(cfg):
 class Settings:
     """Nhà cung cấp, model và khóa đang dùng. Khóa được mã hóa, không bao giờ trả ngược ra giao diện."""
 
+    providers = PROVIDERS
+
     def __init__(self, db):
-        self.db, self.catalogs = db, {}
+        self.db = db
+        self.catalogs = {}
         with db.lock:
             main, conn = db.get("ai"), db.get("ai.conn") or {}
             if main and main.get("provider") in PROVIDERS:
@@ -604,20 +607,30 @@ class Settings:
             if db.get("ai.critic") is not None:
                 db.put("ai.critic", None)
 
+    def seal(self, key, provider, host):
+        return secret.seal(key)
+
+    def unseal(self, stored, provider, host):
+        return secret.unseal(stored)
+
     def attach(self, c, job="analyst"):
+        if c["provider"] not in self.providers:
+            raise LLMError("Dịch vụ này không được hỗ trợ.", "model")
         with self.db.lock:
             catalog = self.catalogs.setdefault((c["provider"], c["base"]), policy.Catalog())
         return {**c, "job": job, "_catalog": catalog}
 
-    def _routes(self, job):
-        main, conn = self.db.get("ai"), self.db.get("ai.conn") or {}
-        if not main or main["provider"] not in PROVIDERS:
+    def _routes(self, job, state=None):
+        main, conn = state or (self.db.get("ai"), self.db.get("ai.conn") or {})
+        if not main or main.get("provider") not in self.providers:
             return []
         main = self.attach(main, job)
         if job != "critic":
             return [main]
         avoid = policy.vendor(main["provider"], self._pick(main, "analyst"))
-        others = [self.attach(c, job) for p, c in conn.items() if p != main["provider"] and p in PROVIDERS]
+        others = [self.attach(c, job) for p, c in conn.items() if p != main["provider"] and p in self.providers]
+        if not others:
+            return [main]
         for c in others + [main]:
             c["_avoid"] = avoid
         other_vendor = [c for c in others if policy.vendor(c["provider"], self._pick(c, job)) != avoid]
@@ -644,12 +657,12 @@ class Settings:
 
     def key(self, provider, base):
         k = self.db.get(f"ai.key.{provider}") or {}
-        return secret.unseal(k.get("sealed")) if k.get("host") == _host(base) else ""   # khóa chỉ gửi tới đúng máy chủ đã nhập
+        return self.unseal(k.get("sealed"), provider, k["host"]) if k.get("host") == _host(base) else ""   # khóa chỉ gửi tới đúng máy chủ đã nhập
 
     def draft(self, raw):
         """Cấu hình từ những gì người dùng vừa nhập, để trống khóa thì dùng khóa đã lưu."""
         p = raw.get("provider")
-        if p not in PROVIDERS:
+        if p not in self.providers:
             raise LLMError("Chọn một dịch vụ AI.")
         spec = PROVIDERS[p]
         base = str(raw.get("base") or "").strip().rstrip("/") if p in ("other", "ollama") else ""
@@ -671,7 +684,7 @@ class Settings:
         c = {"provider": p, "base": cfg["base"], "model": plan["analyst"], "auto": plan}
         with self.db.lock:
             if cfg["key"]:
-                self.db.put(f"ai.key.{p}", {"host": _host(c["base"]), "sealed": secret.seal(cfg["key"])})
+                self.db.put(f"ai.key.{p}", {"host": _host(c["base"]), "sealed": self.seal(cfg["key"], p, _host(c["base"]))})
             self.db.put("ai", c)
             self.db.put("ai.conn", {**(self.db.get("ai.conn") or {}), p: c})
             self.catalogs[p, c["base"]] = catalog
@@ -688,18 +701,22 @@ class Settings:
                 self.catalogs.pop((provider, old["base"]), None)
             self.db.put("ai.conn", conn)
             if (self.db.get("ai") or {}).get("provider") == provider:
-                self.db.put("ai", next(iter(conn.values()), None))
+                self.db.put("ai", next((v for k, v in conn.items() if k in self.providers), None))
 
     def public(self):
-        c = self.db.get("ai")
-        have = {r["key"][7:] for r in self.db.all("SELECT key FROM setting WHERE key LIKE 'ai.key.%'")}
-        ready = bool(c and c.get("provider") in PROVIDERS and (c["provider"] in ("ollama", "other") or c["provider"] in have))
+        with self.db.lock:
+            c, conn = self.db.get("ai"), self.db.get("ai.conn") or {}
+            have = {r["key"][7:] for r in self.db.all("SELECT key FROM setting WHERE key LIKE 'ai.key.%'")}
+        ready = bool(c and c.get("provider") in self.providers and (c["provider"] in ("ollama", "other") or c["provider"] in have))
         plan, summary = {}, ""
         if ready:
             for job, label in (("analyst", "Hội đồng"), ("critic", "phản biện"), ("chat", "trợ lý"),
                                ("brief", "bản tin"), ("bulk", "việc ngắn")):
-                route = self._routes(job)[0]
+                routes = self._routes(job, (c, conn))
+                route = next((r for r in routes if self._pick(r, job)), routes[0])
                 name = plan[job] = self._pick(route, job)
+                if job == "analyst":
+                    plan["chair"] = self._pick(route, "chair")
                 if not name:
                     name = "chỉ văn bản" if job == "chat" and route["_catalog"].rows else "tự chọn khi gọi"
                 if job == "critic" and route["provider"] != c["provider"]:
@@ -708,8 +725,8 @@ class Settings:
         return {"ready": ready, "provider": c and c.get("provider"), "model": plan.get("analyst"), "base": c and c.get("base"),
                 "name": PROVIDERS[c["provider"]]["name"] if ready else None, "used": self.db.get("ai.used"),
                 "summary": summary, "plan": plan,
-                "conn": {k: v["model"] for k, v in (self.db.get("ai.conn") or {}).items()},
-                "providers": [{"id": k, "saved": k in have, **{x: v[x] for x in ("name", "key", "link", "note")}} for k, v in PROVIDERS.items()]}
+                "conn": {k: v["model"] for k, v in conn.items() if k in self.providers},
+                "providers": [{"id": k, "saved": k in have, **{x: v[x] for x in ("name", "key", "link", "note")}} for k, v in self.providers.items()]}
 
     def spend(self, usage, day):
         """Cộng dồn số token trong ngày để người dùng tự ước chi phí."""

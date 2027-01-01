@@ -184,3 +184,41 @@ class Auto(unittest.TestCase):
         with self.assertRaises(llm.LLMError):
             self.connect("gemini", ["gemini-4-neon"])
         self.assertEqual(self.settings.public()["provider"], "openai")
+
+    def test_web_service_restrictions_apply_to_old_critic(self):
+        self.connect("ollama", [{"name": "qwen3:8b"}])
+        self.connect("gemini", ["gemini-4-carbon"])
+        self.settings.providers = {"gemini": llm.PROVIDERS["gemini"]}
+        self.assertEqual(list(self.settings.public()["conn"]), ["gemini"])
+        self.assertEqual(self.ask("critic")["model"], "gemini-4-carbon")
+        with self.assertRaises(llm.LLMError):
+            self.settings.draft({"provider": "ollama"})
+
+    def test_settings_use_storage_hooks(self):
+        with patch.object(self.settings, "seal", return_value="sealed-test") as write:
+            self.connect("openai", ["gpt-5.1"])
+        host = self.db.get("ai.key.openai")["host"]
+        write.assert_called_once_with("local-test", "openai", host)
+        with patch.object(self.settings, "unseal", return_value="unsealed-test") as read:
+            self.assertEqual(self.settings.load()["key"], "unsealed-test")
+            read.assert_called_once_with("sealed-test", "openai", host)
+
+    def test_no_second_answer_after_partial_stream(self):
+        self.connect("openai", ["gpt-5.4", "gpt-5-mini"])
+
+        def partial(*args):
+            yield "text", "first"
+            raise llm.LLMError("overloaded", "busy")
+
+        with patch.object(llm, "_stream_one", side_effect=partial) as calls:
+            with self.assertRaises(llm.LLMError):
+                self.ask("analyst")
+            self.assertEqual(calls.call_count, 1)
+
+    def test_catalog_scoped_to_connection(self):
+        self.connect("gemini", ["gemini-4-carbon", "gemini-4-neon"])
+        self.server.errors["gemini-4-carbon"] = 429
+        self.assertEqual(self.ask("chair")["model"], "gemini-4-neon")
+        del self.server.errors["gemini-4-carbon"]
+        self.connect("gemini", ["gemini-4-carbon", "gemini-4-neon"])
+        self.assertEqual(self.ask("chair")["model"], "gemini-4-carbon")
