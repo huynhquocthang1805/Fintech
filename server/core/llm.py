@@ -521,9 +521,11 @@ def _stream_one(cfg, system, messages, tools, effort, ctx, stop, on_wait):
 
 
 def _account(cfg):
+    # Cả khi nhận "end" và khi đóng luồng đều vào đây. Mỗi lần thử chỉ cộng một lần.
+    spend = cfg.pop("_spend", None)
     usage = cfg.pop("_usage", None)
-    if usage is not None and cfg.get("_spend"):
-        cfg["_spend"](usage, mk.now_vn().date().isoformat())
+    if spend and (usage is not None or cfg.get("_started")):
+        spend(usage or {"in": 0, "out": 0}, mk.now_vn().date().isoformat())
 
 
 def stream(cfg, system, messages, tools=(), effort="medium", ctx=8192, stop=None, on_wait=None):

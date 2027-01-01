@@ -23,9 +23,13 @@ Hội đồng cần kiểm tra lập luận nên ưu tiên dòng suy luận mạ
 
 Danh sách lưu riêng từng kết nối trong 15 phút. Giới hạn 4 MiB mỗi lần đọc, 5 trang, 1.000 mục và 32 lượt kiểm tra khả năng mô hình cục bộ. Khi lấy lại gặp lỗi mạng, dùng danh sách cũ và đợi một phút trước khi lấy tiếp. Các dịch vụ có tên cố định luôn dùng địa chỉ tích hợp. Chỉ “Dịch vụ khác” có địa chỉ tự nhập.
 
-Mỗi lượt hỏi được gọi tối đa ba lần tính cả việc thử lại và chuyển dịch vụ. Trước mỗi lần, các bot kiểm tra danh sách tạm ngừng dùng chung của tài khoản. Với giới hạn tốc độ ngắn, đợi một lần trước khi đổi mô hình. Tạm ngừng cả dịch vụ khi hết hạn mức tài khoản, khóa bị từ chối hoặc hai mô hình liên tiếp gặp lỗi. Lỗi bận tạm ngừng ít nhất một phút, lỗi mô hình 5 phút, hết hạn mức 15 phút. Khi đã bắt đầu phản hồi, kể cả suy luận, gọi công cụ hoặc chỉ báo token, không mua lại câu đó. Tính cả số token đã nhận khi câu trả lời bị ngắt hay hết chỗ trước khi hiện chữ.
+Mỗi lượt hỏi được gọi tối đa ba lần tính cả việc thử lại và chuyển dịch vụ. Nếu phản biện dùng hãng khác, luôn chừa một lần cho dịch vụ chính. Trước mỗi lần, các bot kiểm tra danh sách tạm ngừng dùng chung của tài khoản. Khi bị giới hạn tốc độ, hội đồng hiện thời gian đợi và thử lại một lần nếu dịch vụ yêu cầu đợi tối đa 60 giây. Nếu dịch vụ chỉ nói giới hạn theo phút thì đợi một phút. Nếu không báo khoảng thời gian thì đợi ba giây.
 
-- [Bảng giá Gemini](https://aistudio.google.com/docs/pricing) không ghi mức miễn phí cho Carbon và Neon. Tài khoản miễn phí có thể dùng Helium nếu dịch vụ trả về và cấp quyền. Danh sách có thể rộng hơn quyền thực. Hai lần từ chối liên tiếp sẽ tạm dừng dịch vụ.
+Khóa bị thu hồi, tài khoản bị chặn hoặc hết tiền sẽ tạm ngừng cả dịch vụ. Hai mô hình liên tiếp gặp lỗi máy chủ, giới hạn tốc độ hoặc báo hết hạn mức chung trong một phút cũng có thể làm dịch vụ tạm ngừng. Thông báo và Cài đặt ghi lý do cùng thời gian còn lại. Lỗi bận tạm ngừng ít nhất một phút, lỗi mô hình 5 phút, hết hạn mức 15 phút. Một mô hình thiếu quyền, không tồn tại hoặc hết phần hạn mức riêng chỉ bị bỏ qua ở chính mô hình ấy. Mô hình thiếu công cụ vẫn được dùng cho hội đồng và bản tin.
+
+Khi đã bắt đầu phản hồi, kể cả suy luận, gọi công cụ hoặc chỉ báo token, ứng dụng không mua lại câu đó. Số lượt trong ngày tính mỗi phản hồi một lần, kể cả khi dịch vụ không báo số token. Lượt bị từ chối trước phản hồi không tính vào bộ đếm này. Tổng token chỉ cộng phần dịch vụ báo, kể cả khi câu trả lời bị ngắt hay hết chỗ trước khi hiện chữ.
+
+- [Bảng giá Gemini](https://aistudio.google.com/docs/pricing) không ghi mức miễn phí cho Carbon và Neon. Nếu cả hai từ chối, tài khoản miễn phí vẫn có thể dùng Helium khi dịch vụ liệt kê và cấp quyền. Riêng lời nhắc kiểm tra thông tin thanh toán không đủ để kết luận cả tài khoản hết tiền.
 - [Google](https://aistudio.google.com/docs/openai) ánh xạ mức suy luận sang mức nghĩ của Gemini. [Claude](https://platform.claude.com/docs/en/build-with-claude/effort) chỉ nhận mức khi danh sách báo hỗ trợ. [GPT-6](https://developers.openai.com/api/docs/guides/deployment-checklist) dùng Responses khi gọi công cụ, với `store: false`. [OpenRouter](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens) chỉ nhận mức khi có tham số tương ứng.
 - Gemini 4 thường có cửa sổ 1 triệu token, đầu ra mặc định tối đa 64 nghìn. Claude 5 mới có cửa sổ 1 triệu và đầu ra đến 128 nghìn, ứng dụng giới hạn ở 16 nghìn. [Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) có cửa sổ 1,05 triệu, đầu ra đến 128 nghìn. Giới hạn theo phút và ngày tùy tài khoản.
 - Ollama ưu tiên bản dưới hoặc bằng 12 GB, bỏ bản cloud. Khả năng gọi công cụ và [mức nghĩ](https://docs.ollama.com/capabilities/thinking) lấy từ `/api/show`. Với kiểu bật/tắt, chỉ bật khi suy luận cao. Nếu không có bản gọi công cụ thì trợ lý chỉ dùng dữ liệu sẵn có. Ngữ cảnh cục bộ 8.192 token, chat 16.384, đầu ra 2.000.
@@ -46,21 +50,30 @@ Chi phí thực tế phụ thuộc mô hình được phép dùng, số token v�
 
 ## Kiểm tra số lượt gọi
 
-Một hội đồng gồm sáu chuyên viên, một phản biện và một trưởng nhóm, dùng máy chủ Claude giả có mười mô hình. Chỉ tính POST sinh câu trả lời sau khi đã kết nối. Bốn chuyên viên có thể đang gọi cùng lúc, nên con số thực tế có thể thấp hơn tùy thứ tự chạy. Các cột đầu lấy từ lần rà soát tại `7e44db9`. Lần kiểm tra mới rút ngắn thời gian chờ và mô phỏng cả lỗi giữa luồng.
+Một hội đồng gồm sáu chuyên viên, một phản biện và một trưởng nhóm, dùng máy chủ Claude giả có mười mô hình trừ khi ghi rõ. Đếm tất cả yêu cầu POST sinh câu trả lời sau khi đã kết nối, kể cả yêu cầu bị từ chối. Bốn chuyên viên có thể đang gọi cùng lúc, nên con số thực tế phụ thuộc thứ tự chạy. Hai cột đầu lấy từ các lần rà soát. Lần kiểm tra mới rút ngắn thời gian chờ ngoại trừ phép đo 20 giây.
 
-| Tình huống | main | Trước sửa | Sau sửa |
-|---|---:|---:|---:|
-| Bình thường | 8 | 8 | 8 |
-| Chỉ mô hình tốt nhất hết lượt | 5, dừng | 12, xong | 12, xong |
-| Mọi mô hình báo chung `insufficient_quota` | 5 | 34 | 8 |
-| Hết tiền toàn tài khoản, HTTP 402 | — | — | 4 |
-| Tài khoản bị chặn, HTTP 403 | — | — | 4 |
-| Giới hạn tốc độ ngắn | 18 | 36 | 12 |
-| Dịch vụ lỗi 500 | 18 | 36 | 8 |
-| Khóa bị thu hồi | 5 | 4 | 4 |
-| Chỉ suy luận, hết giới hạn đầu ra | 6 | 34 | 6 |
-| Ngắt sau khi bắt đầu suy luận | 18 | 34 | 6 |
-| Ngắt sau khi hiện chữ | 6 | 6 | 6 |
-| Quá thời gian đợi | 6 | 6 | 6 |
+| Tình huống | main | 7e44db9 | d933f05 | Sau vòng 2 |
+|---|---:|---:|---:|---:|
+| Bình thường | 8 | 8 | 8 | 8 |
+| Chỉ mô hình tốt nhất hết lượt | 5, dừng | 12, xong | 12, xong | 12, xong |
+| Mọi mô hình báo chung `insufficient_quota` | 5 | 34 | 8 | 8 |
+| Hết tiền toàn tài khoản, HTTP 402 | — | — | 4 | 4 |
+| Tài khoản bị chặn, HTTP 403 | — | — | 4 | 4 |
+| Giới hạn tốc độ kéo dài | 18 | 36 | 12 | 12 |
+| Dịch vụ lỗi 500 | 18 | 36 | 8 | 8 |
+| Khóa bị thu hồi | 5 | 4 | 4 | 4 |
+| Chỉ suy luận, hết giới hạn đầu ra | 6 | 34 | 6 | 6 |
+| Ngắt sau khi bắt đầu suy luận | 18 | 34 | 6 | 6 |
+| Ngắt sau khi hiện chữ | 6 | 6 | 6 | 6 |
+| Quá thời gian đợi | 6 | 6 | 6 | 6 |
+| Một mô hình, 5 lượt mỗi 20 giây | 9, xong | 6, dừng | 6, dừng | 9, xong |
 
-Sáu phản hồi chỉ suy luận đã ghi nhận 18.000 token vào và 96.000 token ra. Nếu chỉ có thông báo chung về hạn mức, không thể phân biệt tài khoản hết tiền với một mô hình hết lượt ngay lần đầu. Bốn ghế đầu có thể cùng thử thêm một mô hình. Tất cả các phép thử dùng máy chủ giả trên máy, chưa xác nhận nội dung lỗi thật hoặc chi phí thật.
+Sáu phản hồi chỉ suy luận đã ghi nhận 18.000 token vào và 96.000 token ra. Nếu chỉ có thông báo chung về hạn mức, không thể phân biệt tài khoản hết tiền với một mô hình hết lượt ngay lần đầu. Bốn ghế đầu có thể cùng thử thêm một mô hình. Khi chỉ cho gọi 5 lần mỗi 20 giây, hội đồng báo đợi 20 giây và hoàn thành sau 20,58 giây.
+
+Giả lập Gemini miễn phí từ chối Carbon và Neon, hội đồng vẫn hoàn thành ở các phút 0, 6, 16, 32 và 48 bằng Helium. Lần lượt có 16, 8, 16, 16 và 16 yêu cầu khi bốn ghế cùng thử. Sau mỗi hội đồng, trợ lý và bản tin mỗi bên dùng một lượt. Với một dịch vụ không trả số token, bộ đếm tăng đúng 8 lần cho 8 câu trả lời. Tất cả các phép thử dùng máy chủ giả trên máy, chưa xác nhận nội dung lỗi thật hoặc chi phí thật.
+
+## Kiểm tra hộp kết nối
+
+Chạy `python tests/ai_browser.py` khi môi trường kiểm thử có Playwright cho Python và Chrome. Ứng dụng không cần hai thành phần này. Bài thử dùng `tests/run_safe.py`, dữ liệu tạm và máy chủ AI giả trên máy. Khi trống dưới 3 GB bộ nhớ trên Windows, bài thử bỏ qua việc mở ứng dụng hoặc trình duyệt.
+
+Bài thử kiểm tra khi chưa kết nối, nhập khóa, nối thêm dịch vụ, đổi dịch vụ chính, ngắt, thử khóa sai, nâng cấp từ 2.5.0 và bật tắt chia sẻ từ Ollama qua các lần tải lại trang. Bài thử cũng bỏ trình xử lý gửi biểu mẫu để kiểm tra trình duyệt không đưa khóa lên địa chỉ. Mỗi bước kiểm tra URL, lỗi JavaScript và nhật ký trình duyệt. Khi cố tình nhập khóa sai, Chrome ghi HTTP 400 của yêu cầu kết nối và hộp thoại báo lỗi khóa.

@@ -247,6 +247,24 @@ class Auto(unittest.TestCase):
                     output = 600 if done else 16000 if mode == "empty" else 0
                     self.assertEqual((used["calls"], used["in"], used["out"]), (paid, paid*3000, paid*output))
 
+    def test_counts_answers_without_token_usage_once(self):
+        self.connect("gemini", ["gemini-4-carbon", "gemini-helium"])
+        self.assertEqual(self.settings.public()["used"]["calls"], 1)
+        self.server.posts.clear()
+        self.db.put("ai.used", None)
+        self.assertTrue(self.council())
+        self.assertEqual(len(self.server.posts), 8)
+        used = self.settings.public()["used"]
+        self.assertEqual((used["calls"], used["in"], used["out"]), (8, 0, 0))
+        # Bỏ qua lượt bị từ chối trước phản hồi, tính một lần cho câu trả lời thay thế.
+        self.server.errors["gemini-4-carbon"] = 404
+        self.ask("chair")
+        self.assertEqual(len(self.server.posts), 10)
+        self.assertEqual(self.settings.public()["used"]["calls"], 9)
+        self.connect("openai", ["gpt-6.2-sol"])
+        self.assertEqual(self.ask("chat")["calls"][0]["name"], "quote")
+        self.assertEqual(self.settings.public()["used"]["calls"], 11)
+
     def test_per_request_budget_and_one_short_wait(self):
         self.connect("openai", ["gpt-5.4", "gpt-5.3", "gpt-5.2", "gpt-5-mini"])
         self.server.posts.clear()
