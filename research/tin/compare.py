@@ -12,7 +12,8 @@ os.environ["OPENBLAS_NUM_THREADS"] = os.environ["OMP_NUM_THREADS"] = "1"
 import numpy as np
 
 from fetch import ROOT, digest, manifest
-from server.core import news, newsroom
+from server.core import news
+import tag_trial
 from server.core.info import TWIN
 
 BASE = "513af2c6e2dae1ddc74c3e1ce01436097807c2b8"
@@ -159,7 +160,7 @@ def run(cache, final):
         agreement(rows)
     # Danh sách theo dõi giả định chung, có cả mã dễ trùng từ thường.
     codes = TWIN | {k for r in rows for k in r["symbols"].split(",") if k}
-    before, after = (tags(mod, rows[n:], x, codes) for mod in (baseline("newsroom"), newsroom))
+    before, after = (tags(mod, rows[n:], x, codes) for mod in (baseline("newsroom"), tag_trial))
     print("tags F1 change CI95", interval(after-before))
     for group, pattern in [("questions", r"\?"), ("negation", r"\b(không|chưa|chẳng)\b"),
                            ("profit", r"\b(giảm lỗ|thoát lỗ|lãi giảm)\b")]:

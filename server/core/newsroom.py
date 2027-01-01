@@ -121,11 +121,7 @@ class Newsroom:
     def tag(self, m, text, codes):
         if m == "crypto":
             return [c for c in self.core(m) if re.search(rf"(?<!\w){c}(?!\w)", text)][:6]
-        core = self.core(m)
-        out = about(text, [c for c in core if c in text])
-        out.update(news.issuers(text, codes))
-        if "SJC" in out and re.search(r"vàng(?: miếng)? SJC", text, re.I) and not re.search(r"(?:cổ phiếu|mã) SJC\b", text, re.I):
-            out.discard("SJC")
+        core, out = self.core(m), about(text, [c for c in self.core(m) if c in text])
         for c in re.findall(r"(?:cổ phiếu|mã|\(|HOSE:|HNX:|UPCoM:)\s*([A-Z][A-Z0-9]{2})(?!\w)", text):
             if c in codes and c not in core:
                 out.add(c)

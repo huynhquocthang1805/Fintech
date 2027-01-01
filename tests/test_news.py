@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import unittest
 
 from server.core import news, newsroom
+from research.tin import tag_trial
 
 
 class Tone(unittest.TestCase):
@@ -34,7 +35,7 @@ class Tone(unittest.TestCase):
         room = SimpleNamespace(core=lambda market: watch)
 
         def tag(t):
-            return newsroom.Newsroom.tag(room, "vn", t, watch)
+            return tag_trial.Newsroom.tag(room, "vn", t, watch)
 
         self.assertEqual(tag("Vietcombank và HAGL"), ["HAG", "VCB"])
         self.assertEqual(tag("Chủ tịch DIG vừa họp ở TP.HCM"), ["DIG"])
