@@ -1937,6 +1937,7 @@ tr.grand .how{font-weight:400}
 .ai-connect footer{margin-top:-6px;border-top:1px solid var(--line);gap:6px}
 .ai-connect[aria-busy=true] [data-go]{cursor:progress}
 @media(max-width:580px){
+  #dlg:has(.ai-connect,.ai-notice){width:100%}
   .ai-connect .providers{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ai-connect .providers label{gap:6px;padding:7px;min-height:50px}
   .ai-connect .providers b{font-size:14px}
@@ -1945,3 +1946,83 @@ tr.grand .how{font-weight:400}
   .ai-connect [data-forget]{white-space:normal;max-width:34%}
   .ai-connect h2{font-size:18px}
 }
+
+/* Bot AI. Đường tắt đưa cả vùng nhìn và tiêu điểm đến đúng khối. */
+.jump-bar{justify-content:space-between}
+.jump-bar h1{font-size:20px}
+.jump-bar nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.jump-bar button{min-height:36px;padding:6px 10px;border-color:transparent;color:var(--accent);font-size:14px}
+.jump-bar button:hover{background:var(--tint)}
+.jump-bar button:first-child{background:var(--page);border-color:var(--line)}
+:is(.bot-page,.preferences) section{scroll-margin-top:4px}
+:is(.bot-page,.preferences) :is(p,.prose,.log,.where,li,details){overflow-wrap:anywhere}
+.bot-page table{overflow-wrap:normal}
+.bot-page .chatty{grid-template-columns:minmax(0,1fr) clamp(344px,29vw,430px)}
+.bot-page .stack>section:empty{display:none}
+.bot-page .chat{position:sticky;top:calc(var(--bar) + var(--gap));height:calc(100dvh - var(--bar) - var(--notice,0px) - 3 * var(--gap) - 38px);min-height:390px}
+.chat header{padding:14px var(--pad);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chat header .bar{gap:8px;justify-content:flex-end;flex:1}
+.chat [data-model]{font-size:12px;overflow-wrap:anywhere}
+.chat .log{padding-block:16px;scrollbar-width:thin;overscroll-behavior:contain}
+.chat .log:focus-visible{outline-offset:-3px}
+.chat .me{background:var(--tint);border-radius:12px 12px 3px 12px;padding:10px 14px}
+.chat .log .bot{line-height:1.6}
+.chat .log small,.bot-page .prose+.sub,.trends .prose+.sub{color:var(--ink2);font-size:var(--small)}
+.chat .starters button{font-size:var(--small);border-radius:var(--radius);padding:6px 10px}
+.chat [data-clear]{border-color:transparent;color:var(--ink2)}
+.chat .ask{background:var(--raise);border-radius:0 0 var(--card-radius) var(--card-radius);padding:12px}
+.chat .ask button{min-height:40px}
+.bot-page .prose h3,.trends [data-note] .prose h3{color:var(--accent);font-size:15px;margin-block:8px 0}
+.bot-page .prose,.trends [data-note] .prose{line-height:1.55;margin-block:8px}
+.bot-page .quad{column-gap:24px}
+.bot-page .quad>div{border-top:1px solid var(--line)}
+.bot-page .bar label:has(input){display:flex;align-items:center;gap:7px;min-height:36px;cursor:pointer}
+.bot-page .bar input[type=checkbox]{accent-color:var(--action);width:16px;height:16px;margin:0}
+.bot-page [data-hear]{display:inline-flex;align-items:center;gap:7px}
+.bot-page :is(.opinion,.picked [data-bot]){color:var(--accent);font-weight:650}
+.bot-page [data-arena] .picked td{background:var(--tint)}
+.bot-page [data-arena] [data-bot]{min-height:28px;text-align:left;white-space:normal}
+.bot-page .scroll :is(th,td){padding-inline:9px}
+.bot-page .scroll th{white-space:normal;vertical-align:middle;line-height:1.35;min-width:74px}
+.bot-page [data-arena] th{min-width:82px}
+.bot-page .scroll td:first-child{position:sticky;left:0;z-index:1;background:var(--page);box-shadow:1px 0 var(--line)}
+.bot-page .scroll th:first-child{position:sticky;left:0;z-index:2;background:var(--raise);box-shadow:1px 0 var(--line)}
+.bot-page .scroll tr:hover td:first-child{background:var(--raise)}
+.bot-page .scroll .picked td:first-child{background:var(--tint)}
+.bot-page .scroll tbody tr:last-child td{border-bottom:0}
+.bot-page :is([data-ideas],[data-proof]) .scroll+.cell{border-top:1px solid var(--line)}
+.bot-page :is([data-ideas],[data-arena]) .scroll{border-block:1px solid var(--line)}
+.bot-page .panel:has(>.scroll:last-child){overflow:clip}
+.bot-page [data-ideas] td.l{white-space:normal;min-width:136px}
+.bot-page .scroll .name{max-width:122px}
+.bot-page [data-arena] .with-face{gap:7px;white-space:normal;min-width:144px}
+.bot-page [data-arena] .with-face small{line-height:1.35}
+@media(max-width:1130px){
+  .bot-page .chatty{grid-template-columns:minmax(0,1fr)}
+  .bot-page .chat{position:static;height:min(680px,calc(100dvh - 154px))}
+}
+@media(max-width:760px){
+  .jump-bar{gap:8px}
+  .jump-bar h1{font-size:18px}
+  .jump-bar nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+  .jump-bar button{padding:6px 2px;font-size:13px;min-height:42px;white-space:normal;background:var(--page);border-color:var(--line)}
+  .jump-bar button:first-child{background:var(--tint);border-color:transparent}
+  .bot-page .scroll th{white-space:nowrap}
+  .chat header{gap:6px}
+  .chat .ask{padding:9px}
+  .chat .starters{max-height:30%;overflow-y:auto}
+  .chat .starters button,.bot-page .bar label:has(input),.bot-page .bar button,.bot-page [data-bot]{min-height:42px}
+  .bot-page .bar>.end{margin-inline-start:0}
+  .bot-page .bar>.end:has(input){width:100%;justify-content:space-between}
+  .bot-page .scroll :is(td,th):first-child{max-width:42vw;white-space:normal;overflow-wrap:anywhere}
+  .bot-page .scroll .name{max-width:94px}
+  .bot-page [data-arena] .with-face{min-width:100px}
+  .bot-page [data-arena] .with-face svg{display:none}
+  .bot-page .scroll td{padding-inline:7px}
+  .bot-page .seg{width:100%}
+  .bot-page .seg button{flex:1;padding-inline:4px;font-size:13px;white-space:normal}
+}
+
+.bot-page [data-daily]>.bar>h2{flex:1 1 178px}
+.bot-page [data-daily]>.bar>svg{flex:none}
+.bot-page .chat .ask textarea{line-height:1.4}
