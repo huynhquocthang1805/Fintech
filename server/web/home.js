@@ -191,11 +191,11 @@ const uniq = l => l.filter((t, i) => l.findIndex(x => x.action.label === t.actio
 
 function positions(rows, sparks) {
   if (!rows.length) return ''
-  return html`<table><thead><tr><th>Đang giữ</th><th class="l">Sàn đến trần hôm nay</th><th>Giá</th><th>60 phiên</th><th>Khối lượng</th><th>Giá vốn</th><th>Lãi/lỗ</th><th>Giá trị</th><th>Dừng lỗ</th><th>Mục tiêu</th><th>Tín hiệu</th><th><span class="hide">Thao tác</span></th></tr></thead>
+  return html`<table><thead><tr><th>Đang giữ</th><th class="l">Sàn đến trần hôm nay</th><th>Giá</th><th class="spark-col">60 phiên</th><th>Khối lượng</th><th>Giá vốn</th><th>Lãi/lỗ</th><th>Giá trị</th><th>Dừng lỗ</th><th>Mục tiêu</th><th>Tín hiệu</th><th><span class="hide">Thao tác</span></th></tr></thead>
   <tbody>${rows.map(r => html`<tr><td>${link(r.symbol)}<small class="name">${r.name}</small></td>
     <td class="l">${rail(r.quote)}</td>
     <td data-px="${r.symbol}"><span class="${tone(r.quote)}">${price(r.price)}</span><small>${change(r.quote.price ? r.quote : null)}</small></td>
-    <td>${line(sparks[r.symbol], 84, 28)}</td>
+    <td class="spark-col">${line(sparks[r.symbol], 84, 28)}</td>
     <td>${qty(r.qty)}${r.pending ? html`<small>${qty(r.pending)} chưa về</small>` : ''}</td><td>${price(r.avg)}</td>
     <td><span class="${dir(r.pnl)}">${gain(r.pnl)}<small class="${dir(r.pnl)}">${spct(r.ret)}</small></span></td>
     <td>${money(r.value)}</td>

@@ -199,8 +199,31 @@ main:has(>[data-body]>.home){background:var(--canvas);padding:var(--gap)}
 @media(min-width:901px){
   :is(.home [data-held],.watch [data-list]) :is(th,td):last-child{position:sticky;right:0;background:var(--page);box-shadow:-1px 0 var(--line);z-index:1}
   :is(.home [data-held],.watch [data-list]) th:last-child{background:var(--raise)}
+  :is(.home [data-held],.watch [data-list]) tr:hover td:last-child{background:var(--raise)}
 }
 .home [data-held] .name{max-width:132px}
+/* Co theo khung bảng thực tế, kể cả khi có cột cảnh báo bên cạnh. */
+:is(.home [data-held],.watch [data-list]){container-type:inline-size}
+@container (max-width:1400px){
+  :is(.home [data-held],.watch [data-list]) :is(th,td){padding-inline:6px}
+  :is(.home [data-held],.watch [data-list]) :is(th,td):first-child{padding-left:14px}
+  :is(.home [data-held],.watch [data-list]) :is(th,td):last-child{padding-right:12px}
+  .watch [data-list] .name{max-width:134px}
+  .watch [data-list] .score{grid-template-columns:52px 32px;gap:6px}
+  .watch [data-list] :is(.ray,.line){width:76px}
+}
+@container (min-width:900px) and (max-width:1160px){
+  .watch [data-list] .spark-col{display:none}
+}
+@container (min-width:915px) and (max-width:1199px){
+  .home [data-held] .spark-col{display:none}
+  .home [data-held] td .name{max-width:110px}
+}
+@container (max-width:1080px){
+  .home [data-held] th:nth-child(2){white-space:normal;max-width:105px}
+  .watch [data-list] .name{max-width:108px}
+  .watch [data-list] .score{grid-template-columns:40px 30px;gap:4px}
+}
 
 /* bản đồ danh mục: màu đậm theo giá hôm nay, chữ trắng trên mọi ô */
 .home.fresh{grid-template-areas:"wealth day" "own day";grid-template-rows:auto minmax(330px,1fr);min-height:calc(100dvh - 48px - var(--notice,0px))}
@@ -1090,6 +1113,19 @@ tr:hover .minis .up rect{fill:var(--raise)}
 .gauges td{vertical-align:top}
 .gauges .div{display:inline-block;width:90px;margin-top:3px}
 .gauges .wrap{min-width:220px}
+/* Cho nhãn dài của thước đo xuống hàng, giữ liền số và đơn vị. */
+[data-press] .scroll:has(>.gauges){container-type:inline-size}
+@container (max-width:880px){
+  .gauges :is(th,td){padding-inline:8px}
+  .gauges td:first-child{white-space:normal;width:25%;min-width:135px}
+  .gauges .wrap{min-width:175px}
+  .gauges .div{width:72px}
+}
+@container (max-width:710px){
+  .gauges :is(th,td){padding-inline:6px}
+  .gauges .wrap{min-width:148px}
+  .gauges .div{width:58px}
+}
 
 /* nhật ký, sổ tiền */
 .lines{margin-top:6px}
@@ -1633,7 +1669,7 @@ tr.grand .how{font-weight:400}
 .watch .adder input{width:136px}
 .watch .end.bar{gap:8px}
 .watch .list{margin-top:10px}
-.watch th{padding-block:2px}
+.watch th{padding-block:2px;vertical-align:middle}
 .watch th button{min-height:40px}
 .watch th[aria-sort=ascending] button::after{content:" ↑"}
 .watch th[aria-sort=descending] button::after{content:" ↓"}
