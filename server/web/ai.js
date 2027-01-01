@@ -102,7 +102,7 @@ export class Council {
   async ask() {
     if (!S.ai?.ready) return aiForm(() => { loadAi(true).then(() => this.draw()); this.ask() })
     const key = `${S.m}.${S.book}.${this.symbol}`, ctl = new AbortController()
-    const run = runs[key] = { on: true, step: 'Đang chuẩn bị', live: {}, done: {}, note: {}, ctl, show: () => this.draw() }
+    const run = runs[key] = { on: true, step: 'Đang chuẩn bị', live: {}, done: {}, note: {}, waiting: {}, ctl, show: () => this.draw() }
     let due = 0
     const show = () => { cancelAnimationFrame(due); due = requestAnimationFrame(() => run.show()) }
     show()
@@ -112,7 +112,8 @@ export class Council {
         if (e.k === 'facts') { run.step = 'Các bot đang đọc số liệu'; run.names = e.names }
         if (e.k === 'start') run.live[e.bot] = ''
         if (e.k === 'text') run.live[e.bot] += e.t
-        if (e.k === 'wait') run.note[e.bot] = `Dịch vụ AI đang giới hạn, đợi ${e.s} giây rồi gọi lại.`
+        if (e.k === 'wait') run.waiting[e.bot] = run.note[e.bot] = `Dịch vụ AI đang giới hạn, đợi ${e.s} giây rồi gọi lại.`
+        else if (e.bot) delete run.waiting[e.bot]
         if (e.k === 'bot') run.done[e.bot] = e
         if (e.k === 'skip') run.note[e.bot] = e.t
         if (e.k === 'fail') run.note[e.bot] = e.t
@@ -135,7 +136,7 @@ export class Council {
   draw() {
     if (!this.el.isConnected) return
     const run = this.run, last = this.last, names = run?.names ?? this.names ?? {}, on = run?.on, name = S.m === 'crypto' ? this.symbol.replace(/USDT$/, '') : this.symbol
-    const bar = html`<div class="bar"><h2>Hội đồng bot về ${name}</h2>${on ? html`<span class="sub busy">${run.step}</span>` : last ? html`<span class="sub">${last.model}, ${when(last.at)}, lúc giá ${price(last.price)}</span>` : ''}
+    const bar = html`<div class="bar"><h2>Hội đồng bot về ${name}</h2>${on ? html`<span class="sub busy" role="status">${Object.values(run.waiting)[0] || run.step}</span>` : last ? html`<span class="sub">${last.model}, ${when(last.at)}, lúc giá ${price(last.price)}</span>` : ''}
       <span class="end bar">${on ? html`<button class="slim" data-stop>Dừng</button>` : html`${last ? html`<button class="slim" data-replay>Chiếu lại cuộc họp</button><button class="slim" data-more>Hỏi thêm trợ lý</button>` : ''}<button class="${last ? 'slim' : 'primary'}" data-ask>${!S.ai?.ready ? 'Kết nối AI' : last ? 'Hỏi lại' : 'Hỏi hội đồng'}</button>`}</span></div>`
     let body
     if (on || run?.error) {

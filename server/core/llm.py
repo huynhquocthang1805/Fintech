@@ -136,18 +136,21 @@ def _explain(cfg, code, raw):
         return LLMError(f"{name} không cho dùng {model}.", "model")
     if code == 429:
         detail = str(raw).lower()
-        again = re.search(r"(?:retry|try again) in ([\d.]+)s", low)
+        again = re.search(r'(?:retry in|try again in|retry after|retrydelay["\s:]+)\s*(\d+(?:\.\d+)?)\s*(ms|s|m)', detail)
+        wait = float(again[1]) * {"ms": .001, "s": 1, "m": 60}[again[2]] if again else None
         if re.search(r"per[ _-]?day|daily quota", detail):
             return LLMError(f"Hết lượt dùng trong ngày của {model} ở {name}. Thử lại ngày mai.", "quota")
         # Gemini có thể kèm hướng dẫn xem billing và retry dù hạn mức mô hình bằng 0.
         zero = re.search(r'limit["\s:]+0\b', detail)
-        minute = re.search(r"per[ _-]?(?:minute|second)|\b[rt]pm\b", detail)
-        if zero or "insufficient_quota" in detail or not minute and re.search(r"quota|billing", low):
+        minute = re.search(r"per[ _-]?minute|\b[rt]pm\b", detail)
+        if zero or "insufficient_quota" in detail or not minute and ("billing" in low or "quota" in low and not again):
             # Mã chung, không nhắc mô hình, có thể là tài khoản hết tiền. Cho thử thêm một mẫu.
             ambiguous = ("insufficient_quota" in detail and cfg["provider"] != "gemini" and not zero
                          and "model" not in detail and not (model and model.lower() in detail))
             return LLMError(f"{name} hết hạn mức cho {model}.", "quota", possible_account=ambiguous)
-        return LLMError(f"{name} đang giới hạn số lần gọi. Đợi một phút rồi thử lại.", "busy", float(again[1]) if again else None, rate=True)
+        if minute and wait is None:
+            wait = 60
+        return LLMError(f"{name} đang giới hạn số lần gọi.", "busy", wait, rate=True)
     if "more system memory" in low or "out of memory" in low:
         return LLMError(f"Máy không đủ bộ nhớ để chạy {model}.", "model")
     if code == 404 or "model" in low and re.search(r"not found|does not exist|not exist", low):
@@ -566,7 +569,7 @@ def stream(cfg, system, messages, tools=(), effort="medium", ctx=8192, stop=None
                 if e.kind not in ("model", "quota", "busy", "tools", "key"):
                     raise
                 last = e
-                if e.rate and not waited and tries < limit and (e.wait is None or e.wait <= 10):
+                if e.rate and not waited and tries < limit and (e.wait is None or e.wait <= 60):
                     waited = True
                     delay = 3 if e.wait is None else e.wait + .5
                     if on_wait:

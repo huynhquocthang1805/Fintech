@@ -20,8 +20,10 @@ class Fake(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def send(self, status, obj):
+    def send(self, status, obj, retry=None):
         self.send_response(status)
+        if retry is not None:
+            self.send_header("Retry-After", str(retry))
         self.end_headers()
         self.wfile.write((obj if isinstance(obj, str) else json.dumps(obj)).encode())
 
@@ -51,7 +53,7 @@ class Fake(BaseHTTPRequestHandler):
         self.server.posts.append((p, path, body))
         mode = self.server.respond(name) if self.server.respond else None
         if isinstance(mode, tuple):
-            return self.send(mode[0], {"error": {"message": mode[1]}})
+            return self.send(mode[0], {"error": {"message": mode[1]}}, *mode[2:])
         if mode == "disconnect":
             return
         code = self.server.errors.get(name)
@@ -142,6 +144,7 @@ class Auto(unittest.TestCase):
         names = ["gemini-4-carbon", "gemini-4-neon", "gemini-helium"]
         for refused in [(403, "forbidden"), (404, "not found"), (429, "insufficient_quota"),
                         (429, "You exceeded your current quota, please check your plan and billing details."),
+                        (429, "Quota exceeded. Check your billing details. Please retry in 20s."),
                         (429, "Quota exceeded for free_tier_requests_per_minute, limit: 0, model: paid. Retry in 15s")]:
             with self.subTest(refused=refused):
                 self.server.respond = None
@@ -193,7 +196,7 @@ class Auto(unittest.TestCase):
         self.settings.load()["_catalog"].cooling.clear()
         self.assertEqual(self.ask("chair")["model"], "gpt-5.4")
 
-    def council(self):
+    def council(self, events=None):
         b = bots.Bots.__new__(bots.Bots)
         b.db, b.conf = self.db, self.settings
         b.view = SimpleNamespace(lines=lambda m: (["macro"], {}))
@@ -202,7 +205,8 @@ class Auto(unittest.TestCase):
                                   "basic": ["b"], "tech": ["t"], "ml": ["m"], "market": ["k"],
                                   "flow": ["f"], "risk": ["r"], "held": "", "events": []}
         b.vote = lambda *args: {"lines": ["vote"], "score": 0, "bots": {}}
-        events = []
+        if events is None:
+            events = []
         try:
             b.council(None, "vn", "ABC", events.append, llm.Stop())
         except llm.LLMError:
@@ -252,6 +256,28 @@ class Auto(unittest.TestCase):
         with self.assertRaises(llm.LLMError):
             self.ask("chair")
         self.assertEqual(len(self.server.posts), 3)
+
+    def test_council_waits_for_rate_window(self):
+        for response, seconds in [((429, "Retry in 20s"), 20), ((429, "rate limited", 20), 20),
+                                  ((429, "Quota exceeded per minute"), 60)]:
+            with self.subTest(response=response):
+                self.server.respond = None
+                self.connect("claude", ["claude-opus-5-6"])
+                self.server.posts.clear()
+                events, calls = [], iter(range(1, 10))
+                unlocked = threading.Event()
+
+                def limit(model):
+                    if next(calls) > 5 and not unlocked.is_set():
+                        return response
+
+                self.server.respond = limit
+                with patch.object(llm.Stop, "wait", side_effect=lambda delay: unlocked.set()) as wait:
+                    self.assertTrue(self.council(events))
+                wait.assert_called_once_with(seconds + .5)
+                self.assertEqual([e["s"] for e in events if e["k"] == "wait"], [seconds])
+                self.assertEqual(len(self.server.posts), 9)
+                self.assertEqual(len(events[-1]["bots"]), 7)
 
     def test_router_avoids_same_vendor_and_requires_tools(self):
         self.connect("openrouter", [{"id": "openai/gpt-6.3-astra", "supported_parameters": ["reasoning"]},
