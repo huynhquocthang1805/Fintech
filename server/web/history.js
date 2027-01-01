@@ -45,7 +45,7 @@ export const history = {
   tools() {
     const el = $('[data-tools]'), log = this.tab === 'nhat-ky', cash = this.tab === 'tien'
     if (!el.firstElementChild) {
-      el.innerHTML = html`<div class="bar"><span data-tabs></span><input name="find" type="search" placeholder="Tìm mã, lý do, ghi chú" aria-label="Tìm trong lịch sử" value="${this.find}" autocomplete="off" spellcheck="false"><span data-kinds></span><span class="sub" data-count></span><span class="end bar" data-files></span></div>`
+      el.innerHTML = html`<div class="bar"><span data-tabs></span><input name="find" type="search" placeholder="Tìm trong sổ" aria-label="Tìm mã, lý do hoặc ghi chú trong lịch sử" value="${this.find}" autocomplete="off" spellcheck="false"><span data-kinds></span><span class="sub" data-count></span><span class="end bar" data-files></span></div>`
       $('[name=find]', el).oninput = e => { this.find = e.target.value; this.body() }
     }
     slot($('[data-tabs]', el), seg('tab', this.tab, [['lenh', 'Lệnh'], ['tien', 'Sổ tiền'], ['nhat-ky', 'Nhật ký']], 'Kiểu xem'))
