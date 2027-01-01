@@ -56,7 +56,6 @@ def _run(O, C, buy_ok, sell_ok, slip, dead, fee, plan_at, plan_from, plan_j, pla
     n = end - start
     nav, turn, inside = np.ones(n), np.zeros(n), np.zeros(n)
     cash, raw, applied, trades = 1.0, np.zeros(SETTLE), -1.0, 0      # raw: tiền bán của ba phiên gần nhất, chưa về tài khoản
-    held = np.zeros(N, np.bool_)
     for d in range(start, end):
         t = d - 1                                 # phiên ra quyết định
         raw[d % SETTLE] = 0.0

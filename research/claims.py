@@ -88,7 +88,7 @@ def main(kind):
         print("   sau khi quy tắc báo mua, đứng ngoài, bán, 20 phiên sau hơn trung bình:", {n: f"{v[0] * 100:+.2f}% (t {v[1]:.1f})" for n, v in flat.items()})
     # ngành
     group, names = q.group[q.j], np.unique(q.group[q.group > 0])
-    top, all_, ics = np.full(P.T, np.nan), np.full(P.T, np.nan), []
+    top, ics = np.full(P.T, np.nan), []
     for t in range(a, P.T):
         i = np.arange(q.day[t], q.day[t + 1])
         i = i[fine[i]]

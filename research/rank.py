@@ -134,14 +134,14 @@ def simple(task, name):
 # ---------- gộp nhiều bản ----------
 
 OTHER = ("điểm kỹ thuật", "asia20 đi kèm (không hoàn toàn sạch)", "transformer bỏ biến thị trường", "transformer nhỏ")      # xem extra.py và net_train.py
-TREES, NETS = ("viet20", "rand20", "cat20"), ("form20", "form60", "form5")
+TREES, NETS, SMALL = ("viet20", "rand20", "cat20"), ("form20", "form60", "form5"), ("form20 nhỏ", "form60 nhỏ", "form5 nhỏ")
 MIX = {      # gộp như phần mềm: xếp hạng từng bản trong ngày rồi cộng đều
-    "ba loại cây": TREES, "ba đầu ra transformer": NETS, "thiết kế hiện tại, học lại": NETS + TREES,
+    "ba loại cây": TREES, "ba đầu ra transformer": NETS, "thiết kế hiện tại, học lại": NETS + TREES, "thiết kế hiện tại, transformer nhỏ hơn": SMALL + TREES,
     "đủ bảy thành phần, kể cả cây học từ Trung Quốc": NETS + TREES + ("asia20 đi kèm (không hoàn toàn sạch)",),
     "transformer và tuyến tính": NETS + ("tuyến tính",), "cây và tuyến tính": TREES + ("tuyến tính",),
     "cây không biến thị trường": ("viet20 bỏ biến thị trường", "rand20 bỏ biến thị trường", "cat20"),
     "cây cộng gần đỉnh và dao động thấp": TREES + ("gần đỉnh và dao động thấp",) * 3, "cây cộng một nửa gần đỉnh và dao động thấp": TREES * 2 + ("gần đỉnh và dao động thấp",) * 3,
-    "thiết kế hiện tại cộng gần đỉnh và dao động thấp": NETS + TREES + ("gần đỉnh và dao động thấp",) * 6,
+    "thiết kế hiện tại cộng gần đỉnh và dao động thấp": NETS + TREES + ("gần đỉnh và dao động thấp",) * 6, "transformer nhỏ cộng gần đỉnh và dao động thấp": SMALL + ("gần đỉnh và dao động thấp",) * 3,
     "cây nhiều nhãn": ("viet20", "rand20", "cat20", "viet20 nhãn 60 phiên", "viet20 nhãn chia dao động")}
 
 

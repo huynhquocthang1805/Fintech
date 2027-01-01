@@ -227,22 +227,28 @@ def scores(kind="that", tag="mang", seeds=(0, 1, 2)):
 VARIANTS = {"mang": {}, "mang-khong-tt": {"blind": True}, "mang-nho": {"d": 32, "depth": 1}, "mang-trao": {"mess": True}}
 
 
+def full(kind, tag):
+    """Các hạt giống đã học đủ mọi năm 2015 đến 2025."""
+    import rank
+    return tuple(s for s in range(3) if all((rank.SCORES / kind / tag / f"{y}-{s}.npy").exists() for y in range(2015, 2026)))
+
+
 def store(kind="that"):
-    """Bản chính cất riêng ba tầm nhìn như phần mềm. Hai bản thử cất thành một điểm: cộng hạng trong ngày của ba tầm nhìn."""
+    """Bản chính và mạng nhỏ cất riêng ba tầm nhìn như phần mềm để gộp với cây. Hai bản thử còn cất thành một điểm: cộng hạng trong ngày của ba tầm nhìn."""
     import rank
     day = np.load(rank.data.HOME / "dac-trung" / kind / "day.npy")
     for tag, name in (("mang", None), ("mang-khong-tt", "transformer bỏ biến thị trường"), ("mang-nho", "transformer nhỏ")):
-        got = sorted((rank.SCORES / kind / tag).glob("*.npy"))
-        if len(got) != 33:
-            print(f"{tag}: mới có {len(got)} trên 33 file")
+        got = full(kind, tag)
+        if len(got) < (3 if name is None else 1):
+            print(f"{tag}: mới xong {len(got)} hạt giống")
             continue
-        S = scores(kind, tag)
-        if name is None:
+        S = scores(kind, tag, got)
+        if tag != "mang-khong-tt":
             for k, h in enumerate(SPANS):
-                rank.keep(kind, f"form{h}", S[:, k])
-        else:
+                rank.keep(kind, f"form{h}" + (" nhỏ" if name else ""), S[:, k])
+        if name:
             rank.keep(kind, name, np.sum([rank.feats.dayrank(S[:, k], day) for k in range(len(SPANS))], 0))
-        print(f"{tag}: đã cất, {np.isfinite(S[:, 0]).sum()} dòng có điểm")
+        print(f"{tag}: đã cất trung bình của {len(got)} hạt giống, {np.isfinite(S[:, 0]).sum()} dòng có điểm")
 
 
 def main(args):

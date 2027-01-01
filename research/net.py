@@ -2,14 +2,12 @@
 
     python research/net.py [cpu|cuda]             đo tốc độ trên dữ liệu ngẫu nhiên, chạy được một mình trên Colab
 
-File này chỉ cần numpy và torch. Phần huấn luyện nằm ở net_train.py.
+File này chỉ cần torch. Phần huấn luyện nằm ở net_train.py.
 """
-import math
 import os
 import sys
 import time
 
-import numpy as np
 import torch
 import torch.nn.functional as nnf
 from torch import nn

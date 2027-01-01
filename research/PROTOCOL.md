@@ -118,7 +118,8 @@ Tất cả đều trong ngày 1/1/2027, sau khi bản đầu của file này đ�
 | 1 | Ngày quyết định đầu tiên dời từ phiên cuối 2014 sang phiên đầu 2015 | Phiên cuối 2014 không có điểm, nên mọi lịch đứng ngoài thị trường tới kỳ đổi đầu tiên | Chấm lại mọi bản, lãi mỗi năm tăng từ 0,1 đến 0,6 điểm |
 | 1 | Transformer học lại chỉ bằng cổ phiếu Việt Nam, bốn vòng. Bản đi kèm phần mềm học trước bằng 5.475 cổ phiếu Trung Quốc | Không nguồn nào phần mềm đang dùng có giá cổ phiếu Trung Quốc. Số vòng chọn trong 4, 8 và 16 bằng năm 2013 và 2014 | Bản học lại có thể yếu hơn bản đi kèm |
 | 1 | Thử thêm các bản không có ở mục 10: điểm kỹ thuật, cây học từ cổ phiếu Trung Quốc đi kèm phần mềm, trộn cây với mốc đơn giản, bỏ một phần ba mã dao động mạnh nhất | Nghĩ ra sau khi thấy mốc "gần đỉnh và dao động thấp" sụt ít | Đều có trong nhật ký và bị tính vào số lần thử |
-| 1 | Thử thêm ba bản cây (lớn gấp bốn, học thẳng thứ tự, nặng về các năm gần), hai bản transformer (bỏ biến chung của thị trường, mạng nhỏ hơn) và bản gộp đủ bảy thành phần của phần mềm | Để biết mạng lớn hay nhỏ hơn có đáng học ở bước 2, và vì sao số đo lại khác số đã ghi | Đều có trong nhật ký và bị tính vào số lần thử |
+| 1 | Thử thêm ba bản cây (lớn gấp bốn, học thẳng thứ tự, nặng về các năm gần), hai bản transformer (bỏ biến chung của thị trường, mạng nhỏ hơn), bản gộp dùng mạng nhỏ, và bản gộp đủ bảy thành phần của phần mềm. Bản bỏ biến chung chỉ học một hạt giống nên chỉ so với mạng thường cùng hạt giống đó | Để biết mạng lớn hay nhỏ hơn có đáng học ở bước 2, và vì sao số đo lại khác số đã ghi | Đều có trong nhật ký và bị tính vào số lần thử |
+| 1 | Thử thêm mạng nhỏ cộng nửa nửa với mốc đơn giản | Nghĩ ra sau khi thấy mạng nhỏ đứng riêng ngang với bản gộp sáu thành phần | Thành bản được đề nghị. Có trong nhật ký và bị tính vào số lần thử |
 | 2 | Chờ điểm nến trên 70 nhiều nhất 10 phiên, quá hạn thì bỏ lượt mua | Mục 7 chưa ghi chờ bao lâu. Có thử thêm cách chờ tới kỳ đổi sau | Hai cách cho kết quả như nhau |
 | 3 | Không dùng giá cao và giá thấp trước 2009 | Nguồn ghi giá cao và thấp bằng giá đóng cửa ở mọi phiên 2000 đến 2002 và 2007, và hơn nửa số phiên 2008 | Mất một lợi thế giả 2,4% của bản dùng giá cao thấp |
 | 3 | Sàn của mục tiêu khi ước lượng lấy 0,001 thay vì 0,004 | Đọc nhầm hằng số của phần mềm | Hệ số học lại gần với hệ số đi kèm |
@@ -126,8 +127,9 @@ Tất cả đều trong ngày 1/1/2027, sau khi bản đầu của file này đ�
 | 5 | Thêm quy tắc đọc rổ chia đều thay cho VN-Index, chia tiền ngược với ATR, và nửa tiền theo mốc đơn giản | Nghĩ ra trong lúc làm, sau khi đã thấy kết quả phần 1 | Đều có trong nhật ký |
 | 5 | Thêm đoạn 2009 đến 2014 trên danh mục cổ phiếu chọn bằng mốc đơn giản, vốn không cần huấn luyện. Đoạn này thiếu giá trần sàn trước 2013 và thiếu mã hủy niêm yết sớm | VN-Index chỉ là một chỉ số, cần xem quy tắc có đúng trên danh mục cổ phiếu không | Làm đổi kết luận của phần 5: quy tắc MA200 có hại ở đoạn này |
 | 5 | Thử các quy tắc quy mô trên cả Nasdaq từ 1972, khớp ở giá đóng cửa phiên sau vì không có giá mở cửa | VN-Index chỉ có vài đợt sụt lớn, không đủ để biết quy tắc nào chắc | Xem phần 5 trong báo cáo |
+| 5 | Chấm lại các quy tắc quy mô, chia tiền và dừng lỗ trên bản được đề nghị ở phần 1, và chấm trọn gói với cách chỉ bán khi rớt khỏi 30% đầu bảng | Người dùng sẽ dùng các phần cùng lúc, nên cần biết chúng đi với nhau ra sao | Đều có trong nhật ký |
 | 5 | Thêm cách chia tiền "mỗi lệnh rủi ro 1%" nhưng không dừng lỗ | Để tách riêng tác dụng của dừng lỗ khỏi tác dụng của cách chia tiền | Đều có trong nhật ký |
-| Chung | Thêm hai phép dò rò rỉ: học với nhãn bị tráo (cả cây lẫn transformer), và mua bán chậm thêm vài phiên | Để người kiểm tra có số mà đối chiếu | Ghi ở phần "kiểm tra rò rỉ" của nhật ký, không tính là bản thử |
+| Chung | Thêm ba phép dò rò rỉ: học với nhãn bị tráo (cả cây lẫn transformer), xếp hạng bừa hoàn toàn, và mua bán chậm thêm vài phiên | Để người kiểm tra có số mà đối chiếu | Ghi ở phần "kiểm tra rò rỉ" của nhật ký, không tính là bản thử |
 
 ## 12. Cách đo này không trả lời được gì
 

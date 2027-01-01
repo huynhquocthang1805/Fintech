@@ -4,14 +4,15 @@
     python research/extra.py ngoai that         khối ngoại mua ròng 5 và 20 phiên, có từ 30/8/2018
     python research/extra.py trao that          học với nhãn bị tráo: phép đo không rò rỉ thì điểm phải vô dụng
     python research/extra.py trao-mang that     như trên cho transformer, huấn luyện trên Colab bằng net_train.py hoc 2015 2025 0 mang-trao
+    python research/extra.py bua that           xếp hạng bừa hoàn toàn: khi không có thông tin gì thì riêng phí mua bán lấy đi bao nhiêu
     python research/extra.py cham-tre that      mua chậm thêm 1, 2, 5 phiên: kết quả thật thì không được sụp
     python research/extra.py hat-giong that     lấy trung bình 1, 2, 3 mạng khác hạt giống: học thêm nhiều mạng nữa có đáng không
+    python research/extra.py co-mang that       mạng nhỏ hơn, mạng không thấy biến chung của thị trường: so với mạng thường cùng hạt giống
     python research/extra.py it-doi that        chỉ bán khi mã rớt khỏi 30% đầu bảng, chấm ở ba mức trượt giá
     python research/extra.py asia that          cây asia20 đi kèm phần mềm, chỉ học bằng cổ phiếu Trung Quốc tới 2026: không hoàn toàn sạch
 """
 from __future__ import annotations
 
-import json
 import sys
 import time
 from pathlib import Path
@@ -107,6 +108,15 @@ def shuffled_net(kind):
     print(f"transformer, nhãn bị tráo: IC {ic['tb']:+.4f} [{ic['thap']:+.4f}, {ic['cao']:+.4f}], nhóm 10% hơn mọi mã {r['hon'] * 100:+.1f}% mỗi năm", flush=True)
 
 
+def blind(kind, times=3):
+    """Điểm là số ngẫu nhiên. Mô hình học nhãn bị tráo mà thua rổ mọi mã thì so với số này để biết phần nào là phí."""
+    q = rank.Task(kind)
+    J = rank.Judge(q)
+    for s in range(times):
+        r = J.judge(f"xếp hạng bừa, lần {s + 1}", np.random.default_rng(s).random(len(q.t)).astype(np.float32), part="kiểm tra rò rỉ")
+        print(f"xếp hạng bừa, lần {s + 1}: IC {r['ic']:+.4f}, nhóm 10% hơn mọi mã {r['hon'] * 100:+.1f}% mỗi năm, {r['nhom']['vong_quay']:.1f} vòng mua bán mỗi năm", flush=True)
+
+
 def seeds(kind):
     """Mỗi hạt giống một mình, từng cặp, và cả ba. Mức tăng từ 1 lên 3 cho biết tăng tiếp có còn được gì không."""
     import net_train
@@ -118,6 +128,26 @@ def seeds(kind):
         print(f"{r['ten']}: IC {r['ic']:.4f}, nhóm 10% hơn mọi mã {r['hon'] * 100:+.1f}%, Top 10 {r['top10']['lai'] * 100:.1f}%", flush=True)
     for n, v in got.items():
         print(f"trung bình khi gộp {n} mạng: IC {np.mean(v, 0)[0]:.4f}, nhóm 10% hơn mọi mã {np.mean(v, 0)[1] * 100:+.1f}%, Top 10 {np.mean(v, 0)[2] * 100:.1f}%")
+
+
+def sizes(kind):
+    """Hai bản thử của transformer so với bản thường học cùng các hạt giống, nên phần hơn kém chỉ do kiến trúc. Chấm riêng, rồi chấm khi gộp với ba cây."""
+    import net_train
+    q = rank.Task(kind)
+    J, trees = rank.Judge(q), rank.points(q, "ba loại cây")
+    for tag, name in (("mang-nho", "transformer nhỏ"), ("mang-khong-tt", "transformer bỏ biến thị trường")):
+        pick = net_train.full(kind, tag)
+        if not pick:
+            print(f"{name}: chưa học xong hạt giống nào")
+            continue
+        new, old = (net_rank(net_train.scores(kind, t, pick), q.day) for t in (tag, "mang"))
+        for way, more in (("riêng", 0), ("gộp với ba cây", trees)):
+            a, b = (J.judge(name, x + more, log=False) for x in (new, old))
+            v = stats.mean_ci(a["ic_ngay"] - b["ic_ngay"])
+            print(f"{name}, {len(pick)} hạt giống, {way}: IC {a['ic']:.4f} so với {b['ic']:.4f}, hơn {v['tb']:+.4f} [{v['thap']:+.4f}, {v['cao']:+.4f}]", flush=True)
+            for label, nav, k in (("nhóm 10%", "navd", "nhom"), ("Top 10", "nav10", "top10")):
+                v = stats.versus((stats.growth(a[nav]) - stats.growth(b[nav]))[:, None], [label], scale=stats.YEAR)[0]
+                print(f"   {label}: lãi {a[k]['lai'] * 100:.1f}% so với {b[k]['lai'] * 100:.1f}%, hơn {v['hon'] * 100:+.1f}% [{v['thap'] * 100:+.1f}, {v['cao'] * 100:+.1f}], Sharpe {a[k]['sharpe']:.2f} so với {b[k]['sharpe']:.2f}, sụt {a[k]['sut'] * 100:.0f}% so với {b[k]['sut'] * 100:.0f}%", flush=True)
 
 
 def late(kind, name=None):
@@ -138,7 +168,7 @@ def late(kind, name=None):
 def fewer(kind, name=None):
     """Mua bán ít hơn có được gì không: mã nào còn trong 30% đầu bảng thì giữ. Trượt giá càng cao thì việc này càng có lợi."""
     q = rank.Task(kind)
-    J, name = rank.Judge(q), name or rank.lead(kind)
+    J, which, name = rank.Judge(q), "" if name is None else f"{name}: ", name or rank.lead(kind)
     S, slip = J.table(rank.points(q, name)), J.M.slip.copy()
     for more in (0.0, 0.002, 0.004):
         J.M.slip = slip + more
@@ -146,7 +176,7 @@ def fewer(kind, name=None):
             a, b = J.run(rank.sticky(S, J.ok, stay=0.3, every=20, **n)), J.run(sim.top(S, J.ok, **n))
             x, y = (stats.measure(*r[:3], years=J.years) for r in (a, b))
             v = stats.versus((stats.growth(a[0]) - stats.growth(b[0]))[:, None], [label], scale=stats.YEAR)[0]
-            stats.note("1 mua bán ít hơn", f"{label}, trượt giá thêm {more * 100:.1f}%", lai=x["lai"], sut=x["sut"], vong_quay=x["vong_quay"], lai_doi_het=y["lai"])
+            stats.note("1 mua bán ít hơn", f"{which}{label}, trượt giá thêm {more * 100:.1f}%", lai=x["lai"], sut=x["sut"], vong_quay=x["vong_quay"], lai_doi_het=y["lai"])
             print(f"{label}, trượt giá thêm {more * 100:.1f}% mỗi chiều: chỉ bán khi rớt khỏi 30% đầu lãi {x['lai'] * 100:.1f}%, sụt {x['sut'] * 100:.0f}%, quay {x['vong_quay']:.1f} vòng | đổi đúng theo bảng lãi {y['lai'] * 100:.1f}%, sụt {y['sut'] * 100:.0f}%, quay {y['vong_quay']:.1f} | hơn {v['hon'] * 100:+.1f}% [{v['thap'] * 100:+.1f}, {v['cao'] * 100:+.1f}]", flush=True)
 
 
@@ -166,4 +196,4 @@ def asia(kind):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    {"ky-thuat": technical, "ngoai": foreign, "asia": asia, "trao": shuffled, "trao-mang": shuffled_net, "cham-tre": late, "hat-giong": seeds, "it-doi": fewer}[sys.argv[1]](sys.argv[2])
+    {"ky-thuat": technical, "ngoai": foreign, "asia": asia, "trao": shuffled, "trao-mang": shuffled_net, "bua": blind, "cham-tre": late, "hat-giong": seeds, "co-mang": sizes, "it-doi": fewer}[sys.argv[1]](sys.argv[2])

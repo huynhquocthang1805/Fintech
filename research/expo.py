@@ -4,6 +4,7 @@
     python research/expo.py quy-mo that top10         quy tắc giảm quy mô, áp lên danh mục xếp hạng
     python research/expo.py chia-tien that top10      số mã, giới hạn ngành, chia theo dao động, dừng lỗ ATR
     python research/expo.py ghep that                 vài cách ghép quy tắc quy mô với cách chia tiền
+    python research/expo.py tron-goi that             chỉ bán khi mã rớt khỏi 30% đầu bảng, cộng với từng quy tắc quy mô
     python research/expo.py truoc that                quy tắc quy mô và cách chia tiền trên 2009-2014, là đoạn không dùng để chọn quy tắc
     python research/expo.py dai that                  như trên, gộp cả 17 năm 2009-2025
     Thêm tên một bản ở cuối để thử trên bản đó thay vì bản gộp hiện tại.
@@ -84,7 +85,6 @@ def rules(c, high=None):
     m = {n: F.mean(c, n) for n in (50, 100, 200)}
     v20, v60 = F.std(r, 20), F.std(r, 60)
     up = np.where(np.isfinite(m[200]), c > m[200], True)
-    top = np.maximum.accumulate(c)
     peak = np.array([c[max(0, t - 249):t + 1].max() for t in range(len(c))])
     half = lambda on, low=0.5: np.where(on, 1.0, low)
     aim, aim60 = usual(v20), usual(v60)
@@ -330,6 +330,13 @@ def blend(kind, name=None):
     return compare(B, {f"{a} + {b}": B.run(e, pick=p) for a, p in books.items() for b, e in sizes.items() if (a, b) != ("Top 10", "mua đủ")})
 
 
+def recipe(kind, name=None):
+    """Trọn gói cho người dùng, danh sách chốt trước khi xem kết quả: mã còn trong 30% đầu bảng thì giữ, rồi thêm từng cách giảm quy mô."""
+    B = Book(kind, "top10", name)
+    sizes = {"mua đủ": None, **{k: B.R[k] for k in ("dưới MA200 còn một nửa (bản hiện tại)", "MA200, đợi 5 phiên, còn một nửa", "rổ chia đều dưới MA200 còn một nửa")}}
+    return compare(B, {f"chỉ bán khi rớt khỏi 30% đầu, {k}": B.run(e, pick=rank.sticky(B.S, B.J.ok, k=10)) for k, e in sizes.items()})
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     began = time.time()
@@ -337,6 +344,6 @@ if __name__ == "__main__":
         on_index()
     else:
         BOX.mkdir(parents=True, exist_ok=True)
-        got = {"quy-mo": size, "chia-tien": spread, "ghep": blend, "truoc": before, "dai": whole}[sys.argv[1]](*sys.argv[2:5])
+        got = {"quy-mo": size, "chia-tien": spread, "ghep": blend, "tron-goi": recipe, "truoc": before, "dai": whole}[sys.argv[1]](*sys.argv[2:5])
         (BOX / f"{'-'.join(sys.argv[1:5])}.json").write_text(json.dumps(got, ensure_ascii=False, indent=0, default=float), encoding="utf-8")
     print(f"{time.time() - began:.0f} giây")

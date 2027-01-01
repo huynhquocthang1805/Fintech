@@ -137,9 +137,13 @@ class Features(unittest.TestCase):
         return out & np.isfinite(P.C)
 
     def test_past_only(self):
-        """Cắt bỏ tương lai thì đặc trưng của quá khứ không đổi."""
-        whole = self.feats.longs(self.P, self.P.V, self.group, say=None)
-        Q = market()
+        """Cắt bỏ tương lai thì đặc trưng của quá khứ không đổi, kể cả khi sau đó có mã chia tách mà nguồn không điều chỉnh."""
+        P, Q = market(), market()
+        for X in (P, Q):
+            for k, f in (("O", 0.4), ("H", 0.4), ("L", 0.4), ("C", 0.4), ("V", 2.5)):
+                getattr(X, k)[350:, 4] *= f
+                getattr(X, k)[510:, 5:9] *= f
+        whole = self.feats.longs(P, P.V, self.group, say=None)
         for k in ("O", "H", "L", "C", "V", "RAWO", "RAWC", "VAL"):
             setattr(Q, k, getattr(Q, k)[:500])
         Q.T, Q.dates = 500, Q.dates[:500]
@@ -148,6 +152,8 @@ class Features(unittest.TestCase):
         self.assertTrue((whole["rows"][:n] == part["rows"]).all())
         self.assertTrue(np.allclose(whole["X"][:n], part["X"], atol=1e-6))
         self.assertTrue(np.allclose(whole["K"][:n], part["K"], atol=1e-6))
+        self.assertTrue(np.allclose(whole["S"][:500], part["S"], atol=1e-3))           # chuỗi 60 phiên mà transformer đọc
+        self.assertTrue(np.allclose(whole["M"][:500], part["M"], atol=1e-5))
 
     def test_label_starts_next_open(self):
         P = self.P
@@ -171,6 +177,42 @@ class Split(unittest.TestCase):
                 first, last = test.start // 3, (learn.stop - 1) // 3
                 self.assertEqual(first - last, 2 * h)
                 self.assertEqual({int(d) // 10000 for d in dates[first:test.stop // 3]}, {year})
+
+
+@unittest.skipIf(sim is None, "chưa cài numba")
+class Holding(unittest.TestCase):
+    def test_size_rules_past_only(self):
+        """Mức giữ cổ phiếu quyết tới phiên t không đổi khi giá sau phiên t nhảy lên hay sập. Thử nhiều mốc t, vì một mốc dễ bỏ sót."""
+        import expo
+        g = np.random.default_rng(3)
+        c = 100 * np.exp(np.cumsum(0.012 * g.standard_normal(700)))
+        want, moved = expo.rules(c), set()
+        for cut in range(260, 690, 10):
+            for jump in (0.5, 2.0):
+                b = c.copy()
+                b[cut:] *= jump
+                got = expo.rules(b)
+                for name in want:
+                    np.testing.assert_array_equal(want[name][:cut], got[name][:cut], err_msg=f"{name}, phiên {cut}")
+                    if not np.array_equal(want[name][cut:], got[name][cut:]):
+                        moved.add(name)
+        self.assertEqual(moved, set(want))                              # quy tắc nào cũng phải có phản ứng với giá mới
+
+    def test_ride_by_hand(self):
+        """Mua ở giá mở cửa phiên sau khi quyết, trả phí một lần rồi giữ tới cuối."""
+        import expo
+        c, o = np.array([10.0, 11, 12, 9, 13]), np.array([10.0, 10.5, 11.5, 10, 12])
+        nav = expo.ride(o, c, np.ones(5), 0.01, 0.02)
+        self.assertAlmostEqual(nav[-1], 0.99 * 13 / 10.5, 12)
+        self.assertTrue(np.array_equal(expo.ride(o, c, np.zeros(5), 0.01, 0.02), np.ones(5)))
+
+    def test_sticky_keeps_good_names(self):
+        """Mã đang giữ chỉ bị thay khi rớt khỏi 30% đầu bảng."""
+        import rank
+        ok, s = np.ones((3, 20), bool), np.tile(np.arange(20, 0, -1.0), (3, 1))     # mã 0 đứng đầu
+        s[1, 0], s[2, 0] = 15.5, 1.5                                                # hạng 5 ở phiên sau, rồi gần cuối bảng
+        pick = rank.sticky(s, ok, k=2, stay=0.3, every=1)
+        self.assertEqual([sorted(pick(t)[0].tolist()) for t in range(3)], [[0, 1], [0, 1], [1, 2]])
 
 
 class Transformer(unittest.TestCase):
