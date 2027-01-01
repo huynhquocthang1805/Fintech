@@ -3,7 +3,24 @@ import { $, $$, AWAY, S, api, attempt, clock, dir, dmy, flow, html, inline, lean
 import { dialog, fail, head } from './forms.js'
 import { replay, stage } from './meet.js'
 
-export const loadAi = async force => S.ai && !force ? S.ai : S.ai = await api('ai')
+export function upgradeNotice(a) {
+  const dlg = $('#dlg')
+  if (AWAY || !a?.upgradeNotice || !dlg || dlg.open) return
+  dialog(html`<form>${head('Thay đổi cách dùng AI sau nâng cấp')}
+    <p>T - Trading tự chọn mô hình và có thể dùng dịch vụ thứ hai để phản biện. ${a.sharing}</p>
+    <p class="sub">Bạn có thể ngắt dịch vụ trong Cài đặt. Khi dùng Ollama, chỉ khi bạn cho phép thì bot phản biện mới gửi dữ liệu ra ngoài.</p>
+    <footer><button type="button" class="primary" data-close>Đã hiểu</button></footer></form>`)
+  dlg.addEventListener('close', () => attempt(async () => {
+    await api('ai/critic', { body: { provider: 'dismiss-notice' } })
+    a.upgradeNotice = false
+  }), { once: true })
+}
+
+export async function loadAi(force) {
+  if (!S.ai || force) S.ai = await api('ai')
+  if (!force) upgradeNotice(S.ai)
+  return S.ai
+}
 export const when = at => `${clock(at)} ngày ${dmy(at)}`
 const TONE = { good: ['up', 'Tích cực'], bad: ['down', 'Tiêu cực'], flat: ['', 'Trung lập'] }
 export const CALL = { buy: 'up', add: 'up', avoid: 'down', cut: 'down', exit: 'down', wait: '', keep: '' }
@@ -13,40 +30,45 @@ export async function aiForm(done = () => {}) {
   if (AWAY) return toast('Kết nối AI ở trên máy tính. Nối xong thì điện thoại dùng được luôn.')
   const a = await loadAi(true).catch(e => { toast(e.message) })
   if (!a) return
-  let found = null, pick = a.provider || 'ollama', models = null
-  const form = dialog(html`<form novalidate>${head('Kết nối AI cho các bot')}
-    <p class="sub">Bot viết nhận xét bằng AI bạn chọn, và mặc định dùng model mạnh nhất tài khoản gọi được. Số liệu danh mục và câu hỏi của bạn sẽ được gửi tới dịch vụ đó. Chọn Ollama nếu muốn mọi thứ ở lại trên máy.</p>
+  const local = a.providers.some(p => p.id === 'ollama')
+  let found = null, pick = a.ready ? a.provider : a.providers[0]?.id
+  if (!pick) return toast('Chưa có dịch vụ AI khả dụng.')
+  const form = dialog(html`<form method="dialog" novalidate>${head('Kết nối AI cho các bot')}
+    <p class="sub">T - Trading tự chọn mô hình theo từng việc. Dịch vụ chính nhận câu hỏi và số liệu danh mục. Khi nối thêm dịch vụ, bot phản biện có thể gửi dữ liệu và ý kiến hội đồng sang hãng khác. ${local ? 'Khi Ollama là dịch vụ chính, phản biện ở trên máy trừ khi bạn bật chia sẻ.' : ''}</p>
     <div class="providers" role="radiogroup" aria-label="Dịch vụ AI" data-list></div>
-    <div class="fields" data-fields></div><div data-critic></div>
+    <div class="fields" data-fields></div><p class="sub" data-plan></p><div data-sharing></div>
     <p class="err" role="alert"></p>
     <footer><button type="button" class="quiet start" data-forget>Ngắt kết nối</button><button type="button" class="quiet" data-close>Đóng</button><button class="primary" data-go>Kết nối</button></footer></form>`)
   const f = form.elements
   const spec = () => a.providers.find(p => p.id === pick), joined = id => id in a.conn
   function draw() {
     const p = spec()
-    $('[data-list]', form).innerHTML = html`${a.providers.map(x => html`<label><input type="radio" name="provider" value="${x.id}" ${x.id === pick ? html`checked` : ''}><span style="margin:0"><b>${x.name}</b>${a.ready && a.provider === x.id ? html` <small style="display:inline">đang dùng, ${a.model}</small>` : joined(x.id) ? html` <small style="display:inline">đã kết nối, ${a.conn[x.id]}</small>` : ''}
+    $('[data-list]', form).innerHTML = html`${a.providers.map(x => html`<label><input type="radio" name="provider" value="${x.id}" ${x.id === pick ? html`checked` : ''}><span style="margin:0"><b>${x.name}</b>${a.ready && a.provider === x.id ? html` <small style="display:inline">dịch vụ chính</small>` : joined(x.id) ? html` <small style="display:inline">đã kết nối</small>` : ''}
       <small>${x.note}${x.id === 'ollama' && found ? found.ok ? ` Đã thấy trên máy bạn: ${found.models.slice(0, 3).map(m => m.name).join(', ')}${found.models.length > 3 ? '…' : ''}.` : found.kind === 'model' ? ' ' + found.error : ' Chưa thấy Ollama đang chạy.' : ''}</small></span></label>`)}`
     $('[data-fields]', form).innerHTML = html`${pick === 'other' ? html`<label class="full"><span>Địa chỉ dịch vụ</span><input name="base" value="${a.provider === 'other' ? a.base : ''}" placeholder="http://127.0.0.1:1234/v1" autocomplete="off" spellcheck="false"></label>` : ''}
-      ${p.key ? html`<label class="full"><span>Khóa API${p.link ? html`, <a href="${p.link}" target="_blank" rel="noopener">lấy khóa ở đây</a>` : ''}</span><input name="key" type="password" autocomplete="off" spellcheck="false" placeholder="${p.saved ? 'Đã lưu trên máy này. Để trống nếu không đổi.' : pick === 'other' ? 'Để trống nếu dịch vụ không cần khóa' : 'Dán khóa vào đây'}"></label><p class="sub full">Mỗi lần hỏi hội đồng là 8 lượt gọi AI, ước chừng 25 nghìn token. Số đã dùng trong ngày xem ở Cài đặt.</p>`
+      ${p.key ? html`<label class="full"><span>Khóa API${p.link ? html`, <a href="${p.link}" target="_blank" rel="noopener">lấy khóa ở đây</a>` : ''}</span><input name="key" type="password" autocomplete="off" spellcheck="false" placeholder="${p.saved ? 'Đã lưu trên máy này. Để trống nếu không đổi.' : pick === 'other' ? 'Để trống nếu dịch vụ không cần khóa' : 'Dán khóa vào đây'}"></label><p class="sub full">Một hội đồng đủ tám bot cần tám câu trả lời. Số token phụ thuộc cả phần suy luận. Số đã dùng trong ngày xem ở Cài đặt.</p>`
         : html`<p class="sub full">${found?.ok ? '' : html`Chưa có Ollama thì <a href="${p.link}" target="_blank" rel="noopener">tải ở đây</a>, cài xong mở lên rồi quay lại.`}</p>`}
-      ${models?.length ? html`<label class="full"><span>Model</span><select name="model">${models.map(m => html`<option value="${m.id}" ${m.id === (joined(pick) ? a.conn[pick] : '') ? html`selected` : ''}>${m.name}${m.note ? ` (${m.note})` : ''}</option>`)}</select></label>` : ''}`
-    const others = Object.keys(a.conn).filter(id => id !== a.provider)
-    $('[data-critic]', form).innerHTML = a.ready ? html`<div class="group"><label><span>AI cho bot phản biện</span><select name="critic"><option value="">Dùng chung với các bot khác</option>${others.map(id => html`<option value="${id}" ${a.critic === id ? html`selected` : ''}>${a.providers.find(x => x.id === id).name}, ${a.conn[id]}</option>`)}</select></label>
-      <p class="sub" style="margin-top:4px">${others.length ? 'AI khác hãng thì ít sai cùng một kiểu, nên phản biện chất hơn.' : 'Kết nối thêm một dịch vụ nữa để bot phản biện dùng AI khác hãng.'}</p></div>` : ''
+      `
+    $('[data-plan]', form).textContent = a.summary || ''
+    $('[data-sharing]', form).innerHTML = a.provider !== 'ollama' ? '' : html`${a.providers.filter(x => x.id !== 'ollama' && joined(x.id)).map(x => html`
+      <label class="switch"><input type="checkbox" data-share="${x.id}" ${a.ollamaShare === x.id ? html`checked` : ''}>
+      <span>Cho phép gửi vị thế của mã và ý kiến hội đồng đến ${x.name} để phản biện</span></label>`)}`
+    for (const box of $$('[data-share]', form)) box.onchange = async () => {
+      box.disabled = true
+      try {
+        await api('ai/critic', { body: { provider: box.checked ? 'allow:' + box.dataset.share : 'local-only' } })
+        Object.assign(a, await loadAi(true))
+        done()
+      } catch (e) { fail(form, e.message) }
+      draw()
+    }
     $('[data-forget]', form).hidden = !p.saved && !joined(pick)
     $('[data-go]', form).textContent = a.ready && pick === a.provider ? 'Lưu' : joined(pick) ? 'Dùng dịch vụ này' : 'Kết nối'
-    for (const r of $$('[name=provider]', form)) r.onchange = () => { pick = r.value; models = null; fail(form, ''); draw(); list() }
-    if (f.critic) f.critic.onchange = () => attempt(async () => { await api('ai/critic', { body: { provider: f.critic.value || null } }); Object.assign(a, await loadAi(true)); toast('Đã lưu AI cho bot phản biện.') })
-  }
-  async function list() {
-    if (!(a.ready && pick === a.provider)) return
-    const r = await api('ai/models').catch(() => null), at = pick
-    if (r && at === pick) { models = r.models; draw() }
+    for (const r of $$('[name=provider]', form)) r.onchange = () => { pick = r.value; fail(form, ''); draw() }
   }
   draw()
-  list()
-  api('ai/detect').then(r => { found = r; if (!a.ready && r.ok && pick === 'ollama') models = r.models; draw() }).catch(() => {})
-  $('[data-forget]', form).onclick = () => attempt(async () => { await api('ai/forget', { body: { provider: pick } }); Object.assign(a, await loadAi(true)); models = null; draw(); toast(`Đã ngắt ${spec().name} và xóa khóa.`); done() })
+  if (local) api('ai/detect').then(r => { found = r; if (pick === 'ollama') draw() }).catch(() => {})
+  $('[data-forget]', form).onclick = () => attempt(async () => { await api('ai/forget', { body: { provider: pick } }); Object.assign(a, await loadAi(true)); draw(); toast(`Đã ngắt ${spec().name} và xóa khóa.`); done() })
   form.onsubmit = async e => {
     e.preventDefault()
     const btn = $('[data-go]', form), text = btn.textContent
@@ -54,9 +76,9 @@ export async function aiForm(done = () => {}) {
     btn.textContent = 'Đang thử…'
     fail(form, '')
     try {
-      const r = await api('ai/connect', { body: { provider: pick, key: f.key?.value, base: f.base?.value, model: f.model?.value } })
+      const r = await api('ai/connect', { body: { provider: pick, key: f.key?.value, base: f.base?.value } })
       Object.assign(a, await loadAi(true))
-      toast(`Đã kết nối ${spec().name}, dùng ${r.model}.${r.tools ? '' : ' Model này không tự tra thêm số liệu được, trợ lý sẽ trả lời kém hơn.'}`)
+      toast(`Đã kết nối ${spec().name}. ${a.summary}.${r.tools ? '' : ' Trợ lý chưa thể tra cứu bằng công cụ.'}`)
       $('#dlg').close()
       done()
     } catch (x) { fail(form, x.message); btn.disabled = false; btn.textContent = text }
@@ -80,7 +102,7 @@ export class Council {
   async ask() {
     if (!S.ai?.ready) return aiForm(() => { loadAi(true).then(() => this.draw()); this.ask() })
     const key = `${S.m}.${S.book}.${this.symbol}`, ctl = new AbortController()
-    const run = runs[key] = { on: true, step: 'Đang chuẩn bị', live: {}, done: {}, note: {}, ctl, show: () => this.draw() }
+    const run = runs[key] = { on: true, step: 'Đang chuẩn bị', live: {}, done: {}, note: {}, waiting: {}, ctl, show: () => this.draw() }
     let due = 0
     const show = () => { cancelAnimationFrame(due); due = requestAnimationFrame(() => run.show()) }
     show()
@@ -90,7 +112,8 @@ export class Council {
         if (e.k === 'facts') { run.step = 'Các bot đang đọc số liệu'; run.names = e.names }
         if (e.k === 'start') run.live[e.bot] = ''
         if (e.k === 'text') run.live[e.bot] += e.t
-        if (e.k === 'wait') run.note[e.bot] = `Dịch vụ AI đang giới hạn, đợi ${e.s} giây rồi gọi lại.`
+        if (e.k === 'wait') run.waiting[e.bot] = run.note[e.bot] = `Dịch vụ AI đang giới hạn, đợi ${e.s} giây rồi gọi lại.`
+        else if (e.bot) delete run.waiting[e.bot]
         if (e.k === 'bot') run.done[e.bot] = e
         if (e.k === 'skip') run.note[e.bot] = e.t
         if (e.k === 'fail') run.note[e.bot] = e.t
@@ -113,13 +136,13 @@ export class Council {
   draw() {
     if (!this.el.isConnected) return
     const run = this.run, last = this.last, names = run?.names ?? this.names ?? {}, on = run?.on, name = S.m === 'crypto' ? this.symbol.replace(/USDT$/, '') : this.symbol
-    const bar = html`<div class="bar"><h2>Hội đồng bot về ${name}</h2>${on ? html`<span class="sub busy">${run.step}</span>` : last ? html`<span class="sub">${last.model}, ${when(last.at)}, lúc giá ${price(last.price)}</span>` : ''}
+    const bar = html`<div class="bar"><h2>Hội đồng bot về ${name}</h2>${on ? html`<span class="sub busy" role="status">${Object.values(run.waiting)[0] || run.step}</span>` : last ? html`<span class="sub">${last.model}, ${when(last.at)}, lúc giá ${price(last.price)}</span>` : ''}
       <span class="end bar">${on ? html`<button class="slim" data-stop>Dừng</button>` : html`${last ? html`<button class="slim" data-replay>Chiếu lại cuộc họp</button><button class="slim" data-more>Hỏi thêm trợ lý</button>` : ''}<button class="${last ? 'slim' : 'primary'}" data-ask>${!S.ai?.ready ? 'Kết nối AI' : last ? 'Hỏi lại' : 'Hỏi hội đồng'}</button>`}</span></div>`
     let body
     if (on || run?.error) {
       body = html`<div data-stage></div>${run.error ? html`<p class="err" style="margin-top:8px">${run.error}</p>` : ''}
         <div class="voices">${Object.entries(names).map(([k, v]) => { const b = run.done[k], live = run.live[k]
-          return b || live != null || run.note[k] ? html`<div class="voice"><b>${v}</b><span>${b ? stance(b) : ''}</span>${b ? points(b) : html`<p class="live">${live ? live.replace(/^\W*(LẬP TRƯỜNG|ĐỘ CHẮC).*$/gmi, '').replace(/\*\*/g, '').trim() || '…' : run.note[k] ?? 'Đang đọc…'}</p>`}</div>` : '' })}</div>`
+          return b || live != null || run.note[k] ? html`<div class="voice"><b>${v}${b?.model ? html`<small>${b.model}</small>` : ''}</b><span>${b ? stance(b) : ''}</span>${b ? points(b) : html`<p class="live">${live ? live.replace(/^\W*(LẬP TRƯỜNG|ĐỘ CHẮC).*$/gmi, '').replace(/\*\*/g, '').trim() || '…' : run.note[k] ?? 'Đang đọc…'}</p>`}</div>` : '' })}</div>`
     } else if (last) {
       const f = last.final, lone = last.rule && ((f.call === 'buy' || f.call === 'add') !== (last.rule.key === 'buy')) && ['buy', 'add'].includes(f.call)
       body = html`<div data-stage></div><p class="big ${CALL[f.call] ?? ''}" style="margin-top:10px">${last.call_name ?? 'Chưa chốt được'}${f.sure ? html` <span class="sub" style="font-weight:400">độ chắc ${f.sure}</span>` : ''}</p>
@@ -127,7 +150,7 @@ export class Council {
         ${lone ? html`<p class="note" style="margin-top:10px">Quy tắc của phần mềm chưa cho mua (${last.rule.label.toLowerCase()}, ${signed(last.rule.score)} điểm). Khi hội đồng và quy tắc lệch nhau thì nên đứng ngoài.</p>` : ''}
         <div class="chair">${[['Vì sao', f.why], ['Sai khi', f.wrong], ['Việc nên làm', f.do]].map(([t, l]) => l?.length ? html`<div><h3>${t}</h3><ul class="dots">${l.map(x => html`<li>${inline(x, f.odd)}</li>`)}</ul></div>` : '')}</div>
         ${last.vote ? html`<div style="margin-top:16px"><h3>Ý kiến gộp ${last.vote.score > .25 ? 'nghiêng tích cực' : last.vote.score < -.25 ? 'nghiêng tiêu cực' : 'còn giằng co'}</h3><p class="score" style="grid-template-columns:110px auto;margin-top:4px">${lean(last.vote.score, 1)}<span class="sub">${signed(last.vote.score, 2)} trên thang −1 đến 1. Bot nói đúng nhiều hơn thì ý kiến nặng hơn.</span></p></div>` : ''}
-        <div class="voices">${Object.entries(last.bots).sort((a, b) => Object.keys(last.names).indexOf(a[0]) - Object.keys(last.names).indexOf(b[0])).map(([k, b]) => { const t = last.vote?.bots?.[k]; return html`<div class="voice"><div><b>${last.names[k]}</b>${t ? html`<small style="display:block">đúng ${pct(t.right, 0)} trong ${num(t.n)} lần, nặng ×${num(t.w, 1)}</small>` : ''}</div><span>${stance(b)}</span>${points(b)}</div>` })}</div>
+        <div class="voices">${Object.entries(last.bots).sort((a, b) => Object.keys(last.names).indexOf(a[0]) - Object.keys(last.names).indexOf(b[0])).map(([k, b]) => { const t = last.vote?.bots?.[k]; return html`<div class="voice"><div><b>${last.names[k]}</b>${b.model ? html`<small style="display:block">${b.model}</small>` : ''}${t ? html`<small style="display:block">đúng ${pct(t.right, 0)} trong ${num(t.n)} lần, nặng ×${num(t.w, 1)}</small>` : ''}</div><span>${stance(b)}</span>${points(b)}</div>` })}</div>
         <p class="sub" style="margin-top:8px">${[f, ...Object.values(last.bots)].some(b => b.odd?.length) ? 'Số gạch chân chấm không có trong dữ liệu bot được xem, đừng dựa vào. ' : ''}Bot có thể sai. Giá vào, dừng lỗ và khối lượng ở cột bên lấy từ quy tắc, không lấy từ AI.</p>`
     } else {
       body = html`<div data-stage></div><p class="sub" style="margin-top:6px;max-width:80ch">${S.ai?.ready ? 'Sáu bot đọc kỹ thuật, nến và dòng tiền, doanh nghiệp, tin tức, vĩ mô và rủi ro. Một bot chuyên bắt lỗi. Trưởng nhóm nghe hết rồi chốt nên làm gì.' : 'Kết nối một AI để bảy bot phân tích mã này từ bảy góc rồi trưởng nhóm chốt lại. Có lựa chọn miễn phí.'}</p>`

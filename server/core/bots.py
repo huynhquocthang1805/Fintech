@@ -91,7 +91,7 @@ CƠ HỘI: nhận xét các mã trong phần GỢI Ý THEO QUY TẮC, mã nào �
 RÈN LUYỆN: một điều nên sửa hoặc nên giữ, rút ra từ phần THÓI QUEN.
 Cả bài không quá 220 chữ."""
 
-HELPER = """Bạn là trợ lý trong phần mềm Sổ giao dịch. Bạn giúp người dùng hiểu thị trường, xem lại danh mục, cân nhắc quyết định và học cách đầu tư có kỷ luật.
+HELPER = """Bạn là trợ lý trong phần mềm T - Trading. Bạn giúp người dùng hiểu thị trường, xem lại danh mục, cân nhắc quyết định và học cách đầu tư có kỷ luật.
 Cách làm việc:
 - Câu hỏi về mã, danh mục hoặc thị trường thì dựa vào số liệu có sẵn bên dưới hoặc gọi công cụ để lấy thêm, rồi mới trả lời.
 - Nói thẳng ý kiến và lý do, kèm điều có thể làm ý kiến đó sai. Không né tránh, cũng không chiều theo mong muốn của người dùng.
@@ -167,20 +167,21 @@ class Bots:
         self.view = outlook.Outlook(self, self.ml)
         self.forum = Forum(self)
 
-    def _cfg(self, role="main"):
+    def _cfg(self, role="brief"):
         c = self.conf.load(role)
         if not c:
             raise llm.LLMError("Chưa kết nối AI. Mở trang Bot AI để chọn dịch vụ.", "key")
         return c
 
     def _ask(self, cfg, system, user, stop, on_text=None, on_wait=None, effort="medium"):
+        if "_catalog" not in cfg:  # ghế phụ của phòng họp đọc trực tiếp ai.conn
+            cfg = self.conf.attach(cfg)
         for kind, v in llm.stream(cfg, system, [{"role": "user", "text": user}], effort=effort, stop=stop, on_wait=on_wait):
             if kind == "text" and on_text:
                 on_text(v)
             if kind == "end":
-                self.conf.spend(v["usage"], now_vn().date().isoformat())
                 if not v["text"].strip():
-                    raise llm.LLMError("AI trả lời trống. Thử lại hoặc đổi model.")
+                    raise llm.LLMError("AI trả lời trống. Thử lại sau.")
                 return v["text"]
         raise llm.LLMError("AI ngắt giữa chừng. Thử lại.", "net")
 
@@ -219,7 +220,7 @@ class Bots:
         return d
 
     def council(self, sv, market, symbol, emit, stop):
-        cfg = self._cfg()
+        cfg = self._cfg("chair")
         emit({"k": "step", "t": "Đang lấy giá, số liệu và tin tức"})
         g = self.gather(sv, market, symbol)
         a, titles = g["a"], names(market)
@@ -237,8 +238,9 @@ class Bots:
         def one(bot, system, data):
             emit({"k": "start", "bot": bot})
             user = f"Mã: {head}\nDỮ LIỆU:\n" + (f"<tin>\n{data}\n</tin>" if bot == "tin-tuc" else data)
-            text = self._ask(self._cfg("critic") if bot == "phan-bien" else cfg, system, user, stop, lambda t: emit({"k": "text", "bot": bot, "t": t}), lambda s: emit({"k": "wait", "bot": bot, "s": round(s)}))
-            r = {**read_bot(text), "odd": facts.odd_numbers(text, truth)}
+            speaker = self._cfg("critic" if bot == "phan-bien" else "analyst")
+            text = self._ask(speaker, system, user, stop, lambda t: emit({"k": "text", "bot": bot, "t": t}), lambda s: emit({"k": "wait", "bot": bot, "s": round(s)}))
+            r = {**read_bot(text), "model": speaker["model"], "odd": facts.odd_numbers(text, truth)}
             emit({"k": "bot", "bot": bot, **r})
             texts[bot] = tidy(text)
             return r
@@ -452,7 +454,7 @@ class Bots:
         }
 
     def chat(self, sv, market, book, text, emit, stop, lesson=None):
-        cfg, text = self._cfg(), text.strip()[:4000]
+        cfg, text = self._cfg("chat"), text.strip()[:4000]
         if not text:
             raise llm.LLMError("Nhập câu hỏi trước.")
         emit({"k": "step", "t": "Đang xem số liệu"})
@@ -480,6 +482,7 @@ class Bots:
         kit = self.tools(sv, market)
         spec = [{"name": k, "description": v[1], "schema": v[2]} for k, v in kit.items()]
         msgs, answer, used, seen = past + [{"role": "user", "text": text}], "", list(found), ground
+        authors = []
         for turn in range(6):
             end, gap = None, "\n\n" if answer else ""   # nói tiếp sau khi dùng công cụ thì xuống đoạn mới
             for kind, v in llm.stream(cfg, system, msgs, spec if turn < 5 else (), ctx=16384, stop=stop, on_wait=lambda s: emit({"k": "wait", "s": round(s)})):
@@ -490,7 +493,8 @@ class Bots:
                     end = v
             if not end:
                 raise llm.LLMError("AI ngắt giữa chừng. Thử lại.", "net")
-            self.conf.spend(end["usage"], now_vn().date().isoformat())
+            if end["text"].strip() and end["model"] not in authors:
+                authors.append(end["model"])
             if not end["calls"]:
                 break
             msgs.append({"role": "assistant", "text": end["text"], "calls": end["calls"], "raw": end["raw"], "by": end["by"]})
@@ -510,8 +514,8 @@ class Bots:
                 msgs.append({"role": "tool", "id": c["id"], "name": c["name"], "text": got})
         answer = answer.strip()
         if not answer:
-            raise llm.LLMError("AI trả lời trống. Thử hỏi lại hoặc đổi model.")
-        extra = {"used": used, "odd": facts.odd_numbers(answer, seen + "\n" + text + "\n" + "\n".join(m["text"] for m in past)), "model": cfg["model"]}
+            raise llm.LLMError("AI trả lời trống. Thử hỏi lại sau.")
+        extra = {"used": used, "odd": facts.odd_numbers(answer, seen + "\n" + text + "\n" + "\n".join(m["text"] for m in past)), "model": ", ".join(authors)}
         self.db.run("INSERT INTO chat(market,role,text,at,extra) VALUES(?,?,?,?,?)", room, "assistant", answer, now_vn().isoformat(timespec="minutes"), json.dumps(extra, ensure_ascii=False))
         emit({"k": "done", "text": answer, **extra})
 

@@ -36,6 +36,7 @@ export const settings = {
     this.about = about
     this.desk = desk
     this.ai()
+    if (ai?.upgradeNotice) import('./ai.js').then(m => m.upgradeNotice(ai))
     this.look()
   },
   hide() { clearTimeout(this.timer) },
@@ -113,7 +114,7 @@ export const settings = {
   },
   ai() {
     const a = S.ai
-    slot($('[data-ai]'), html`<h2>AI cho các bot</h2><p style="margin-top:6px;max-width:62ch">${a?.ready ? `Đang dùng ${a.name}, ${a.model}.${a.used ? ` Hôm nay ${num(a.used.in + a.used.out)} token trong ${num(a.used.calls)} lần gọi.` : ''}` : 'Chưa kết nối. Có lựa chọn miễn phí.'}</p>
+    slot($('[data-ai]'), html`<h2>AI cho các bot</h2><p style="margin-top:6px;max-width:62ch">${a?.ready ? `${a.name}. ${a.summary}.${a.used ? ` Hôm nay ${num(a.used.in + a.used.out)} token trong ${num(a.used.calls)} lần gọi.` : ''}` : 'Chưa kết nối. Có lựa chọn miễn phí.'}</p>
       <p class="sub" style="margin-top:4px;max-width:62ch">Khi đã kết nối, mỗi ngày phần mềm tự gọi AI ba lần: hai bản tin và một lần cho bot AI trong cuộc đấu tiền ảo. Tắt được ở trang Bot AI.</p><div style="margin-top:10px"><button data-ai-open>${a?.ready ? 'Đổi hoặc ngắt' : 'Kết nối AI'}</button></div>`)
     const b = $('[data-ai-open]')
     if (b) b.onclick = () => import('./ai.js').then(m => m.aiForm(() => this.ai()))
