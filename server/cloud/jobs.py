@@ -13,16 +13,17 @@ from concurrent.futures import ThreadPoolExecutor
 from core import tidy
 from core.market import NotFound, Offline, now_vn
 
-from . import quiet
+from . import net, quiet
 from .house import Gone
 
+WRITE = 300         # số giây tối đa cho việc hằng ngày của một người
 OLD = 3600          # trang nhận giá trực tiếp quá một giờ thì cắt cho nối lại, để phiên hết hạn không sống mãi
 
 
 class Jobs:
     def __init__(self, site):
         self.site, self.house, self.hub = site, site.house, site.house.hub
-        self.pool, self.going, self.stop = ThreadPoolExecutor(6), set(), threading.Event()
+        self.pool, self.going, self.stop = ThreadPoolExecutor(12), set(), threading.Event()
         self.beat, self.day, self.rest, self.past = 0.0, None, 0.0, 0.0      # rest: sao lưu vừa hỏng thì nghỉ tới lúc này. past: lần thử tải lịch sử giá gần nhất
 
     def start(self):
@@ -57,7 +58,7 @@ class Jobs:
 
     def one(self, pid):
         def work():
-            with self.house.use(pid) as p:
+            with net.within(WRITE), self.house.use(pid) as p:      # AI của người này chậm thì bản tin chỉ có số liệu, người khác không phải đợi theo
                 p.daily.once()
         try:
             self.safely(work)

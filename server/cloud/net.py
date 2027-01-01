@@ -10,20 +10,34 @@ import io
 import ipaddress
 import socket
 import ssl
+import threading
 import time
 import urllib.error
 import urllib.parse
+from contextlib import contextmanager
 
 from core import market as mk
 from core.live import readable
 from core.llm import LLMError
 
-MOST, LINE, SPAN = 20_000_000, 1_000_000, 600      # cả câu trả lời, một dòng, và số giây tối đa cho một lần gọi
+MOST, LINE, LINES = 20_000_000, 1_000_000, 60_000      # cả câu trả lời, một dòng, và số dòng
+SPAN, QUICK = 600, 20                                  # số giây tối đa cho một câu trả lời của AI, và cho một lần hỏi ngắn như danh sách mô hình
+_mine = threading.local()
 NO = "Không dùng được địa chỉ này. Bản web chỉ nối tới dịch vụ AI công khai, địa chỉ bắt đầu bằng https://"
 # is_global của Python đổi theo phiên bản nên liệt kê thẳng ra đây. 168.63.129.16 là dịch vụ nội bộ của máy chủ thuê ở Azure
 SHUT = tuple(map(ipaddress.ip_network, """0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.0.0.0/24 192.0.2.0/24 192.88.99.0/24 192.168.0.0/16
  198.18.0.0/15 198.51.100.0/24 203.0.113.0/24 224.0.0.0/3 168.63.129.16/32 2001::/23 2001:db8::/32 2002::/16 3fff::/20""".split()))
 WIDE6 = ipaddress.ip_network("2000::/3")            # chỉ dải này của IPv6 là địa chỉ công khai
+
+
+@contextmanager
+def within(seconds):
+    """Mọi lời gọi AI trong khối này, kể cả nhiều lời gọi nối nhau, phải xong trong chừng ấy giây. Chỉ tính cho luồng đang chạy."""
+    was, _mine.till = getattr(_mine, "till", float("inf")), time.monotonic() + seconds
+    try:
+        yield
+    finally:
+        _mine.till = was
 
 
 def public(ip):
@@ -76,23 +90,30 @@ class _Line(http.client.HTTPSConnection):
 
     def __init__(self, host, ips, timeout):
         super().__init__(host, 443, timeout=timeout, context=CTX)
-        self.ips = ips
+        self.ips, self.till = ips[:4], min(time.monotonic() + (SPAN if timeout > 60 else QUICK), getattr(_mine, "till", float("inf")))
+
+    def left(self, most):
+        """Số giây còn được chờ cho bước này."""
+        s = min(self.timeout, most, self.till - time.monotonic())
+        if s <= 0:
+            raise TimeoutError("timed out")
+        return s
 
     def connect(self):
         for k, ip in enumerate(self.ips):
             try:
-                raw = socket.create_connection((ip, 443), min(self.timeout, 15))
+                raw = socket.create_connection((ip, 443), self.left(15))
                 break
             except OSError:
                 if k == len(self.ips) - 1:
                     raise
-        raw.settimeout(min(self.timeout, 30))
         try:
+            raw.settimeout(self.left(30))
             self.sock = self._context.wrap_socket(raw, server_hostname=self.host)
         except BaseException:
             raw.close()
             raise
-        self.sock.gap, self.sock.till = self.timeout, time.monotonic() + SPAN
+        self.sock.gap, self.sock.till = self.timeout, self.till
 
 
 class Reply:
@@ -111,13 +132,14 @@ class Reply:
         return self._count(self.r.read(self.left + 1 if n is None or n < 0 else min(n, self.left + 1)))
 
     def __iter__(self):
-        while True:
+        for _ in range(LINES):
             got = self._count(self.r.readline(LINE))
             if not got:
                 return
             if len(got) >= LINE:
                 raise ValueError("dòng quá dài")
             yield got
+        raise ValueError("quá nhiều dòng")
 
     def close(self):
         self.r.close()

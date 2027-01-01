@@ -70,6 +70,16 @@ class Addresses(unittest.TestCase):
                 llm._get({"provider": "other", "base": "https://ai.vidu.vn/v1", "key": "k"}, "/models")
         self.assertEqual(seen, [("8.8.8.8", 443)])
 
+    def test_a_name_with_hundreds_of_addresses_is_not_tried_for_hours(self):
+        seen = []
+
+        def connect(to, timeout=None, *a, **k):
+            seen.append(to[0])
+            raise OSError("không nối thật")
+        with names(*(f"8.8.{i}.8" for i in range(200))), mock.patch.object(socket, "create_connection", connect), mock.patch.object(llm, "outside", net.open), self.assertRaises(llm.LLMError):
+            llm._get({"provider": "other", "base": "https://ai.vidu.vn/v1", "key": "k"}, "/models")
+        self.assertEqual(len(seen), 4)
+
 
 def certificate(folder, host):
     """Chứng chỉ tự ký cho một tên miền thử."""
@@ -195,10 +205,40 @@ class Talking(unittest.TestCase):
         return out, time.monotonic() - at
 
     def test_slow_answers_are_cut(self):
-        with mock.patch.object(net, "SPAN", .5):
-            out, took = self.silent(lambda: llm._get(self.cfg, "/models", None, 15))
-        self.assertEqual(out, ["LLMError"])
-        self.assertTrue(.4 < took < 3, took)
+        ask = lambda: list(llm.stream(self.cfg, "s", [{"role": "user", "text": "hỏi"}]))
+        for name, work in (("QUICK", lambda: llm._get(self.cfg, "/models", None, 15)), ("SPAN", ask)):      # danh sách mô hình có hạn ngắn hơn hẳn một câu trả lời
+            with self.subTest(name), mock.patch.object(net, name, .5):
+                out, took = self.silent(work)
+                self.assertEqual(out, ["LLMError"])
+                self.assertTrue(.4 < took < 3, took)
+        self.assertLess(net.QUICK * llm.MAX_LIST_PAGES, net.SPAN)
+
+    def test_many_calls_share_one_deadline(self):
+        def work():
+            n = 0
+            with net.within(.6):
+                while True:
+                    try:
+                        llm._get(self.cfg, "/models", None, 15)
+                    except llm.LLMError:
+                        n += 1
+                        if n == 3:
+                            return n
+        out, took = self.silent(work)
+        self.assertEqual(out, [3])      # lần đầu đợi tới hạn, các lần sau hỏng ngay
+        self.assertTrue(.5 < took < 3, took)
+        self.server.hold.set()
+        self.server.answer = 200, {}, b"{}"
+        self.assertEqual(llm._get(self.cfg, "/models"), {})      # ra khỏi khối thì hết hạn chót
+
+    def test_a_flood_of_lines_is_cut(self):
+        self.server.answer = 200, {}, b"data: {}\n" * 300
+        with mock.patch.object(net, "LINES", 200), self.assertRaises(llm.LLMError):
+            list(llm.stream(self.cfg, "s", [{"role": "user", "text": "hỏi"}]))
+
+    def test_model_names_as_long_as_a_book_are_skipped(self):
+        self.server.answer = 200, {}, json.dumps({"data": [{"id": "m" * 1_000_000}, {"id": "ngắn"}]}).encode()
+        self.assertEqual(llm.models(self.cfg)[1], ["ngắn"])
 
     def test_stop_cuts_the_line(self):
         stop = llm.Stop()

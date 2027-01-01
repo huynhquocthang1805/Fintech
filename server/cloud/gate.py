@@ -32,7 +32,7 @@ from core.market import clean
 from core.service import MARKETS, Bad
 
 from . import accounts as acc
-from . import health, quiet
+from . import health, net, quiet
 from .house import Gone
 from .limits import Limits, nearby
 
@@ -56,6 +56,8 @@ MINE = ways(      # người dùng đang hoạt động, luôn chỉ trên sổ 
     "events world today peek calendar day habit recap play daily arena risk peers lab export backup live",
     "tx tx/delete plan conf watch watch/list tabs alert alert/delete demo demo/clear ai/connect ai/forget ai/critic chat/clear learn/mark paper/start paper/cancel play/save play/clear daily/on daily/write "
     "lab/test lab/save lab/drop import restore")
+ASKS = {("POST", "ai/connect"): 90, ("GET", "ai/models"): 60, ("POST", "daily/write"): 300}      # cũng gọi AI của người hỏi nhưng chỉ trả lời một lần: số giây tối đa
+WHOLE = 1200                                                                            # số giây tối đa cho cả một cuộc hỏi bot, kể cả lúc chờ vì dịch vụ giới hạn lượt
 LONG = frozenset("council brief outlook chat".split())                                  # POST, AI của chính người hỏi trả lời dần
 ADMIN = ways("", "arena/on arena/reset lab/fetch")                                      # việc chung của cả máy chủ
 OFF = ways("phone vault tidy", "phone/on phone/drop push/set push/test vault/on vault/save tidy forum")      # chỉ có trên máy cá nhân
@@ -517,11 +519,11 @@ class Gate(app.Handler):
             return self._admin(name)
         if way == ("GET", "live"):
             slot = site.turns.take(("live", pid), PAGES)
-        elif self.command == "POST" and name in LONG:
-            slot = site.turns.take(("talk", pid), TALKS, say="Bạn đang có hai câu hỏi AI chạy dở. Chờ xong một câu rồi hỏi tiếp.")
+        elif way in ASKS or self.command == "POST" and name in LONG:
+            slot = site.turns.take(("talk", pid), TALKS, say="Bạn đang có hai việc AI chạy dở. Chờ xong một việc rồi làm tiếp.")
         else:
             slot = site.turns.take(("task", pid), TASKS, 30)
-        with slot, site.house.use(pid) as self.person:
+        with slot, net.within(ASKS.get(way, WHOLE)), site.house.use(pid) as self.person:
             if self.command == "GET":
                 return self._ledger(name, self._query(name, q), b"")
             if name in ("import", "restore"):      # hai việc này cần nhiều bộ nhớ nên cả máy chủ làm từng cái một

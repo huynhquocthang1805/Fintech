@@ -118,7 +118,7 @@ def _detail(raw):
         e = j.get("error", j)
         return str(e.get("message") or e) if isinstance(e, dict) else str(e)
     except (ValueError, AttributeError):
-        return re.sub(r"<[^>]+>|\s+", " ", raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw)).strip()
+        return re.sub(r"<[^<>]+>|\s+", " ", raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw)).strip()
 
 
 def _explain(cfg, code, raw):
@@ -627,7 +627,7 @@ def _available(cfg):
         seen.add(path)
         page = _get(cfg, path)
         for m in (page.get("data") or [])[:MAX_MODELS]:
-            if not isinstance(m, dict):
+            if not isinstance(m, dict) or len(str(m.get("id") or "")) > 200:      # tên dài hàng triệu chữ làm các phép tìm phía sau rất chậm
                 continue
             name = str(m.get("id") or "").removeprefix("models/")
             caps = {}
