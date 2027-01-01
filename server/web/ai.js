@@ -166,7 +166,7 @@ export class Council {
           return b || live != null || run.note[k] ? html`<div class="voice"><b>${v}${b?.model ? html`<small>${b.model}</small>` : ''}</b><span>${b ? stance(b) : ''}</span>${b ? points(b) : html`<p class="live">${live ? live.replace(/^\W*(LẬP TRƯỜNG|ĐỘ CHẮC).*$/gmi, '').replace(/\*\*/g, '').trim() || '…' : run.note[k] ?? 'Đang đọc…'}</p>`}</div>` : '' })}</div>`
     } else if (last) {
       const f = last.final, lone = last.rule && ((f.call === 'buy' || f.call === 'add') !== (last.rule.key === 'buy')) && ['buy', 'add'].includes(f.call)
-      body = html`<div class="verdict"><p class="big ${CALL[f.call] ?? ''}">${last.call_name ?? 'Chưa chốt được'}${f.sure ? html` <span class="sub" style="font-weight:400">độ chắc ${f.sure}</span>` : ''}</p>
+      body = html`<div class="council-summary"><p class="big ${CALL[f.call] ?? ''}">${last.call_name ?? 'Chưa chốt được'}${f.sure ? html` <span class="sub" style="font-weight:400">độ chắc ${f.sure}</span>` : ''}</p>
         <p>${inline(f.brief, f.odd)}</p>${last.model ? html`<small class="by-model">${last.model}</small>` : ''}</div>
         ${last.names?.['phan-bien'] && !last.bots['phan-bien'] ? html`<p class="note missing-critic" role="status">Thiếu ý kiến phản biện. Trưởng nhóm đã kết luận dựa trên những bot trả lời được.</p>` : ''}
         ${lone ? html`<p class="note" style="margin-top:10px">Quy tắc của phần mềm chưa cho mua (${last.rule.label.toLowerCase()}, ${signed(last.rule.score)} điểm). Khi hội đồng và quy tắc lệch nhau thì nên đứng ngoài.</p>` : ''}

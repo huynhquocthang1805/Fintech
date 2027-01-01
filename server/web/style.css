@@ -2031,9 +2031,9 @@ tr.grand .how{font-weight:400}
 :is([data-council],.forum,.bot-page,[data-note],.ai-notice,.ai-connect){overflow-wrap:anywhere}
 :is([data-council],.forum,[data-note]) [data-top] .bar{row-gap:10px}
 :is([data-council],.forum) [data-top] .end button{white-space:normal}
-.verdict{margin-top:16px;border-radius:var(--radius);background:var(--raise);padding:14px var(--pad)}
-.verdict p{max-width:80ch}
-.verdict .big{margin-bottom:4px}
+.council-summary{margin-top:16px;border-radius:var(--radius);background:var(--raise);padding:14px var(--pad)}
+.council-summary p{max-width:80ch}
+.council-summary .big{margin-bottom:4px}
 .by-model,.voice small{display:block;font-weight:450;font-size:var(--small);color:var(--ink2);overflow-wrap:anywhere;margin-top:4px}
 .missing-critic{margin-top:12px;font-weight:600}
 .optimistic,.cautious{font-weight:650}
