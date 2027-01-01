@@ -1341,11 +1341,11 @@ tr:hover .minis .up rect{fill:var(--raise)}
   .play-act small{display:none}
 }
 
-/* bảng điện toàn màn hình: luôn nền đen */
+/* bảng điện toàn màn hình, theo giao diện đã chọn */
 [data-wall] :is(.side,.tick,.dock,#notice){display:none!important}
 [data-wall] body{display:block;padding:0;overflow:hidden}
 @media(min-width:901px){[data-wall] #toasts{inset-inline:auto 20px;bottom:64px;max-width:332px}}      /* nằm bên cột danh sách, không đè lên bản đồ */
-.wall{display:grid;grid-template-columns:minmax(0,1fr) 372px;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;background:#000;color:var(--ink)}
+.wall{display:grid;grid-template-columns:minmax(0,1fr) 372px;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;background:var(--page);color:var(--ink)}
 .wall header{grid-column:1/-1;display:flex;align-items:center;gap:26px;padding:12px 20px}
 .wall-ix{display:flex;gap:34px;flex:1;font-variant-numeric:tabular-nums}
 .wall-ix small{display:block;font-size:15px;color:var(--ink2);line-height:1.2}
@@ -1357,10 +1357,10 @@ tr:hover .minis .up rect{fill:var(--raise)}
 .wall-now{text-align:end;line-height:1.2}
 .wall-now b{display:block;font-size:30px;font-weight:650;font-variant-numeric:tabular-nums}
 .wall-tools{display:flex;gap:4px}
-.wall-tools .icon{border:0;width:38px;height:38px;min-height:0;padding:0;justify-content:center}
+.wall-tools .icon{width:42px;height:42px;min-height:0;padding:0;justify-content:center}
 .wall-map{padding:0 0 0 20px;overflow:hidden}
 .wall-map .heat{margin-left:0}
-.wall aside{padding:0 20px 0 22px;overflow:hidden}
+.wall aside{padding:0 20px 0 22px;overflow:auto}
 .wall aside h2{font-size:15px;margin:0 0 4px}
 .wall aside ul+h2{margin-top:16px}
 .wall .movers li{grid-template-columns:50px minmax(0,1fr) 54px 62px;padding:3.500px 0}
@@ -1735,4 +1735,35 @@ tr.grand .how{font-weight:400}
   .learning .check{margin-block:4px}
   .learning label.check{min-height:44px}
   .learning .calc{padding:10px;gap:10px}
+}
+
+.wall header{background:var(--canvas);box-shadow:inset 0 -1px var(--line)}
+.wall-ix>div+div{padding-left:20px;border-left:1px solid var(--line)}
+.wall-ix small{font-weight:600}
+.wall-now b{letter-spacing:.015em}
+.wall-tools{gap:8px}
+.wall aside{background:var(--canvas)}
+.wall aside h2{height:22px}
+.wall .section-title .glyph{width:18px;height:18px;color:var(--up)}
+.wall .falling .glyph{color:var(--down);transform:scaleY(-1)}
+.wall .movers li{box-shadow:inset 0 -1px var(--line)}
+.wall .movers li:hover{background:var(--raise)}
+.wall .crowd{border-radius:var(--radius);overflow:hidden}
+.wall footer{background:var(--canvas)}
+@media(min-width:901px) and (max-width:1360px){
+  .wall header,.wall-ix{gap:14px}
+  .wall-ix b{font-size:26px}
+  .wall-ix .first b{font-size:34px}
+  .wall-ix>div+div{padding-left:12px}
+  .wall-day{flex:0 1 260px}
+  .wall-day svg{max-width:100%}
+}
+@media(max-width:900px){
+  .wall-ix>div+div{padding:0;border:none}
+  .wall .crowd{flex-wrap:wrap}
+  .wall .crowd span{min-width:56px;display:grid;text-align:center}
+  .wall header{padding-inline:14px}
+  .wall aside h2{margin-top:6px}
+  .wall .movers li{padding-block:7px}
+  .wall-map{background:var(--page)}
 }
