@@ -254,12 +254,16 @@ def loose(v, deep=7):
 
 SYMBOL, MARKET = r"[A-Z0-9]{1,20}", r"(vn|crypto)(\.paper(#\d{1,6})?)?"
 LINES = [text(4000)]
+PAIRS = [lambda p: isinstance(p, list) and len(p) == 2 and all(isinstance(x, str) for x in p)]
 
 
 def _verdict(v):
-    """Kết luận của hội đồng bot. Bản đã dọn (slim) thì không còn phần final."""
+    """Kết luận của hội đồng bot, đủ những ô mà trang Phân tích đọc. Bản đã dọn (slim) thì chỉ còn điểm của từng bot."""
     after = lambda x: isinstance(x, dict) and all(re.fullmatch(r"[0-9]{1,3}", k) and (g is None or fits(g, [number(-1e9, True)]) and len(g) == 2) for k, g in x.items())
-    return fits(v, {"bots": {"*": {"stance?": text(20), "*": loose}}, "final" + ("?" if isinstance(v, dict) and v.get("slim") else ""): {"call?": text(20), "*": loose}, "after?": after, "*": loose})
+    if isinstance(v, dict) and v.get("slim"):
+        return fits(v, {"bots": {"*": {"stance?": text(20), "*": loose}}, "after?": after, "*": loose})
+    return fits(v, {"bots": {"*": {"stance?": text(20), "points": LINES, "odd?": LINES, "*": loose}}, "names": {"*": text(200)}, "after?": after, "sides?": PAIRS, "*": loose,
+                    "final": {"call?": text(20), "brief?": text(20_000), **{k: LINES for k in ("why?", "wrong?", "do?", "odd?")}, "*": loose}})
 
 
 TABLES = {      # bảng: (số dòng tối đa, {cột: cách xét})
@@ -274,7 +278,7 @@ TABLES = {      # bảng: (số dòng tối đa, {cột: cách xét})
                         "day": moment(), "state": text(10, "wait|fill|done|cancel|fail", True), "done": moment(), "change": number(-1e18), "why": text(2000)}),
     "round": (5000, {"id": number(1, True), "market": text(6, "vn|crypto", True), "at": moment(True), "symbol": text(20, SYMBOL), "mins": number(), **{k: number(-1e18) for k in ("fee", "ret", "hold")}, "rank": number(), "trades": number(),
                      "path": packed([[number()]], 200_000), "acts": packed([[number(-1)]], 200_000)}),
-    "chat": (5000, {"id": number(1, True), "market": text(20, r"(vn|crypto)\.(real|paper)", True), "role": text(10, "user|assistant", True), "text": text(100_000), "at": moment(), "extra": packed({"*": loose}, 20_000)}),
+    "chat": (5000, {"id": number(1, True), "market": text(20, r"(vn|crypto)\.(real|paper)", True), "role": text(10, "user|assistant", True), "text": text(100_000), "at": moment(), "extra": packed({"used?": LINES, "odd?": LINES, "*": loose}, 20_000)}),
     "verdict": (5000, {"id": number(1, True), "market": text(6, "vn|crypto", True), "symbol": text(20, SYMBOL, True), "at": moment(True), "price": number(), "call": text(20), "model": text(200),
                        "body": lambda v: v is not None and packed(_verdict, 200_000)(v)}),
 }
@@ -305,11 +309,11 @@ def _saved(v):
         return False
 
 
-NOTE = {"at": text(40, need=True), "model?": text(200), "text?": text(50_000), "odd?": LINES, "parts?": [lambda p: isinstance(p, list) and len(p) == 2 and all(isinstance(x, str) for x in p)]}
+NOTE = {"at": text(40, need=True), "model?": text(200), "text?": text(50_000), "odd?": LINES, "parts?": PAIRS}
 SETTINGS = (      # (khóa, cách xét). Khóa nào không có ở đây thì bỏ qua: kết nối AI, điện thoại, sao lưu của máy cá nhân
     (r"conf\.(vn|crypto)(\.paper)?", _conf), (r"tabs\.(vn|crypto)", _tabs), (r"seeded\.(vn|crypto)", lambda v: v == 1), (r"hoc", [text(20, "|".join(READY) + r"|bai-\d", True)]), (r"lab\.saved", _saved), (r"daily\.conf", {"on?": lambda v: isinstance(v, bool)}),
-    (r"rounds\.(vn|crypto)", [{"n": number(1, True), "from": moment(True), "to": moment(True), "start": number(-1e18, True), "end": number(-1e18, True), "trades": number(0, True)}]), (r"(brief\.(vn|crypto)\.(real|paper)|outlook\.(vn|crypto))", NOTE),
-    (r"daily", [{"slot": text(5, "sang|chieu", True), "day": moment(True), "at": moment(True), "name": text(60, need=True), "data": [lambda x: isinstance(x, list) and len(x) == 2 and isinstance(x[0], str) and fits(x[1], LINES)], "parts": lambda v: v is None or fits(v, NOTE["parts?"]), "model": text(200), "odd": LINES}]),
+    (r"rounds\.(vn|crypto)", [{"n": number(1, True), "from": moment(True), "to": moment(True), "start": number(-1e18, True), "end": number(-1e18, True), "trades": number(0, True)}]), (r"brief\.(vn|crypto)\.(real|paper)", NOTE), (r"outlook\.(vn|crypto)", {**NOTE, "parts": PAIRS}),
+    (r"daily", [{"slot": text(5, "sang|chieu", True), "day": moment(True), "at": moment(True), "name": text(60, need=True), "data": [lambda x: isinstance(x, list) and len(x) == 2 and isinstance(x[0], str) and fits(x[1], LINES)], "parts": lambda v: v is None or fits(v, PAIRS), "model": text(200), "odd": LINES}]),
     (r"tidy", {"last": moment(), "n?": number(), "freed?": number()}),
 )
 

@@ -212,7 +212,7 @@ class Accounts:
         if bad:
             raise Refused(bad)
         self._take((("join", nearby(ip)), 5, 3600), (("join-all",), 200, 3600))
-        if self.one("SELECT COUNT(*) n FROM person WHERE state='wait'")["n"] >= WAITING:
+        if self.waiting() >= WAITING:
             raise Refused("Đang có quá nhiều đơn chờ duyệt. Hãy đăng ký lại sau.", 503)
         hashed = self.hash(password)
         with self.write():
@@ -418,6 +418,10 @@ class Accounts:
             self.con.execute("INSERT INTO code VALUES(?,?,?,?)", (mark(raw), p["id"], self.clock(), self.clock() + CODE))
             self.note("code", p["id"], by)
         return self.post.send(p, "-".join(raw[i:i + 4] for i in range(0, 16, 4)))
+
+    def waiting(self):
+        """Số đơn đang chờ duyệt."""
+        return self.one("SELECT COUNT(*) n FROM person WHERE state='wait'")["n"]
 
     def people(self):
         """Danh sách cho trang quản trị: chỉ thông tin tài khoản, không có gì về sổ."""

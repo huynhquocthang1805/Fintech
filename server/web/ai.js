@@ -1,5 +1,5 @@
 // Kết nối AI, khung hội đồng bot và khung bot học máy ở trang Phân tích.
-import { $, $$, AWAY, S, api, attempt, clock, dir, dmy, flow, html, inline, lean, link, num, pane, pct, price, signed, slot, spct, toast } from './lib.js'
+import { $, $$, AWAY, S, SITE, api, attempt, clock, dir, dmy, flow, html, inline, lean, link, num, pane, pct, price, signed, slot, spct, toast } from './lib.js'
 import { dialog, fail, head } from './forms.js'
 import { replay, stage } from './meet.js'
 
@@ -10,7 +10,7 @@ export const CALL = { buy: 'up', add: 'up', avoid: 'down', cut: 'down', exit: 'd
 
 // ---------- hộp thoại kết nối ----------
 export async function aiForm(done = () => {}) {
-  if (AWAY) return toast('Kết nối AI ở trên máy tính. Nối xong thì điện thoại dùng được luôn.')
+  if (AWAY && !SITE) return toast('Kết nối AI ở trên máy tính. Nối xong thì điện thoại dùng được luôn.')
   const a = await loadAi(true).catch(e => { toast(e.message) })
   if (!a) return
   let found = null, pick = a.provider || 'ollama', models = null

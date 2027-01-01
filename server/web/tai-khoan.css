@@ -1,0 +1,102 @@
+/* Trang tài khoản và quản trị của bản web. Màu và cỡ lấy từ biến trong style.css, biến nào bản giao diện cũ chưa có thì kèm giá trị thay thế. */
+.tk{--side:0px;--tk-accent:var(--accent,var(--ink));--tk-gap:var(--gap,16px);display:block;min-height:100dvh;background:var(--canvas,var(--raise))}
+.tk-wait{padding:48px 20px;text-align:center}
+
+/* đầu trang */
+.tk-top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px 20px;min-height:58px;padding:8px max(var(--pad),calc((100vw - 1120px)/2));background:var(--page);border-bottom:1px solid var(--line)}
+.tk-brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;text-decoration:none;white-space:nowrap}
+.tk-top nav{display:flex;gap:4px}
+.tk-top nav a{display:flex;align-items:center;gap:7px;min-height:40px;padding:4px 12px;border-radius:var(--radius,6px);text-decoration:none;color:var(--ink2);font-weight:560}
+.tk-top nav a:hover{background:var(--press)}
+.tk-top nav [aria-current]{color:var(--tk-accent);background:var(--tint,var(--raise));font-weight:650}
+.tk-tools{display:flex;gap:8px;margin-inline-start:auto}
+.tk-count{min-width:20px;padding:0 6px;border-radius:10px;background:var(--t-down);color:#fff;font-size:12px;line-height:20px;font-weight:700;text-align:center}
+
+/* khung */
+.tk main{padding:var(--tk-gap) max(var(--tk-gap),calc((100vw - 1120px)/2)) 64px;display:grid;gap:var(--tk-gap);align-items:start}
+.tk main:focus{outline:none}
+.tk-box{padding:22px;border:1px solid var(--line);border-radius:var(--card-radius,10px);background:var(--page);box-shadow:var(--shadow,none)}
+.tk-box>h2+*{margin-top:8px}
+.tk-box p{max-width:68ch;text-wrap:pretty}
+.tk-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.tk-head .end{margin-inline-start:auto}
+.tk-pair{display:grid;gap:var(--tk-gap);grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.tk-pair>div{display:grid;gap:var(--tk-gap)}
+.tk h1{font-size:24px;font-weight:690;line-height:1.25}
+.tk-alarm{border-color:var(--down);border-inline-start-width:4px}
+.tk-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tk .button,.tk button{min-height:40px}
+.tk .slim{min-height:34px}
+
+/* đăng nhập, đăng ký, đặt lại mật khẩu, chờ duyệt */
+.tk main.tk-lone{max-width:452px;margin-inline:auto;padding:clamp(20px,9vh,88px) 16px 48px}
+.tk-lone .tk-box{padding:28px 26px}
+.tk-lone h1+p{margin-top:8px;color:var(--ink2)}
+.tk form.tk-form{display:grid;gap:16px;margin-top:20px}
+.tk-lone .tk-form>.primary{min-height:46px}
+.tk-field label{display:block;margin-bottom:5px;font-size:14px;font-weight:570}
+.tk-field input{min-height:46px;font-size:16px}
+.tk-field small{display:block;margin-top:5px}
+.tk-pass{position:relative}
+.tk-pass input{padding-inline-end:68px}
+.tk-pass button{position:absolute;inset-block:5px;inset-inline-end:5px;min-height:0;color:var(--ink2)}
+.tk-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 20px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line);font-size:14px}
+.tk-foot a{color:var(--tk-accent);font-weight:570}
+.tk-say{margin-top:16px;padding:11px 14px;border-radius:var(--radius,6px);background:var(--tint,var(--raise));font-size:14px}
+
+/* danh sách */
+.tk-list{margin-top:10px}
+.tk-list li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.tk-list li:first-child{border-top:0}
+.tk-list li>span:first-child{flex:1 1 200px;overflow-wrap:anywhere}
+.tk-list small{display:block}
+.tk-list .end{display:flex;flex-wrap:wrap;gap:6px;margin-inline-start:auto}
+.tk-tag{display:inline-block;padding:1px 8px;border-radius:10px;background:var(--press);font-size:12px;font-weight:620;white-space:nowrap}
+.tk-tag.on{background:var(--tint,var(--press));color:var(--tk-accent)}
+.tk-tag.off{color:var(--down)}
+.tk-log{margin-top:10px;font-size:14px}
+.tk-log li{display:grid;grid-template-columns:136px minmax(0,1fr);gap:2px 14px;padding:7px 0;border-top:1px solid var(--line)}
+.tk-log li:first-child{border-top:0}
+.tk-log time{color:var(--ink2);font-variant-numeric:tabular-nums}
+.tk-log span{overflow-wrap:anywhere}
+.tk details>summary{margin-top:8px;padding:6px 0;cursor:pointer;color:var(--tk-accent);font-size:14px;font-weight:570}
+
+/* quản trị */
+.tk-people{margin-top:12px}
+.tk-people li{display:grid;grid-template-columns:minmax(0,1fr) 104px 190px 322px;align-items:center;gap:6px 16px;padding:12px 0;border-top:1px solid var(--line)}
+.tk-people li:first-child{border-top:0}
+.tk-people .tk-tag{justify-self:start}
+.tk-people b{overflow-wrap:anywhere}
+.tk-people small{display:block;overflow-wrap:anywhere}
+.tk-people .acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.tk-find{max-width:280px;min-height:40px;margin-inline-start:auto}
+.tk-health{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 32px;margin-top:14px;align-items:start}
+.tk-state{margin-top:2px}
+.tk-state li{display:grid;grid-template-columns:10px minmax(0,1fr);gap:0 12px;padding:8px 0;border-top:1px solid var(--line)}
+.tk-state li:first-child{border-top:0}
+.tk-state i{width:10px;height:10px;margin-top:7px;border-radius:50%;background:var(--up)}
+.tk-state .warn i{background:var(--ref);border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}      /* mỗi mức một hình, để không phân biệt được màu vẫn đọc được */
+.tk-state .bad i{background:var(--down);border-radius:1px}
+.tk-state .off i{background:none;border:1.5px solid var(--ink2)}
+.tk-state b{font-weight:600}
+.tk-state p{color:var(--ink2);font-size:14px;overflow-wrap:anywhere}
+.tk-state .bad p{color:var(--down);font-weight:570}
+.tk .code{margin:4px 0;user-select:all;overflow-wrap:anywhere}
+
+@media(max-width:1020px){
+  .tk-people li{grid-template-columns:minmax(0,1fr) auto}
+  .tk-people li>:nth-child(3),.tk-people .acts{grid-column:1/-1;justify-content:flex-start}
+}
+@media(max-width:900px){.tk-pair,.tk-health{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+  .tk-top{flex-wrap:wrap;padding-block:8px;padding-inline:14px}
+  .tk-top nav:not(:empty){order:3;width:100%}
+  .tk-top nav a{flex:1;justify-content:center}
+  .tk main{padding:10px 10px 48px;--tk-gap:10px}
+  .tk-box{padding:18px 16px}
+  .tk-lone .tk-box{padding:22px 18px}
+  .tk-find{max-width:none;width:100%}
+  .tk-log li{grid-template-columns:minmax(0,1fr)}
+  .tk button:not(.icon),.tk .button{min-height:44px}
+  .tk-pass button{min-height:0!important}
+}

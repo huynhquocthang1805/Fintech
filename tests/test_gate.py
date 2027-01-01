@@ -175,7 +175,7 @@ class Signing(kit.Web):
     def dead(self, b):
         """Phiên này không còn dùng được."""
         self.assertEqual(b.get("state").code, 401)
-        self.assertEqual(b.get("me").data, {"in": False})
+        self.assertEqual(b.get("me").data, {"in": False, **({"ended": True} if "phien" in b.jar else {})})
 
     def test_a_new_account_waits_for_approval(self):
         b = self.browser()

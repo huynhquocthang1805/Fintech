@@ -165,7 +165,7 @@ def pages(plain):
         if f.is_file() and not f.name.startswith("ghep."):
             out["/" + f.relative_to(app.WEB).as_posix()] = [f.read_bytes(), app.TYPES.get(f.suffix, "application/octet-stream")]
     index = out["/index.html"][0].decode("utf-8")
-    for a, b in (('<html lang="vi">', '<html lang="vi" data-noi="may-chu">'), ("</body>", '<script type="module" src="tai-khoan-moc.js"></script>\n</body>')):
+    for a, b in (('<html lang="vi">', '<html lang="vi" data-noi="may-chu">'), ("</head>", '<link rel="stylesheet" href="tai-khoan-moc.css">\n</head>'), ("</body>", '<script type="module" src="tai-khoan-moc.js"></script>\n</body>')):
         if index.count(a) != 1:
             raise RuntimeError(f"index.html không còn đúng một chỗ {a}, bản web không biết gắn phần tài khoản vào đâu.")
         index = index.replace(a, b)
@@ -440,8 +440,9 @@ class Gate(app.Handler):
 
     def _page(self, path):
         site, on = self.server.site, bool(self.me and self.me["state"] == "on")
-        who = path in ("/", "/index.html")
-        name = ("/index.html" if on else "/tai-khoan.html") if who else "/tai-khoan.html" if path == "/tai-khoan" else path
+        path = "/index.html" if path == "/" else path
+        who = path in ("/index.html", "/mini.html")      # trang có số liệu của người dùng: chưa vào thì thấy trang đăng nhập
+        name = "/tai-khoan.html" if path == "/tai-khoan" or who and not on else path
         f = site.files.get(name)
         if not f:
             raise No(404, "Không có trang này.")
@@ -628,8 +629,11 @@ class Gate(app.Handler):
     # ----- tài khoản -----
 
     def _me(self):
-        a = self.server.site.accounts
-        return {"in": True, **a.mine(self.me), "sure": self.server.site.confirmed(self.me["mark"])} if self.me else {"in": False}
+        a, me = self.server.site.accounts, self.me
+        if not me:      # ended: trình duyệt còn giữ một phiên đã hết, để trang đăng nhập nói rõ vì sao phải vào lại
+            return {"in": False, **({"ended": True} if self.token else {})}
+        boss = me["state"] == "on" and me["role"] == "admin"
+        return {"in": True, **a.mine(me), **({"waiting": a.waiting()} if boss else {})}
 
     def _open(self, name, b):
         """Đăng ký, đăng nhập, đặt lại mật khẩu: các việc làm được khi chưa vào."""

@@ -11,8 +11,10 @@ export const S = {
   sym: load('sym', { vn: 'FPT', crypto: 'BTCUSDT' }), tf: load('tf', { vn: '1d', crypto: '1d' }), osc: load('osc', 'rsi'), marks: load('marks', true), zone: load('zone', true), cone: load('cone', true),
 }
 export const unit = (m = S.m) => m === 'vn' ? 1000 : 1
-/** Trang đang mở trên điện thoại qua Wi-Fi, không phải trên chính máy tính. */
-export const AWAY = !['127.0.0.1', 'localhost'].includes(location.hostname)
+/** Bản web cho nhiều người: trang mở từ máy chủ, server/cloud/gate.py đánh dấu vào thẻ html. */
+export const SITE = document.documentElement.dataset.noi === 'may-chu'
+/** Trang không mở trên chính máy giữ sổ: điện thoại qua Wi-Fi, hoặc bản web. */
+export const AWAY = SITE || !['127.0.0.1', 'localhost'].includes(location.hostname)
 
 // ---------- số ----------
 const memo = {}
@@ -167,7 +169,7 @@ export const icon = k => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path 
 export const link = s => html`<a class="sym" href="#phan-tich/${s}">${base(s)}</a>`
 
 // ---------- máy chủ ----------
-export const GONE = AWAY ? 'Không nối được tới máy tính. Kiểm tra máy tính còn mở phần mềm và cùng mạng Wi-Fi.' : 'Phần mềm đã tắt. Mở lại phần mềm rồi thử lại.'
+export const GONE = SITE ? 'Không nối được tới máy chủ. Kiểm tra mạng rồi thử lại.' : AWAY ? 'Không nối được tới máy tính. Kiểm tra máy tính còn mở phần mềm và cùng mạng Wi-Fi.' : 'Phần mềm đã tắt. Mở lại phần mềm rồi thử lại.'
 export async function api(name, { q = {}, body, raw, m = S.m } = {}) {
   const post = body !== undefined || raw !== undefined
   const r = await fetch(`/api/${name}?${new URLSearchParams({ market: m, book: S.book, ...q })}`, post ? {

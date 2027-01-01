@@ -159,6 +159,11 @@ class Keys(llm.Settings):
             if key:
                 self.db.put(r["key"], {**k, "sealed": self.seal(key, provider, k["host"])})
 
+    def public(self):
+        """Chưa nối dịch vụ nào thì hộp kết nối chọn sẵn dịch vụ đầu tiên, vì bản web không có Ollama."""
+        out = super().public()
+        return {**out, "provider": out["provider"] or next(iter(self.providers))}
+
     def draft(self, raw):
         for k, most in (("base", 300), ("key", 1000), ("model", 200)):
             if len(str(raw.get(k) or "")) > most:
