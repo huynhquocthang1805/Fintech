@@ -53,7 +53,7 @@ export const WORDS = [
   [/lợi suất/i, 'Lợi suất trái phiếu Mỹ', 'Lãi suất Chính phủ Mỹ phải trả. Tăng nhanh thì tiền có xu hướng rời các thị trường mới nổi như Việt Nam.'],
   [/cổ tức/i, 'Cổ tức', 'Tiền hoặc cổ phiếu công ty chia cho cổ đông. Ngày không hưởng quyền, giá tham chiếu bị trừ đúng phần chia.'],
   [/thanh khoản|giá trị, tỷ|giá trị khớp/i, 'Giá trị giao dịch', 'Bao nhiêu tiền đã đổi tay trong phiên. Quá thấp thì mua dễ mà bán khó.'],
-  [/tăng trên mã giảm|độ rộng/i, 'Độ rộng', 'Số mã tăng chia cho số mã giảm. Chỉ số tăng mà độ rộng dưới 1 nghĩa là chỉ vài mã lớn kéo.'],
+  [/tăng trên mã giảm|^tăng \/ giảm|độ rộng/i, 'Độ rộng', 'Số mã tăng chia cho số mã giảm. Chỉ số tăng mà độ rộng dưới 1 nghĩa là chỉ vài mã lớn kéo.'],
   [/hơn bấm bừa/i, 'Hơn bấm bừa', 'Máy bấm mua bán ngẫu nhiên 2.000 lần với cùng số lần bấm như bạn. Đây là phần trăm số lần mà bạn hơn máy.'],
 ]
 const WHERE = 'th,dt,.lab,label>span,.hint'

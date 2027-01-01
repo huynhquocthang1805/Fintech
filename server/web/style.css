@@ -18,7 +18,7 @@
   --action:#264bd5;--action-hover:#1c3daa;--focus:light-dark(#174fd8,#aacbff);
   --up:light-dark(#006539,#51e4a2);--down:light-dark(#b31839,#ff8c9c);
   --ceil:light-dark(#8723b2,#df93ff);--floor:light-dark(#00647f,#50dbf9);--ref:light-dark(#785700,#ffda55);
-  --t-up:#007243;--t-up2:#176c4b;--t-down:#be1e40;--t-down2:#ae3349;
+  --t-up:#007243;--t-up2:light-dark(#5c7e69,#1e5036);--t-down:#be1e40;--t-down2:light-dark(#ad6068,#7e1e32);
   --t-ceil:#9222ba;--t-floor:#006881;--t-ref:#795b00;--flat:light-dark(#55657e,#344665);
   --mine:light-dark(#284fd4,#8ab3ff);--rest:light-dark(#60748d,#9fb2cb);
   --ma20:light-dark(#528ce7,#a5c8ff);--ma50:light-dark(#2053cb,#699fff);--ma200:light-dark(#173a72,#4180dd);
@@ -63,6 +63,7 @@ button:active:not(:disabled){transform:translateY(1px)}
 .quiet{border-color:transparent;padding-inline:10px}
 .slim{min-height:32px;padding:3px 10px;font-size:14px}
 .icon{border-color:transparent;padding:0;width:36px;display:inline-grid;place-items:center;flex:none}
+.icon:disabled{background:none;border-color:transparent;opacity:.5}
 .icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .icon.slim{width:32px}
 .icon.slim svg{width:17px;height:17px}
@@ -182,7 +183,7 @@ main:has(>[data-body]>.home){background:var(--canvas);padding:var(--gap)}
 .section-title{display:flex;align-items:center;gap:8px}
 .section-title svg{color:var(--accent)}
 .jobs .todo li+li,.home .movers li+li{border-top:1px solid var(--line)}
-.jobs .todo .urgent .sym{color:var(--down)}
+.jobs .todo .urgent p:first-child{font-weight:650}
 .jobs .todo button{color:var(--accent);border-color:var(--line)}
 .home .movers li{padding-block:6px;font-weight:540}
 .home .movers .sym:hover{text-decoration:underline}
@@ -194,6 +195,11 @@ main:has(>[data-body]>.home){background:var(--canvas);padding:var(--gap)}
 .home [data-held]{scrollbar-width:thin}
 .home [data-held] th:first-child,.home [data-held] td:first-child{position:sticky;left:0;background:var(--page);z-index:1}
 .home [data-held] th:first-child{background:var(--raise)}
+/* Nút Mua, Bán và Bỏ theo dõi luôn trong tầm nhìn khi bảng rộng hơn khung. */
+@media(min-width:901px){
+  :is(.home [data-held],.watch [data-list]) :is(th,td):last-child{position:sticky;right:0;background:var(--page);box-shadow:-1px 0 var(--line);z-index:1}
+  :is(.home [data-held],.watch [data-list]) th:last-child{background:var(--raise)}
+}
 .home [data-held] .name{max-width:132px}
 
 /* bản đồ danh mục: màu đậm theo giá hôm nay, chữ trắng trên mọi ô */
@@ -267,6 +273,7 @@ td .line{margin-inline-start:auto;display:block}
 /* việc cần xử lý: mỗi việc một dòng, cây nến đứng trước, nút ở cuối */
 .jobs .todo{margin-top:6px}
 .jobs .todo li{display:grid;grid-template-columns:16px 1fr auto;gap:0 14px;align-items:center;padding:7px 0}
+.jobs .todo li.sub{display:block}
 .jobs .todo p{display:inline;margin:0}
 
 /* ô tìm nhanh */
@@ -318,7 +325,9 @@ th[aria-sort] button{color:var(--ink);font-weight:650}
 /* phân tích */
 .lab2{display:grid;gap:var(--gap);padding:var(--gap);grid-template-columns:minmax(0,1fr) 354px;grid-template-rows:auto 1fr;background:var(--canvas)}
 .lab2>aside{grid-column:2;grid-row:1/3}
-.lab2>aside>.plan{position:sticky;top:calc(var(--bar) + var(--gap));max-height:calc(100dvh - var(--bar) - 2 * var(--gap));overflow:auto;scrollbar-width:thin}
+.lab2>aside>.plan{position:sticky;top:calc(var(--bar) + var(--gap));max-height:calc(100dvh - var(--bar) - 2 * var(--gap) - 56px);padding-bottom:0;overflow:auto;scrollbar-width:thin}
+/* Hai nút của kế hoạch dính đáy khung, khỏi phải cuộn bên trong mới thấy. */
+.lab2>aside>.plan .bar:has(>[data-record]){position:sticky;bottom:0;z-index:1;background:var(--page);padding-block:10px 14px}
 .lab2:has(.quote .err) :is(.price-history,.stock-detail,aside){display:none}
 .lab2:has(.quote .err){grid-template-columns:1fr}
 .stock-chart,.stock-detail{align-self:start}
@@ -637,19 +646,26 @@ th[data-term] button{text-decoration:inherit}
   .chat{position:static;height:min(620px,80vh);border-inline-start:0}
   .chair{grid-template-columns:minmax(0,1fr)}
   .lab2>aside{grid-area:auto}
-  .lab2>aside>.plan{position:static;max-height:none;overflow:visible}
+  .lab2>aside>.plan{position:static;max-height:none;overflow:visible;padding-bottom:var(--pad)}
+  .lab2>aside>.plan .bar:has(>[data-record]){position:static;padding-block:0}
   .lab2{grid-template-rows:none}
   .split>*+*{border-inline-start:0;border-top:1px solid var(--line)}
 }
-@media(max-height:899px){
+@media(max-height:929px){
   header.side{gap:9px;padding-block:12px}
   .side nav a{padding-block:6px}
   .nav-group{padding-block:10px 3px}
 }
-@media(max-height:780px){
+@media(max-height:789px){
   .side nav a{padding-block:4px}
   .nav-group{padding-block:6px 1px}
   .foot{padding-top:2px;gap:0}
+}
+@media(max-height:719px){
+  header.side{gap:5px;padding-block:6px}
+  .side nav a{padding-block:2px}
+  .nav-group{padding-block:3px 0}
+  .foot button,.foot a{padding-block:5px}
 }
 @media(max-width:900px){
   :root{--side:0px;--bar:50px}
@@ -734,6 +750,7 @@ th[data-term] button{text-decoration:inherit}
   #notice .sign{display:none}
   .tick .now{font-size:12px;max-width:min(38%,150px);white-space:normal;line-height:1.25}
   .scroll td:first-child,.scroll th:first-child{position:sticky;left:0;background:var(--page);z-index:1}
+  .scroll thead th:first-child{background:var(--raise)}
   tbody tr:hover td:first-child{background:var(--raise)}
   dialog,dialog.wide{width:100vw;max-width:none;max-height:92dvh;margin:auto 0 0;border-inline:0;border-bottom:0;border-radius:10px 10px 0 0}
   dialog form{padding-bottom:max(22px,env(safe-area-inset-bottom))}
@@ -860,7 +877,7 @@ th[data-term] button{text-decoration:inherit}
 .board-tools .chips{position:relative;gap:6px;flex:1}
 .chips button{min-height:32px;padding:4px 9px;font-size:13px;background:var(--raise);border:0;border-radius:7px;color:var(--ink2)}
 .chips button:hover{background:var(--press)}
-.chips button:disabled{background:transparent;text-decoration:line-through}
+.chips button:disabled{background:transparent}
 .chips button .sub{margin-inline-start:3px;font-weight:640}
 .chips [aria-pressed=true],.chips [aria-pressed=true]:hover{background:var(--action);color:white}
 .chips [aria-pressed=true] .sub{color:inherit}
