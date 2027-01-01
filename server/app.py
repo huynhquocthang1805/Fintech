@@ -1,6 +1,7 @@
 """T - Trading: máy chủ nhỏ chạy trên máy bạn. Mặc định chỉ máy này vào được, bật thêm thì điện thoại đã ghép mới vào được.
 
 Chạy: python app.py            Tùy chọn: --port 8765  --no-browser
+Bản web cho nhiều người: python app.py --server, xem docs/trien-khai.md
 """
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ import time
 import traceback
 import urllib.request
 import webbrowser
+from contextlib import nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -252,6 +254,18 @@ class Handler(BaseHTTPRequestHandler):
         """Người đang hỏi (people.Person). Trên máy cá nhân, máy tính và điện thoại đã ghép đều là chủ máy."""
         return ME
 
+    def hold(self, cut):
+        """Bao quanh một kết nối đẩy dài. Bản web nhớ hàm cut để cắt ngay khi người đó đăng xuất hoặc bị khóa, xem cloud/gate.py."""
+        return nullcontext()
+
+    def body(self, name, raw):
+        """Thân yêu cầu dạng JSON, None nếu không đúng dạng."""
+        try:
+            x = json.loads(raw) if raw else {}
+        except ValueError:
+            return None
+        return x if isinstance(x, dict) else None
+
     def do_GET(self):
         self.handle_request()
 
@@ -307,11 +321,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.live(u, m, q)
         if name == "import" and self.command == "POST":
             return self.reply(200, sv.load(m, raw if q.get("name") else raw.decode("utf-8"), q.get("name") or "", q.get("commit") == "1"))
-        try:
-            body = json.loads(raw) if raw else {}
-        except ValueError:
-            body = None
-        if not isinstance(body, dict):
+        body = self.body(name, raw)
+        if body is None:
             return self.reply(400, {"error": "Dữ liệu gửi lên chưa đúng."})
         if self.command == "POST" and name in STREAMS:
             return self.stream(lambda emit, stop: STREAMS[name](u, sv, m, q, body, emit, stop))
@@ -340,10 +351,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header(k, v)
         self.end_headers()
         try:
-            while not sub.gone:
-                out, head = {**live.next(sub), **head}, {}
-                room.seen_by = time.time()
-                self.wfile.write(b"data: " + json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n\n")
+            with self.hold(sub.cut):
+                while not sub.gone:
+                    out, head = {**live.next(sub), **head}, {}
+                    room.seen_by = time.time()
+                    self.wfile.write(b"data: " + json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n\n")
         except (OSError, ValueError):
             pass
         finally:
@@ -369,15 +381,16 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         threading.Thread(target=run, daemon=True).start()
         try:
-            while True:
-                try:
-                    e = events.get(timeout=2)
-                except queue.Empty:
-                    self.wfile.write(b"\n")   # nhịp giữ kết nối, nhờ đó biết trang còn mở không
-                    continue
-                if e is None:
-                    return
-                self.wfile.write(json.dumps(e, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n")
+            with self.hold(lambda: (stop.set(), events.put(None))):
+                while True:
+                    try:
+                        e = events.get(timeout=2)
+                    except queue.Empty:
+                        self.wfile.write(b"\n")   # nhịp giữ kết nối, nhờ đó biết trang còn mở không
+                        continue
+                    if e is None:
+                        return
+                    self.wfile.write(json.dumps(e, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n")
         finally:
             stop.set()
 
@@ -445,8 +458,14 @@ def main():
     ap = argparse.ArgumentParser(description=fmt.APP)
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-browser", action="store_true")
-    ap.add_argument("--desktop", action="store_true", help="chạy bên trong cửa sổ phần mềm")
+    ap.add_argument("--desktop", action="store_true", help="chạy bên trong cửa sổ phần mềm, stdin đóng thì tự thoát")
+    ap.add_argument("--server", action="store_true", help="bản web cho nhiều người, xem docs/trien-khai.md")
     a = ap.parse_args()
+    if a.server:
+        from cloud import serve
+        if a.desktop:
+            threading.Thread(target=follow_parent, daemon=True).start()
+        return serve.main()
     a.no_browser = a.no_browser or a.desktop
     show = lambda p: None if a.no_browser else webbrowser.open(f"http://127.0.0.1:{p}/")
     server = None
