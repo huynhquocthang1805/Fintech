@@ -29,15 +29,15 @@ export function stage(state, W) {
   const placed = [...ids.filter(k => state.done[k]).map(k => [k, place(state.done[k])]), ...(state.final ? [['truong-nhom', state.final.lean ?? CHAIR[state.final.call] ?? 0]] : [])].sort((a, b) => a[1] - b[1]).map(([k, v]) => {
     const x = Math.max(size, Math.min(W - size, W / 2 + v * (W / 2 - size)))
     let lane = 0
-    while (lanes[lane] != null && x - lanes[lane] < size + 22) lane++
+    while (lanes[lane] != null && x - lanes[lane] < size + 34) lane++
     lanes[lane] = x
-    return [k, { x, y: 172 - lane * (size + 24) - (k === 'truong-nhom' ? 9 : 0), v }]
+    return [k, { x, y: 172 - lane * (size + 34) - (k === 'truong-nhom' ? 9 : 0), v }]
   })
-  const at = Object.fromEntries(placed), high = Math.max(0, lanes.length - 1) * (size + 24) + (state.final ? 9 : 0), H = 286 + Math.max(0, high - 60), drop = H - 286
+  const at = Object.fromEntries(placed), high = Math.max(0, lanes.length - 1) * (size + 34) + (state.final ? 9 : 0), H = 286 + Math.max(0, high - 60), drop = H - 286
   const spotX = spot ? at[spot]?.x ?? (ids.includes(spot) ? seat(ids.indexOf(spot)) : W / 2) : W / 2, said = spot ? tail(state.live[spot] ?? state.words?.[spot]) : ''
   const name = k => (state.names[k] ?? state.sides?.[k])?.replace(/^Bot /, '')
   return html`<div class="meet" style="height:${H}px"><div class="mic ${spot ? '' : 'off'}" style="--x:${spotX.toFixed(0)}px">${spot ? html`<b>${name(spot)}</b> ${said || 'đang đọc số liệu…'}` : state.title}</div>
-    <div class="ruler" style="top:${172 + drop + size + 20}px"><span class="down">Tiêu cực</span><i></i><span class="up">Tích cực</span></div>
+    <div class="ruler" style="top:${172 + drop + size + 40}px"><span class="down">Tiêu cực</span><i></i><span class="up">Tích cực</span></div>
     ${[...ids, ...(state.names['truong-nhom'] ? ['truong-nhom'] : [])].map((k, i) => {
       const p = at[k], x = p ? p.x : k === 'truong-nhom' ? W / 2 : seat(i), y = p ? p.y + drop : k === 'truong-nhom' ? 74 : 74, chair = k === 'truong-nhom'
       if (chair && !p && !(state.live[k] != null)) return ''

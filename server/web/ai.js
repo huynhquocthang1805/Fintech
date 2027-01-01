@@ -22,8 +22,8 @@ export async function loadAi(force) {
   return S.ai
 }
 export const when = at => `${clock(at)} ngày ${dmy(at)}`
-const TONE = { good: ['up', 'Tích cực'], bad: ['down', 'Tiêu cực'], flat: ['', 'Trung lập'] }
-export const CALL = { buy: 'up', add: 'up', avoid: 'down', cut: 'down', exit: 'down', wait: '', keep: '' }
+const TONE = { good: ['optimistic', 'Tích cực'], bad: ['cautious', 'Tiêu cực'], flat: ['', 'Trung lập'] }
+export const CALL = { buy: 'optimistic', add: 'optimistic', avoid: 'cautious', cut: 'cautious', exit: 'cautious', wait: '', keep: '' }
 
 // Giữ nguyên thông báo từ dịch vụ, kể cả thời gian chờ và lý do tạm dừng.
 export const aiIssue = (message, kind) => {
@@ -113,14 +113,15 @@ export class Council {
   constructor(el, symbol) { this.el = el; this.symbol = symbol; this.last = null; this.names = null }
   get run() { return runs[`${S.m}.${S.book}.${this.symbol}`] }
   async load() {
+    slot(this.el, html`<p class="sub busy" role="status">Đang mở hội đồng bot</p>`)
     await loadAi().catch(() => {})
-    const r = await api('council', { q: { symbol: this.symbol } }).catch(() => null)
+    const r = await api('council', { q: { symbol: this.symbol } }).catch(e => { this.loadError = e.message })
     if (r) { this.last = r.last; this.names = r.names }
     this.draw()
     if (this.run?.on) this.run.show = () => this.draw()
   }
   async ask() {
-    if (!S.ai?.ready) return aiForm(() => { loadAi(true).then(() => this.draw()); this.ask() })
+    if (!S.ai?.ready) return aiForm(() => { this.draw(); if (S.ai?.ready) this.ask() })
     const key = `${S.m}.${S.book}.${this.symbol}`, ctl = new AbortController()
     const run = runs[key] = { on: true, step: 'Đang chuẩn bị', live: {}, done: {}, note: {}, waiting: {}, ctl, show: () => this.draw() }
     let due = 0
@@ -156,29 +157,30 @@ export class Council {
   draw() {
     if (!this.el.isConnected) return
     const run = this.run, last = this.last, names = run?.names ?? this.names ?? {}, on = run?.on, name = S.m === 'crypto' ? this.symbol.replace(/USDT$/, '') : this.symbol
-    const bar = html`<div class="bar"><h2>Hội đồng bot về ${name}</h2>${on ? html`<span class="sub busy" role="status">${Object.values(run.waiting)[0] || run.step}</span>` : last ? html`<span class="sub">${last.model}, ${when(last.at)}, lúc giá ${price(last.price)}</span>` : ''}
+    const bar = html`<div class="bar"><h2 class="section-title">${icon('bot')}Hội đồng bot về ${name}</h2>${on ? html`<span class="sub busy" role="status">${Object.values(run.waiting)[0] || run.step}</span>` : last ? html`<span class="sub">${when(last.at)}, lúc giá ${price(last.price)}</span>` : ''}
       <span class="end bar">${on ? html`<button class="slim" data-stop>Dừng</button>` : html`${last ? html`<button class="slim" data-replay>Chiếu lại cuộc họp</button><button class="slim" data-more>Hỏi thêm trợ lý</button>` : ''}<button class="${last ? 'slim' : 'primary'}" data-ask>${!S.ai?.ready ? 'Kết nối AI' : last ? 'Hỏi lại' : 'Hỏi hội đồng'}</button>`}</span></div>`
     let body
     if (on || run?.error) {
-      body = html`<div data-stage></div>${run.error ? html`<p class="err" style="margin-top:8px">${run.error}</p>` : ''}
+      body = html`<div data-stage></div>${run.error ? aiIssue(run.error, run.kind) : ''}
         <div class="voices">${Object.entries(names).map(([k, v]) => { const b = run.done[k], live = run.live[k]
           return b || live != null || run.note[k] ? html`<div class="voice"><b>${v}${b?.model ? html`<small>${b.model}</small>` : ''}</b><span>${b ? stance(b) : ''}</span>${b ? points(b) : html`<p class="live">${live ? live.replace(/^\W*(LẬP TRƯỜNG|ĐỘ CHẮC).*$/gmi, '').replace(/\*\*/g, '').trim() || '…' : run.note[k] ?? 'Đang đọc…'}</p>`}</div>` : '' })}</div>`
     } else if (last) {
       const f = last.final, lone = last.rule && ((f.call === 'buy' || f.call === 'add') !== (last.rule.key === 'buy')) && ['buy', 'add'].includes(f.call)
-      body = html`<div data-stage></div><p class="big ${CALL[f.call] ?? ''}" style="margin-top:10px">${last.call_name ?? 'Chưa chốt được'}${f.sure ? html` <span class="sub" style="font-weight:400">độ chắc ${f.sure}</span>` : ''}</p>
-        <p style="max-width:80ch">${inline(f.brief, f.odd)}</p>
+      body = html`<div class="verdict"><p class="big ${CALL[f.call] ?? ''}">${last.call_name ?? 'Chưa chốt được'}${f.sure ? html` <span class="sub" style="font-weight:400">độ chắc ${f.sure}</span>` : ''}</p>
+        <p>${inline(f.brief, f.odd)}</p>${last.model ? html`<small class="by-model">${last.model}</small>` : ''}</div>
+        ${last.names?.['phan-bien'] && !last.bots['phan-bien'] ? html`<p class="note missing-critic" role="status">Thiếu ý kiến phản biện. Trưởng nhóm đã kết luận dựa trên những bot trả lời được.</p>` : ''}
         ${lone ? html`<p class="note" style="margin-top:10px">Quy tắc của phần mềm chưa cho mua (${last.rule.label.toLowerCase()}, ${signed(last.rule.score)} điểm). Khi hội đồng và quy tắc lệch nhau thì nên đứng ngoài.</p>` : ''}
         <div class="chair">${[['Vì sao', f.why], ['Sai khi', f.wrong], ['Việc nên làm', f.do]].map(([t, l]) => l?.length ? html`<div><h3>${t}</h3><ul class="dots">${l.map(x => html`<li>${inline(x, f.odd)}</li>`)}</ul></div>` : '')}</div>
-        ${last.vote ? html`<div style="margin-top:16px"><h3>Ý kiến gộp ${last.vote.score > .25 ? 'nghiêng tích cực' : last.vote.score < -.25 ? 'nghiêng tiêu cực' : 'còn giằng co'}</h3><p class="score" style="grid-template-columns:110px auto;margin-top:4px">${lean(last.vote.score, 1)}<span class="sub">${signed(last.vote.score, 2)} trên thang −1 đến 1. Bot nói đúng nhiều hơn thì ý kiến nặng hơn.</span></p></div>` : ''}
+        <div data-stage></div>${last.vote ? html`<div class="combined"><h3>Ý kiến gộp ${last.vote.score > .25 ? 'nghiêng tích cực' : last.vote.score < -.25 ? 'nghiêng tiêu cực' : 'còn giằng co'}</h3><p class="score" style="grid-template-columns:110px auto;margin-top:4px">${lean(last.vote.score, 1)}<span class="sub">${signed(last.vote.score, 2)} trên thang −1 đến 1. Bot nói đúng nhiều hơn thì ý kiến nặng hơn.</span></p></div>` : ''}
         <div class="voices">${Object.entries(last.bots).sort((a, b) => Object.keys(last.names).indexOf(a[0]) - Object.keys(last.names).indexOf(b[0])).map(([k, b]) => { const t = last.vote?.bots?.[k]; return html`<div class="voice"><div><b>${last.names[k]}</b>${b.model ? html`<small style="display:block">${b.model}</small>` : ''}${t ? html`<small style="display:block">đúng ${pct(t.right, 0)} trong ${num(t.n)} lần, nặng ×${num(t.w, 1)}</small>` : ''}</div><span>${stance(b)}</span>${points(b)}</div>` })}</div>
         <p class="sub" style="margin-top:8px">${[f, ...Object.values(last.bots)].some(b => b.odd?.length) ? 'Số gạch chân chấm không có trong dữ liệu bot được xem, đừng dựa vào. ' : ''}Bot có thể sai. Giá vào, dừng lỗ và khối lượng ở cột bên lấy từ quy tắc, không lấy từ AI.</p>`
     } else {
-      body = html`<div data-stage></div><p class="sub" style="margin-top:6px;max-width:80ch">${S.ai?.ready ? 'Sáu bot đọc kỹ thuật, nến và dòng tiền, doanh nghiệp, tin tức, vĩ mô và rủi ro. Một bot chuyên bắt lỗi. Trưởng nhóm nghe hết rồi chốt nên làm gì.' : 'Kết nối một AI để bảy bot phân tích mã này từ bảy góc rồi trưởng nhóm chốt lại. Có lựa chọn miễn phí.'}</p>`
+      body = html`${this.loadError ? aiIssue(this.loadError) : ''}<div data-stage></div><p class="sub" style="margin-top:6px;max-width:80ch">${S.ai?.ready ? 'Sáu bot đọc kỹ thuật, nến và dòng tiền, doanh nghiệp, tin tức, vĩ mô và rủi ro. Một bot chuyên bắt lỗi. Trưởng nhóm nghe hết rồi chốt nên làm gì.' : 'Kết nối một AI để bảy bot phân tích mã này từ bảy góc rồi trưởng nhóm chốt lại. Có lựa chọn miễn phí.'}</p>`
     }
     pane(this.el, bar, body)
     this.meet(on || run?.error ? { names, live: on ? run.live : {}, done: run.done, final: null, title: on ? run.step : 'Cuộc họp bị ngắt giữa chừng.' } : last ? { names: last.names, live: {}, done: last.bots, final: last.final, title: `Trưởng nhóm chốt: ${last.call_name ?? 'chưa rõ'}` } : { names, live: {}, done: {}, final: null, title: S.ai?.ready ? 'Phòng họp đang trống. Bấm Hỏi hội đồng để các bot vào việc.' : 'Các bot đang chờ. Kết nối AI để bắt đầu cuộc họp.' })
     const at = (k, f) => { const b = $(`[data-${k}]`, this.el); if (b) b.onclick = f }
-    at('replay', () => { const el = $('[data-stage]', this.el), mine = this.playing = {}; el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); replay(el, this.last, () => this.playing === mine && el.isConnected).finally(() => { if (this.playing === mine) this.playing = null }) })
+    at('replay', () => { const el = $('[data-stage]', this.el), mine = this.playing = {}; el.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); replay(el, this.last, () => this.playing === mine && el.isConnected).finally(() => { if (this.playing === mine) this.playing = null }) })
     at('ask', () => { this.playing = null; this.ask() })
     at('stop', () => run.ctl.abort())
     at('more', () => { S.draft = `Giải thích kỹ hơn kết luận của hội đồng về ${name}, và cho tôi biết nên làm gì tiếp.`; location.hash = 'bot' })
@@ -202,14 +204,14 @@ export class Machine {
     const d = this.d, r = d.row, t = d.profile?.tested
     if (!d.ready) return slot(this.el, html`<h2>Bot học máy</h2><p class="sub" style="margin-top:6px">Thiếu file mô hình nên phần này chưa chạy được.</p>`)
     const status = d.busy ? html`<span class="sub busy">${d.step}</span>` : d.error ? html`<span class="sub">${d.error}</span>` : ''
-    if (!r) return slot(this.el, html`<div class="bar"><h2>Bot học máy</h2>${status}</div><p class="sub" style="margin-top:6px">${d.out ?? (d.busy ? 'Lần đầu trong ngày phải lấy giá hàng trăm mã để so với nhau, mất chừng một phút.' : 'Chưa có điểm cho mã này.')}</p>`)
+    if (!r) return slot(this.el, html`<div class="bar"><h2 class="section-title">${icon('phan-tich')}Bot học máy</h2>${status}</div><p class="sub" style="margin-top:6px">${d.out ?? (d.busy ? 'Lần đầu trong ngày phải lấy giá hàng trăm mã để so với nhau, mất chừng một phút.' : 'Chưa có điểm cho mã này.')}</p>`)
     const at = 1 - (r.rank - .5) / d.n, best = Math.max(...r.why.map(w => Math.abs(w.value)), .01)
-    slot(this.el, html`<div class="bar"><h2>Bot học máy</h2>${status}</div>
+    slot(this.el, html`<div class="bar"><h2 class="section-title">${icon('phan-tich')}Bot học máy</h2>${status}</div>
       <p class="big" style="margin-top:6px">Hạng ${num(r.rank)} trên ${num(d.n)} mã</p>
       <div class="meter" role="img" aria-label="Cao hơn ${pct(at, 0)} số mã"><i style="left:${at * 100}%"></i></div><div class="ends"><span>Yếu nhất</span><span>Mạnh nhất</span></div>
       <p style="margin-top:10px">Các mã từng được xếp ở nhóm này hơn mức trung bình thị trường sau ${d.horizon} phiên trong <b>${pct(r.prob, 0)}</b> số lần, một mã bất kỳ là ${pct(d.profile.base, 0)}. Chênh trung bình <b class="${dir(r.edge)}">${spct(r.edge)}</b>.</p>
       <p style="margin-top:6px">Giá sau ${d.horizon} phiên, cứ 10 lần thì khoảng 8 lần nằm trong <b class="nowrap">${price(r.low)} đến ${price(r.high)}</b>.</p>
-      <h3 style="margin-top:16px">Điều gì kéo điểm lên, xuống</h3><ul class="parts" style="margin-top:4px">${r.why.map(w => html`<li><b>${w.name}</b><span class="div ${dir(w.value)}"><i style="${w.value >= 0 ? 'left:50%' : 'right:50%'};width:${Math.abs(w.value) / best * 50}%"></i></span><span></span><p>${w.text}</p></li>`)}</ul>
+      <h3 style="margin-top:16px">Điều gì kéo điểm lên, xuống</h3><ul class="parts" style="margin-top:4px">${r.why.map(w => html`<li><b>${w.name}</b><span class="div factor" aria-label="${w.value >= 0 ? 'Kéo lên' : 'Kéo xuống'}" role="img"><i style="${w.value >= 0 ? 'left:50%' : 'right:50%'};width:${Math.abs(w.value) / best * 50}%"></i></span><span></span><p>${w.text}</p></li>`)}</ul>
       <p class="sub">Gộp transformer đọc nến và nhiều loại cây, học từ giá thật của hơn 6.800 cổ phiếu Trung Quốc và Việt Nam, chấm mọi mã giao dịch từ 1 tỷ đồng mỗi phiên. Thử trên các năm chưa từng thấy (${t.from} đến ${t.to}): mua đều 10 mã đứng đầu lãi ${pct(t.top.year, 0)} mỗi năm sau phí, mua đều mọi mã lãi ${pct(t.all.year, 0)}. Một mã riêng lẻ thì may rủi hơn nhiều. Tính tới hết phiên ${dmy(d.day)}. <a href="#bot">Xem kết quả kiểm chứng</a></p>`)
   }
 }
@@ -223,7 +225,7 @@ export async function peers(el, symbol) {
   const me = d.rows.find(r => r.symbol === symbol), at = k => { const x = d.place?.[k]; return x ? `cao hơn ${num(x[0])} trên ${num(x[1] - 1)} mã` : '' }, has = v => v != null
   const fair = [['pe', 'P/E'], ['pb', 'P/B']].filter(([k]) => d.fair?.[k])
   if (!me) return
-  slot(el, html`<div class="cell" style="padding-bottom:4px"><h2>So với cùng ngành</h2>${d.title ? html`<p class="big ${{ good: 'up', bad: 'down' }[d.call] ?? ''}" style="margin-top:4px">${d.title}</p>` : ''}
+  slot(el, html`<div class="cell" style="padding-bottom:4px"><h2 class="section-title">${icon('swap')}So với cùng ngành</h2>${d.title ? html`<p class="big" style="margin-top:4px">${d.title}</p>` : ''}
       <p style="margin-top:2px;max-width:85ch">Ngành ${d.group}, so với ${num(d.n - 1)} mã lớn nhất.${fair.length ? ` Nếu được định giá bằng mức giữa của ngành thì ${symbol} vào khoảng ${fair.map(([k, n]) => `${price(d.fair[k])} theo ${n}`).join(', ')}, giá đang là ${price(d.price)}.` : ''} Rẻ hơn ngành thường có lý do, nên đọc cùng ROE và tăng trưởng.</p>
       <table class="cmp" style="margin-top:10px"><thead><tr><th>Chỉ số</th><th>${symbol}</th><th>Mức giữa ngành</th><th class="l">Vị trí</th></tr></thead><tbody>${RATIO.filter(([k]) => has(me[k]) || has(d.mid[k])).map(([k, n, why, f]) => html`<tr><td title="${why}">${n}</td><td><b>${has(me[k]) ? f(me[k]) : '–'}</b></td><td>${has(d.mid[k]) ? f(d.mid[k]) : '–'}</td><td class="l sub">${at(k)}</td></tr>`)}</tbody></table></div>
     <details class="fold cell" style="padding-top:0"><summary>Xem từng mã trong ngành</summary><div class="scroll"><table><thead><tr><th>Mã</th><th>Vốn hóa, tỷ</th>${RATIO.map(([, n, why]) => html`<th title="${why}">${n}</th>`)}<th>60 phiên</th></tr></thead><tbody>${d.rows.map(r => html`<tr><td>${r.symbol === symbol ? html`<b>${r.symbol}</b>` : link(r.symbol)}</td><td>${num(r.cap / 1e9)}</td>${RATIO.map(([k, , , f]) => html`<td>${has(r[k]) ? f(r[k]) : ''}</td>`)}<td class="${dir(r.r60)}">${has(r.r60) ? spct(r.r60, 0) : ''}</td></tr>`)}</tbody></table></div></details>`)
@@ -232,8 +234,8 @@ export async function peers(el, symbol) {
 export async function newsList(el, symbol) {
   const l = await api('news', { q: { symbol } }).catch(() => null)
   if (!el.isConnected) return
-  slot(el, html`<h2>Tin gần đây</h2>${!l ? html`<p class="sub" style="margin-top:6px">Chưa lấy được tin.</p>` : !l.length ? html`<p class="sub" style="margin-top:6px">Không thấy tin nào nhắc tới mã này.</p>`
+  slot(el, html`<h2 class="section-title">${icon('tin-tuc')}Tin gần đây</h2>${!l ? html`<p class="sub" style="margin-top:6px">Chưa lấy được tin.</p>` : !l.length ? html`<p class="sub" style="margin-top:6px">Không thấy tin nào nhắc tới mã này.</p>`
     : html`<ul class="news" style="margin-top:4px">${l.slice(0, 8).map(story)}</ul>`}`)
 }
-export const story = x => html`<li>${/^https:\/\//.test(x.url) ? html`<a href="${x.url}" target="_blank" rel="noopener">${x.title}</a>` : x.title}<small>${x.source}, ${dmy(x.at)}${x.count > 1 ? `, ${x.count} bài cùng chuyện` : ''}${x.label && x.label !== 'flat' ? html`, <span class="${x.label === 'good' ? 'up' : 'down'}">${x.label === 'good' ? 'tin tốt' : 'tin xấu'}</span>` : ''}</small></li>`
+export const story = x => html`<li>${/^https:\/\//.test(x.url) ? html`<a href="${x.url}" target="_blank" rel="noopener">${x.title}</a>` : x.title}<small>${x.source}, ${dmy(x.at)}${x.count > 1 ? `, ${x.count} bài cùng chuyện` : ''}${x.label && x.label !== 'flat' ? html`, <span class="${x.label === 'good' ? 'optimistic' : 'cautious'}">${x.label === 'good' ? 'tin tốt' : 'tin xấu'}</span>` : ''}</small></li>`
 

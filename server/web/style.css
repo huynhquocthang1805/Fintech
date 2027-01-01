@@ -2026,3 +2026,55 @@ tr.grand .how{font-weight:400}
 .bot-page [data-daily]>.bar>h2{flex:1 1 178px}
 .bot-page [data-daily]>.bar>svg{flex:none}
 .bot-page .chat .ask textarea{line-height:1.4}
+
+/* Hội đồng và phòng họp. Ý kiến không mang màu của biến động giá. */
+:is([data-council],.forum,.bot-page,[data-note],.ai-notice,.ai-connect){overflow-wrap:anywhere}
+:is([data-council],.forum,[data-note]) [data-top] .bar{row-gap:10px}
+:is([data-council],.forum) [data-top] .end button{white-space:normal}
+.verdict{margin-top:16px;border-radius:var(--radius);background:var(--raise);padding:14px var(--pad)}
+.verdict p{max-width:80ch}
+.verdict .big{margin-bottom:4px}
+.by-model,.voice small{display:block;font-weight:450;font-size:var(--small);color:var(--ink2);overflow-wrap:anywhere;margin-top:4px}
+.missing-critic{margin-top:12px;font-weight:600}
+.optimistic,.cautious{font-weight:650}
+.optimistic,.bot.m-good,.meet .ruler .up{color:var(--accent)}
+.cautious,.bot.m-bad,.meet .ruler .down{color:var(--ink2)}
+[data-council] .chair h3,.parts .factor,.combined .div i{color:var(--accent)}
+[data-council] .chair{gap:12px;padding-block:4px}
+.combined{margin-top:16px}
+.combined .score{white-space:normal}
+.voices{margin-top:18px}
+.voice{grid-template-columns:minmax(115px,21%) minmax(98px,17%) minmax(0,1fr);line-height:1.5}
+.voice .live{overflow-wrap:anywhere}
+[data-stage]{container-type:inline-size}
+.meet{border-radius:var(--radius)}
+.meet .seat small{max-width:78px;white-space:normal}
+.meet .mic{font-size:14px;line-height:1.4;border-radius:var(--radius);overflow-wrap:anywhere}
+.meet .ruler i{height:5px;border-radius:5px;background:linear-gradient(90deg,var(--ink2),var(--edge) 47% 53%,var(--accent))}
+.meet .mic.off{font-size:15px}
+@container (max-width:680px){
+  .meet{height:auto!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px}
+  .meet .ruler{display:none}
+  .meet .mic{grid-column:1/-1;margin:0;display:block;min-height:0;padding:7px 8px}
+  .meet .seat{position:static;width:auto;transform:none!important;flex-direction:row;gap:6px;padding:4px;border-radius:6px}
+  .meet .seat.spot{background:var(--tint)}
+  .meet .seat svg{width:28px;height:28px}
+  .meet .seat small{max-width:none;text-align:start;overflow-wrap:anywhere}
+}
+[data-ml] .meter{height:7px;border-radius:6px;margin-top:16px;background:linear-gradient(90deg,var(--raise),var(--edge))}
+[data-ml] .meter i{height:15px;border-radius:2px;background:var(--accent)}
+[data-ml] .parts{padding-block:6px}
+[data-peers] .cmp td:first-child{font-weight:600}
+@media(max-width:760px){
+  .voice{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 12px}
+  .voice>:last-child{grid-column:1/-1}
+  .voice>span{text-align:right}
+  .combined .score{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+  .combined .div{width:110px}
+  :is([data-council],.forum) [data-top] .end{margin-left:0}
+  :is([data-council],.forum,[data-note]) [data-top] button{min-height:42px;font-size:13px}
+  [data-council] [data-top] .end:has([data-more]){display:grid;grid-template-columns:1fr 1fr;width:100%}
+  [data-council] [data-ask]:not(:only-child){grid-column:1/-1;background:var(--tint);color:var(--accent);border-color:transparent}
+  [data-ml] .parts li{grid-template-columns:minmax(0,1fr) 76px 0;gap:4px}
+  [data-peers] .cmp{display:block;overflow-x:auto}
+}
