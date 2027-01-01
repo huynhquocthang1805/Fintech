@@ -1,13 +1,13 @@
 // Kết nối AI, khung hội đồng bot và khung bot học máy ở trang Phân tích.
-import { $, $$, AWAY, S, api, attempt, clock, dir, dmy, flow, html, inline, lean, link, num, pane, pct, price, signed, slot, spct, toast } from './lib.js'
+import { $, $$, AWAY, S, api, attempt, clock, dir, dmy, flow, html, icon, inline, lean, link, num, pane, pct, price, signed, slot, spct, toast } from './lib.js'
 import { dialog, fail, head } from './forms.js'
 import { replay, stage } from './meet.js'
 
 export function upgradeNotice(a) {
   const dlg = $('#dlg')
   if (AWAY || !a?.upgradeNotice || !dlg || dlg.open) return
-  dialog(html`<form>${head('Thay đổi cách dùng AI sau nâng cấp')}
-    <p>T - Trading tự chọn mô hình và có thể dùng dịch vụ thứ hai để phản biện. ${a.sharing}</p>
+  dialog(html`<form class="ai-notice">${head('Thay đổi cách dùng AI sau nâng cấp')}
+    <p class="ai-plan">T - Trading tự chọn mô hình và có thể dùng dịch vụ thứ hai để phản biện. ${a.sharing}</p>
     <p class="sub">Bạn có thể ngắt dịch vụ trong Cài đặt. Khi dùng Ollama, chỉ khi bạn cho phép thì bot phản biện mới gửi dữ liệu ra ngoài.</p>
     <footer><button type="button" class="primary" data-close>Đã hiểu</button></footer></form>`)
   dlg.addEventListener('close', () => attempt(async () => {
@@ -25,6 +25,12 @@ export const when = at => `${clock(at)} ngày ${dmy(at)}`
 const TONE = { good: ['up', 'Tích cực'], bad: ['down', 'Tiêu cực'], flat: ['', 'Trung lập'] }
 export const CALL = { buy: 'up', add: 'up', avoid: 'down', cut: 'down', exit: 'down', wait: '', keep: '' }
 
+// Giữ nguyên thông báo từ dịch vụ, kể cả thời gian chờ và lý do tạm dừng.
+export const aiIssue = (message, kind) => {
+  const title = { key: 'Kiểm tra khóa và quyền truy cập', quota: 'Đã hết hạn mức', busy: 'Dịch vụ đang bận', net: 'Mất kết nối' }[kind]
+  return html`<div class="ai-issue" role="alert">${icon('warn')}<div>${title ? html`<b>${title}</b>` : ''}${message}</div></div>`
+}
+
 // ---------- hộp thoại kết nối ----------
 export async function aiForm(done = () => {}) {
   if (AWAY) return toast('Kết nối AI ở trên máy tính. Nối xong thì điện thoại dùng được luôn.')
@@ -33,55 +39,69 @@ export async function aiForm(done = () => {}) {
   const local = a.providers.some(p => p.id === 'ollama')
   let found = null, pick = a.ready ? a.provider : a.providers[0]?.id
   if (!pick) return toast('Chưa có dịch vụ AI khả dụng.')
-  const form = dialog(html`<form method="dialog" novalidate>${head('Kết nối AI cho các bot')}
+  const form = dialog(html`<form method="dialog" class="ai-connect" novalidate>${head('Kết nối AI cho các bot')}
     <p class="sub">T - Trading tự chọn mô hình theo từng việc. Dịch vụ chính nhận câu hỏi và số liệu danh mục. Khi nối thêm dịch vụ, bot phản biện có thể gửi dữ liệu và ý kiến hội đồng sang hãng khác. ${local ? 'Khi Ollama là dịch vụ chính, phản biện ở trên máy trừ khi bạn bật chia sẻ.' : ''}</p>
     <div class="providers" role="radiogroup" aria-label="Dịch vụ AI" data-list></div>
-    <div class="fields" data-fields></div><p class="sub" data-plan></p><div data-sharing></div>
-    <p class="err" role="alert"></p>
+    <p class="sub" data-provider-note></p><div class="fields" data-fields></div><p class="ai-plan" data-plan></p><div data-sharing></div>
+    <div class="err"></div>
     <footer><button type="button" class="quiet start" data-forget>Ngắt kết nối</button><button type="button" class="quiet" data-close>Đóng</button><button class="primary" data-go>Kết nối</button></footer></form>`)
   const f = form.elements
   const spec = () => a.providers.find(p => p.id === pick), joined = id => id in a.conn
-  function draw() {
+  function draw(focus = document.activeElement?.dataset.share) {
     const p = spec()
-    $('[data-list]', form).innerHTML = html`${a.providers.map(x => html`<label><input type="radio" name="provider" value="${x.id}" ${x.id === pick ? html`checked` : ''}><span style="margin:0"><b>${x.name}</b>${a.ready && a.provider === x.id ? html` <small style="display:inline">dịch vụ chính</small>` : joined(x.id) ? html` <small style="display:inline">đã kết nối</small>` : ''}
-      <small>${x.note}${x.id === 'ollama' && found ? found.ok ? ` Đã thấy trên máy bạn: ${found.models.slice(0, 3).map(m => m.name).join(', ')}${found.models.length > 3 ? '…' : ''}.` : found.kind === 'model' ? ' ' + found.error : ' Chưa thấy Ollama đang chạy.' : ''}</small></span></label>`)}`
+    slot($('[data-list]', form), html`${a.providers.map(x => html`<label><input type="radio" name="provider" value="${x.id}" ${x.id === pick ? html`checked` : ''}>
+      <span><b>${x.name}</b>${a.ready && a.provider === x.id ? html`<small>Dịch vụ chính</small>` : joined(x.id) ? html`<small>Đã kết nối</small>` : ''}</span></label>`)}`)
+    $('[data-provider-note]', form).textContent = p.note + (p.id !== 'ollama' ? '' : !found ? ' Đang tìm Ollama…' : found.ok ? ` Đã thấy trên máy bạn: ${found.models.slice(0, 3).map(m => m.name).join(', ')}${found.models.length > 3 ? '…' : ''}.` : found.kind === 'model' ? ' ' + found.error : ' Chưa thấy Ollama đang chạy.')
     $('[data-fields]', form).innerHTML = html`${pick === 'other' ? html`<label class="full"><span>Địa chỉ dịch vụ</span><input name="base" value="${a.provider === 'other' ? a.base : ''}" placeholder="http://127.0.0.1:1234/v1" autocomplete="off" spellcheck="false"></label>` : ''}
-      ${p.key ? html`<label class="full"><span>Khóa API${p.link ? html`, <a href="${p.link}" target="_blank" rel="noopener">lấy khóa ở đây</a>` : ''}</span><input name="key" type="password" autocomplete="off" spellcheck="false" placeholder="${p.saved ? 'Đã lưu trên máy này. Để trống nếu không đổi.' : pick === 'other' ? 'Để trống nếu dịch vụ không cần khóa' : 'Dán khóa vào đây'}"></label><p class="sub full">Một hội đồng đủ tám bot cần tám câu trả lời. Số token phụ thuộc cả phần suy luận. Số đã dùng trong ngày xem ở Cài đặt.</p>`
+      ${p.key ? html`<label class="full"><span>Khóa API${p.link ? html`, <a href="${p.link}" target="_blank" rel="noopener">lấy khóa ở đây</a>` : ''}</span><input name="key" type="password" autocomplete="off" spellcheck="false" placeholder="${p.saved ? 'Đã lưu khóa trên máy' : 'Dán khóa vào đây'}">${p.saved || pick === 'other' ? html`<small>${p.saved ? 'Để trống nếu không đổi khóa.' : 'Để trống nếu dịch vụ không cần khóa.'}</small>` : ''}</label><p class="sub full">Một hội đồng đủ tám bot cần tám câu trả lời. Số token phụ thuộc cả phần suy luận. Số đã dùng trong ngày xem ở Cài đặt.</p>`
         : html`<p class="sub full">${found?.ok ? '' : html`Chưa có Ollama thì <a href="${p.link}" target="_blank" rel="noopener">tải ở đây</a>, cài xong mở lên rồi quay lại.`}</p>`}
       `
     $('[data-plan]', form).textContent = a.summary || ''
     $('[data-sharing]', form).innerHTML = a.provider !== 'ollama' ? '' : html`${a.providers.filter(x => x.id !== 'ollama' && joined(x.id)).map(x => html`
       <label class="switch"><input type="checkbox" data-share="${x.id}" ${a.ollamaShare === x.id ? html`checked` : ''}>
       <span>Cho phép gửi vị thế của mã và ý kiến hội đồng đến ${x.name} để phản biện</span></label>`)}`
-    for (const box of $$('[data-share]', form)) box.onchange = async () => {
-      box.disabled = true
+    const switches = $$('[data-share]', form)
+    switches.find(b => b.dataset.share === focus)?.focus({ preventScroll: true })
+    for (const box of switches) box.onchange = async () => {
+      for (const b of switches) b.disabled = true
+      fail(form, '')
       try {
         await api('ai/critic', { body: { provider: box.checked ? 'allow:' + box.dataset.share : 'local-only' } })
         Object.assign(a, await loadAi(true))
         done()
       } catch (e) { fail(form, e.message) }
-      draw()
+      draw(box.dataset.share)
     }
     $('[data-forget]', form).hidden = !p.saved && !joined(pick)
     $('[data-go]', form).textContent = a.ready && pick === a.provider ? 'Lưu' : joined(pick) ? 'Dùng dịch vụ này' : 'Kết nối'
     for (const r of $$('[name=provider]', form)) r.onchange = () => { pick = r.value; fail(form, ''); draw() }
   }
   draw()
-  if (local) api('ai/detect').then(r => { found = r; if (pick === 'ollama') draw() }).catch(() => {})
+  if (local) api('ai/detect').catch(() => ({ ok: false })).then(r => { found = r; if (pick === 'ollama') draw() })
   $('[data-forget]', form).onclick = () => attempt(async () => { await api('ai/forget', { body: { provider: pick } }); Object.assign(a, await loadAi(true)); draw(); toast(`Đã ngắt ${spec().name} và xóa khóa.`); done() })
   form.onsubmit = async e => {
     e.preventDefault()
     const btn = $('[data-go]', form), text = btn.textContent
-    btn.disabled = true
-    btn.textContent = 'Đang thử…'
+    const controls = $$('[name=provider],[data-share],[data-forget],[data-go],[name=key],[name=base]', form)
+    for (const c of controls) c.disabled = true
+    form.setAttribute('aria-busy', 'true')
+    btn.textContent = 'Đang kết nối…'
     fail(form, '')
     try {
       const r = await api('ai/connect', { body: { provider: pick, key: f.key?.value, base: f.base?.value } })
       Object.assign(a, await loadAi(true))
       toast(`Đã kết nối ${spec().name}. ${a.summary}.${r.tools ? '' : ' Trợ lý chưa thể tra cứu bằng công cụ.'}`)
-      $('#dlg').close()
+      if (form.isConnected) $('#dlg').close()
       done()
-    } catch (x) { fail(form, x.message); btn.disabled = false; btn.textContent = text }
+    } catch (x) {
+      const err = $('.err', form)
+      err.innerHTML = aiIssue(x.message, x.kind)
+      err.scrollIntoView({ block: 'center' })
+    } finally {
+      form.removeAttribute('aria-busy')
+      for (const c of controls) c.disabled = false
+      btn.textContent = text
+    }
   }
 }
 
