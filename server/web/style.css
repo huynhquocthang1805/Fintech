@@ -1687,6 +1687,9 @@ tr.grand .how{font-weight:400}
 
 /* Luyện tập dùng giá thật, lệnh và vốn tách khỏi sổ thật. */
 .practice.begin{align-items:center}
+@media(min-width:1181px){
+  .practice.begin{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:24px}
+}
 .practice .start li{display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start}
 .practice .start .glyph{width:32px;height:32px;color:var(--accent);background:var(--tint);border-radius:var(--radius);padding:6px}
 .practice [data-paper]{gap:8px;min-height:44px}
