@@ -51,7 +51,7 @@ export const bot = {
   paint() {},
   link() {
     const a = S.ai, u = a?.used
-    slot($('[data-model]'), a?.ready ? html`${a.model}` : '')
+    slot($('[data-model]'), a?.ready ? html`${a.plan?.chat || a.model}` : '')
     const b = $('[data-setup]')
     if (b) { b.textContent = a?.ready ? 'Đổi AI' : 'Kết nối AI'; b.title = u ? `Hôm nay đã dùng ${num(u.in + u.out)} token trong ${num(u.calls)} lần gọi` : '' }
     this.drawChat()
@@ -205,7 +205,7 @@ export const bot = {
     const el = $('[data-log]')
     if (!el) return
     const near = el.scrollHeight - el.scrollTop - el.clientHeight < 80, run = chat.run
-    slot(el, html`${chat.log.map(m => m.role === 'user' ? html`<div class="me">${m.text}</div>` : html`<div class="bot">${rich(m.text, m.odd)}${m.used?.length || m.odd?.length ? html`<small>${m.used?.length ? `Đã xem: ${m.used.map(base).join(', ')}.` : ''}${m.odd?.length ? ' Số gạch chân chấm không có trong dữ liệu, đừng dựa vào.' : ''}</small>` : ''}</div>`)}
+    slot(el, html`${chat.log.map(m => m.role === 'user' ? html`<div class="me">${m.text}</div>` : html`<div class="bot">${rich(m.text, m.odd)}${m.model ? html`<small>${m.model}</small>` : ''}${m.used?.length || m.odd?.length ? html`<small>${m.used?.length ? `Đã xem: ${m.used.map(base).join(', ')}.` : ''}${m.odd?.length ? ' Số gạch chân chấm không có trong dữ liệu, đừng dựa vào.' : ''}</small>` : ''}</div>`)}
       ${run ? html`<div class="bot">${rich(run.text)}<small class="busy">${run.step}</small></div>` : ''}${chat.error ? html`<p class="err">${chat.error}</p>` : ''}
       ${!chat.log.length && !run ? html`<p class="sub">${S.ai?.ready ? 'Trợ lý đọc được danh mục, danh sách theo dõi, bảng học máy, tin tức và vĩ mô. Nó không đặt lệnh và không sửa sổ của bạn.' : 'Kết nối một AI để hỏi đáp về mã, danh mục và cách đầu tư. Có lựa chọn miễn phí.'}</p>` : ''}`)
     if (near || run) el.scrollTop = el.scrollHeight
@@ -232,7 +232,7 @@ export const bot = {
         if (e.k === 'tool') run.step = `Đang xem ${e.t}`
         if (e.k === 'wait') run.step = `Đợi ${e.s} giây vì dịch vụ AI giới hạn`
         if (e.k === 'text') { run.text += e.t; run.step = 'Đang viết' }
-        if (e.k === 'done') chat.log.push({ role: 'assistant', text: e.text, used: e.used, odd: e.odd })
+        if (e.k === 'done') chat.log.push({ role: 'assistant', text: e.text, used: e.used, odd: e.odd, model: e.model })
         cancelAnimationFrame(due)
         due = requestAnimationFrame(() => this.drawChat())
       }
