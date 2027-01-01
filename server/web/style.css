@@ -122,6 +122,7 @@ header.side{--focus:#a2c6ff;position:sticky;top:0;height:100dvh;display:flex;fle
 [data-book=paper] header.side{background:#303050}
 [data-book=paper] #notice .paper{background:#483e7d;color:white;font-weight:600}
 [data-book=paper] #notice .paper button:hover{background:#564b91}
+[data-book=paper] #notice .paper button:focus-visible{outline-color:white}
 
 /* bảng ô kẻ, không khung thẻ */
 .cell{padding:20px var(--pad)}
@@ -805,6 +806,8 @@ th[data-term] button{text-decoration:inherit}
       & > label:first-child,& > label.date-field{grid-column:1/-1}
     }
   }
+  /* Nạp và rút tiền không có ô mã, hai ô còn lại dàn hết bề ngang. */
+  .order-form .order-fields:has(>label:first-child[hidden])>label{grid-column:1/-1}
   .order-fields input:not([type=radio]){padding-inline:8px;min-height:44px}
   .order-fields .date-field input[type=datetime-local]{padding-inline:6px;font-stretch:92%;font-size:16px}
   .order-fields .quick{gap:4px;justify-content:space-between;margin:0}
@@ -1822,6 +1825,7 @@ tr.grand .how{font-weight:400}
   .strategy .cond [data-cond]{width:100%;grid-column:1/-1}
   .strategy .cond [data-less]{width:42px;min-height:42px;grid-column:2}
   .strategy [data-go] button{flex:1;white-space:normal;min-height:44px}
+  .strategy [data-go] .sub{flex-basis:100%}
 }
 
 .learning .path{border-top:1px solid var(--line);border-radius:0 0 var(--card-radius) var(--card-radius);overflow:hidden}

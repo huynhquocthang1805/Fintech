@@ -102,8 +102,8 @@ export function txForm(seed = {}) {
       for (const el of planFields) el.value = ''
       planFields.clear()
     }
-    if (asked && filledPrice) {
-      if (f.price.value === filledPrice) f.price.value = ''
+    if (asked && (paper || filledPrice)) {
+      if (paper || f.price.value === filledPrice) f.price.value = ''
       filledPrice = ''
     }
     asked = s
@@ -230,7 +230,7 @@ export function paperForm(again = false) {
   const form = dialog(html`<form class="paper-form" novalidate>${head(again ? 'Mở lượt luyện tập mới' : 'Mở tài khoản luyện tập')}
     <p class="book-name">${icon('luyen-tap')} Tiền ảo · ${vn ? 'Cổ phiếu' : 'Crypto'}</p>
     <p>${again ? 'Lượt đang có được cất lại, vẫn xem được ở trang Lịch sử. Lệnh đang chờ sẽ bị hủy. Sổ thật không bị ảnh hưởng.' : 'Đặt đúng số vốn thật bạn định dùng. Tập với một tỷ rồi chơi thật với hai mươi triệu thì bài học không còn giống nhau.'}</p>
-    <label><span>Số tiền ảo ${vn ? '(đồng)' : '(USDT)'}</span><input name="amount" inputmode="decimal" autocomplete="off" autofocus value="${vn ? '50.000.000' : '2.000'}"></label>
+    <label><span>Số tiền ảo ${vn ? '(đồng)' : '(USDT)'}</span><input name="amount" inputmode="decimal" autocomplete="off" autofocus value="${vn ? '50.000.000' : '2000'}"></label>
     <p class="err" role="alert"></p>
     <footer><button type="button" class="quiet" data-close>Hủy</button><button class="primary">${again ? 'Mở lượt mới' : 'Mở tài khoản'}</button></footer></form>`)
   form.onsubmit = async e => {
