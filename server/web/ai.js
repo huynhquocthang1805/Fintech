@@ -3,7 +3,24 @@ import { $, $$, AWAY, S, api, attempt, clock, dir, dmy, flow, html, inline, lean
 import { dialog, fail, head } from './forms.js'
 import { replay, stage } from './meet.js'
 
-export const loadAi = async force => S.ai && !force ? S.ai : S.ai = await api('ai')
+export function upgradeNotice(a) {
+  const dlg = $('#dlg')
+  if (AWAY || !a?.upgradeNotice || !dlg || dlg.open) return
+  dialog(html`<form>${head('Thay đổi cách dùng AI sau nâng cấp')}
+    <p>T - Trading tự chọn mô hình và có thể dùng dịch vụ thứ hai để phản biện. ${a.sharing}</p>
+    <p class="sub">Bạn có thể ngắt dịch vụ trong Cài đặt. Khi dùng Ollama, chỉ khi bạn cho phép thì bot phản biện mới gửi dữ liệu ra ngoài.</p>
+    <footer><button type="button" class="primary" data-close>Đã hiểu</button></footer></form>`)
+  dlg.addEventListener('close', () => attempt(async () => {
+    await api('ai/critic', { body: { provider: 'dismiss-notice' } })
+    a.upgradeNotice = false
+  }), { once: true })
+}
+
+export async function loadAi(force) {
+  if (!S.ai || force) S.ai = await api('ai')
+  if (!force) upgradeNotice(S.ai)
+  return S.ai
+}
 export const when = at => `${clock(at)} ngày ${dmy(at)}`
 const TONE = { good: ['up', 'Tích cực'], bad: ['down', 'Tiêu cực'], flat: ['', 'Trung lập'] }
 export const CALL = { buy: 'up', add: 'up', avoid: 'down', cut: 'down', exit: 'down', wait: '', keep: '' }
@@ -17,9 +34,9 @@ export async function aiForm(done = () => {}) {
   let found = null, pick = a.ready ? a.provider : a.providers[0]?.id
   if (!pick) return toast('Chưa có dịch vụ AI khả dụng.')
   const form = dialog(html`<form novalidate>${head('Kết nối AI cho các bot')}
-    <p class="sub">T - Trading tự chọn mô hình theo từng việc. Dịch vụ chính nhận câu hỏi và số liệu danh mục. Khi nối thêm dịch vụ, bot phản biện có thể gửi dữ liệu và ý kiến hội đồng sang hãng khác. ${local ? 'Chỉ nối Ollama nếu muốn giữ dữ liệu trên máy.' : ''}</p>
+    <p class="sub">T - Trading tự chọn mô hình theo từng việc. Dịch vụ chính nhận câu hỏi và số liệu danh mục. Khi nối thêm dịch vụ, bot phản biện có thể gửi dữ liệu và ý kiến hội đồng sang hãng khác. ${local ? 'Khi Ollama là dịch vụ chính, phản biện ở trên máy trừ khi bạn bật chia sẻ.' : ''}</p>
     <div class="providers" role="radiogroup" aria-label="Dịch vụ AI" data-list></div>
-    <div class="fields" data-fields></div><p class="sub" data-plan></p>
+    <div class="fields" data-fields></div><p class="sub" data-plan></p><div data-sharing></div>
     <p class="err" role="alert"></p>
     <footer><button type="button" class="quiet start" data-forget>Ngắt kết nối</button><button type="button" class="quiet" data-close>Đóng</button><button class="primary" data-go>Kết nối</button></footer></form>`)
   const f = form.elements
@@ -33,6 +50,18 @@ export async function aiForm(done = () => {}) {
         : html`<p class="sub full">${found?.ok ? '' : html`Chưa có Ollama thì <a href="${p.link}" target="_blank" rel="noopener">tải ở đây</a>, cài xong mở lên rồi quay lại.`}</p>`}
       `
     $('[data-plan]', form).textContent = a.summary || ''
+    $('[data-sharing]', form).innerHTML = a.provider !== 'ollama' ? '' : html`${a.providers.filter(x => x.id !== 'ollama' && joined(x.id)).map(x => html`
+      <label class="switch"><input type="checkbox" data-share="${x.id}" ${a.ollamaShare === x.id ? html`checked` : ''}>
+      <span>Cho phép gửi vị thế của mã và ý kiến hội đồng đến ${x.name} để phản biện</span></label>`)}`
+    for (const box of $('[data-share]', form)) box.onchange = async () => {
+      box.disabled = true
+      try {
+        await api('ai/critic', { body: { provider: box.checked ? 'allow:' + box.dataset.share : 'local-only' } })
+        Object.assign(a, await loadAi(true))
+        done()
+      } catch (e) { fail(form, e.message) }
+      draw()
+    }
     $('[data-forget]', form).hidden = !p.saved && !joined(pick)
     $('[data-go]', form).textContent = a.ready && pick === a.provider ? 'Lưu' : joined(pick) ? 'Dùng dịch vụ này' : 'Kết nối'
     for (const r of $$('[name=provider]', form)) r.onchange = () => { pick = r.value; fail(form, ''); draw() }

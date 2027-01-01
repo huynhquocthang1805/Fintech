@@ -638,6 +638,8 @@ class Settings:
                 # forum.roster() đọc trực tiếp ai.conn và cần trường model để hiển thị.
                 clean = {p: {"provider": p, "base": c["base"], "model": "", "auto": {}}
                          for p, c in conn.items() if p in PROVIDERS and c.get("base")}
+                db.put("ai.upgrade_notice", True)
+                db.put("ai.ollama_share", None)
                 db.put("ai.conn", clean)
                 db.put("ai", clean.get((main or {}).get("provider")))
             if db.get("ai.critic") is not None:
@@ -697,17 +699,32 @@ class Settings:
         with self.db.lock:
             if cfg["key"]:
                 self.db.put(f"ai.key.{p}", {"host": _host(c["base"]), "sealed": self.seal(cfg["key"], p, _host(c["base"]))})
+            if p != "ollama":
+                self.db.put("ai.ollama_share", None)
             self.db.put("ai", c)
             self.db.put("ai.conn", {**(self.db.get("ai.conn") or {}), p: c})
             self.catalogs[p, c["base"]] = catalog
 
     def critic(self, provider):
-        """Tương thích với giao diện cũ. Không lưu lựa chọn thủ công."""
+        """Không coi lựa chọn cũ là sự đồng ý gửi dữ liệu ra ngoài máy."""
+        with self.db.lock:
+            if provider == "dismiss-notice":
+                self.db.put("ai.upgrade_notice", False)
+            elif provider == "local-only":
+                self.db.put("ai.ollama_share", None)
+            elif isinstance(provider, str) and provider.startswith("allow:"):
+                target = provider.removeprefix("allow:")
+                if ((self.db.get("ai") or {}).get("provider") != "ollama" or target == "ollama"
+                        or target not in self.providers or target not in (self.db.get("ai.conn") or {})):
+                    raise LLMError("Hãy kết nối dịch vụ trước khi cho phép gửi dữ liệu phản biện.")
+                self.db.put("ai.ollama_share", target)
 
     def forget(self, provider):
         with self.db.lock:
             self.db.run("DELETE FROM setting WHERE key=?", f"ai.key.{provider}")
             conn = self.db.get("ai.conn") or {}
+            if provider in ("ollama", self.db.get("ai.ollama_share")):
+                self.db.put("ai.ollama_share", None)
             old = conn.pop(provider, None)
             if old:
                 self.catalogs.pop((provider, old["base"]), None)
@@ -720,23 +737,11 @@ class Settings:
             c, conn = self.db.get("ai"), self.db.get("ai.conn") or {}
             have = {r["key"][7:] for r in self.db.all("SELECT key FROM setting WHERE key LIKE 'ai.key.%'")}
         ready = bool(c and c.get("provider") in self.providers and (c["provider"] in ("ollama", "other") or c["provider"] in have))
-        plan, summary = {}, ""
-        if ready:
-            for job, label in (("analyst", "Hội đồng"), ("critic", "phản biện"), ("chat", "trợ lý"),
-                               ("brief", "bản tin"), ("bulk", "việc ngắn")):
-                routes = policy.routes(self, job, c, conn)
-                route = next((r for r in routes if policy.pick(r, job)), routes[0])
-                name = plan[job] = policy.pick(route, job)
-                if job == "analyst":
-                    plan["chair"] = policy.pick(route, "chair")
-                if not name:
-                    name = "chỉ văn bản" if job == "chat" and route["_catalog"].rows else "tự chọn khi gọi"
-                if job == "critic" and route["provider"] != c["provider"]:
-                    name = PROVIDERS[route["provider"]]["name"] + " · " + name
-                summary += (", " if summary else "") + label + " dùng " + name
+        plan, summary, sharing = policy.describe(self, c, conn) if ready else ({}, "", "")
         return {"ready": ready, "provider": c and c.get("provider"), "model": plan.get("analyst"), "base": c and c.get("base"),
                 "name": PROVIDERS[c["provider"]]["name"] if ready else None, "used": self.db.get("ai.used"),
-                "summary": summary, "plan": plan,
+                "summary": summary, "plan": plan, "sharing": sharing, "ollamaShare": self.db.get("ai.ollama_share"),
+                "upgradeNotice": bool(ready and self.db.get("ai.upgrade_notice")),
                 "conn": {k: v["model"] for k, v in conn.items() if k in self.providers},
                 "providers": [{"id": k, "saved": k in have, **{x: v[x] for x in ("name", "key", "link", "note")}} for k, v in self.providers.items()]}
 

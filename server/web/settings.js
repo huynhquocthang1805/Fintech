@@ -36,6 +36,7 @@ export const settings = {
     this.about = about
     this.desk = desk
     this.ai()
+    if (ai?.upgradeNotice) import('./ai.js').then(m => m.upgradeNotice(ai))
     this.look()
   },
   hide() { clearTimeout(this.timer) },
