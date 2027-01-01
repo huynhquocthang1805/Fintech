@@ -43,8 +43,8 @@ export async function aiForm(done = () => {}) {
     <p class="sub">T - Trading tự chọn mô hình theo từng việc. Dịch vụ chính nhận câu hỏi và số liệu danh mục. Khi nối thêm dịch vụ, bot phản biện có thể gửi dữ liệu và ý kiến hội đồng sang hãng khác. ${local ? 'Khi Ollama là dịch vụ chính, phản biện ở trên máy trừ khi bạn bật chia sẻ.' : ''}</p>
     <div class="providers" role="radiogroup" aria-label="Dịch vụ AI" data-list></div>
     <p class="sub" data-provider-note></p><div class="fields" data-fields></div><p class="ai-plan" data-plan></p><div data-sharing></div>
-    <div class="err"></div>
-    <footer><button type="button" class="quiet start" data-forget>Ngắt kết nối</button><button type="button" class="quiet" data-close>Đóng</button><button class="primary" data-go>Kết nối</button></footer></form>`)
+    <div class="err" aria-live="polite"></div>
+    <footer><button type="button" class="quiet lead" data-forget>Ngắt kết nối</button><button type="button" class="quiet" data-close>Đóng</button><button class="primary" data-go>Kết nối</button></footer></form>`)
   const f = form.elements
   const spec = () => a.providers.find(p => p.id === pick), joined = id => id in a.conn
   function draw(focus = document.activeElement?.dataset.share) {

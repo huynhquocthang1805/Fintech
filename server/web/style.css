@@ -1957,7 +1957,7 @@ tr.grand .how{font-weight:400}
 :is(.bot-page,.preferences) section{scroll-margin-top:4px}
 :is(.bot-page,.preferences) :is(p,.prose,.log,.where,li,details){overflow-wrap:anywhere}
 .bot-page table{overflow-wrap:normal}
-.bot-page .chatty{grid-template-columns:minmax(0,1fr) clamp(344px,29vw,430px)}
+.bot-page .chatty{grid-template-columns:minmax(0,1fr) clamp(332px,26vw,420px)}
 .bot-page .stack>section:empty{display:none}
 .bot-page .chat{position:sticky;top:calc(var(--bar) + var(--gap));height:calc(100dvh - var(--bar) - var(--notice,0px) - 3 * var(--gap) - 38px);min-height:390px}
 .chat header{padding:14px var(--pad);border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -1982,9 +1982,10 @@ tr.grand .how{font-weight:400}
 .bot-page :is(.opinion,.picked [data-bot]){color:var(--accent);font-weight:650}
 .bot-page [data-arena] .picked td{background:var(--tint)}
 .bot-page [data-arena] [data-bot]{min-height:28px;text-align:left;white-space:normal}
-.bot-page .scroll :is(th,td){padding-inline:9px}
-.bot-page .scroll th{white-space:normal;vertical-align:middle;line-height:1.35;min-width:74px}
-.bot-page [data-arena] th{min-width:82px}
+.bot-page .scroll:focus-visible{outline-offset:-3px}
+.bot-page .scroll :is(th,td){padding-inline:6px}
+.bot-page .scroll th{white-space:normal;vertical-align:middle;line-height:1.35;min-width:56px}
+.bot-page [data-arena] th{min-width:68px}
 .bot-page .scroll td:first-child{position:sticky;left:0;z-index:1;background:var(--page);box-shadow:1px 0 var(--line)}
 .bot-page .scroll th:first-child{position:sticky;left:0;z-index:2;background:var(--raise);box-shadow:1px 0 var(--line)}
 .bot-page .scroll tr:hover td:first-child{background:var(--raise)}
@@ -1993,11 +1994,11 @@ tr.grand .how{font-weight:400}
 .bot-page :is([data-ideas],[data-proof]) .scroll+.cell{border-top:1px solid var(--line)}
 .bot-page :is([data-ideas],[data-arena]) .scroll{border-block:1px solid var(--line)}
 .bot-page .panel:has(>.scroll:last-child){overflow:clip}
-.bot-page [data-ideas] td.l{white-space:normal;min-width:136px}
-.bot-page .scroll .name{max-width:122px}
+.bot-page [data-ideas] td.l{white-space:normal;min-width:118px}
+.bot-page .scroll .name{max-width:108px}
 .bot-page [data-arena] .with-face{gap:7px;white-space:normal;min-width:144px}
 .bot-page [data-arena] .with-face small{line-height:1.35}
-@media(max-width:1130px){
+@media(max-width:1279px){
   .bot-page .chatty{grid-template-columns:minmax(0,1fr)}
   .bot-page .chat{position:static;height:min(680px,calc(100dvh - 154px))}
 }
