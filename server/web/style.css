@@ -2078,3 +2078,65 @@ tr.grand .how{font-weight:400}
   [data-ml] .parts li{grid-template-columns:minmax(0,1fr) 76px 0;gap:4px}
   [data-peers] .cmp{display:block;overflow-x:auto}
 }
+
+/* Cài đặt. Mỗi nhóm có hành động và phản hồi ngay cạnh thông số. */
+.preferences .stack{border:0}
+.preferences section{container-type:inline-size}
+.preferences .section-title{margin-bottom:10px}
+.preferences .jump-bar h1{margin-bottom:0}
+.preferences .bar{gap:8px}
+.preferences .bar :is(button,.button){white-space:normal;text-align:center}
+.preferences .pairing{margin-top:10px;padding:14px;gap:14px;grid-template-columns:154px minmax(0,1fr);border-radius:var(--radius);background:var(--raise);font-size:14px;line-height:1.55}
+.preferences .pairing .qr{width:154px;height:154px;border-radius:6px}
+.preferences .pairing .code{color:var(--accent)}
+.preferences .pairing ol{margin-block:0}
+.preferences .pairing button{background:var(--page)}
+.preferences .pairing button:hover{background:var(--press)}
+.preferences .code.small{font-size:14px}
+.preferences .switch,.ai-connect .switch{display:grid;grid-template-columns:1fr 36px;align-items:center;min-height:44px;gap:12px;padding-block:6px;margin-top:4px}
+:is(.preferences,.ai-connect) .switch>span{grid-column:1;grid-row:1;line-height:1.45}
+:is(.preferences,.ai-connect) .switch input{grid-column:2;grid-row:1;appearance:none;margin:0;border:1px solid var(--ink2);width:36px;height:22px;border-radius:12px;background:var(--page);padding:3px;cursor:pointer}
+:is(.preferences,.ai-connect) .switch input::after{content:"";display:block;width:14px;height:14px;border-radius:50%;background:var(--ink2);transition:transform var(--fast) var(--ease)}
+:is(.preferences,.ai-connect) .switch input:checked{background:var(--action);border-color:var(--action)}
+:is(.preferences,.ai-connect) .switch input:checked::after{background:white;transform:translateX(14px)}
+:is(.preferences,.ai-connect) .switch input:disabled{opacity:.65;cursor:progress}
+.preferences .switch+.switch{border-top:1px solid var(--line)}
+.preferences .fields label{display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.preferences .fields input{font-variant-numeric:tabular-nums;font-weight:620;text-align:right}
+.preferences [data-money] .bar{gap:12px;border-top:1px solid var(--line);padding-top:12px}
+.preferences [data-money] .sub{flex:1 1 140px}
+.preferences [data-money] .primary{min-width:86px}
+.preferences [data-ai] .ai-plan{margin-bottom:10px}
+.preferences [data-vol]{padding:0;background:none;border:none;accent-color:var(--action);cursor:pointer;min-height:30px}
+.preferences .tags button{border-radius:var(--radius)}
+.preferences [data-look] .seg{margin-bottom:8px}
+.preferences [data-look] .seg button{min-height:36px}
+.preferences .where{font-variant-numeric:tabular-nums;color:var(--ink)}
+:is(.setup,.restore-form) .err{color:var(--ink);font-weight:580;padding:10px 12px;background:var(--raise);border-inline-start:3px solid var(--ink2);border-radius:var(--radius);overflow-wrap:anywhere}
+.restore-source{display:flex;align-items:center;gap:12px;padding:14px;background:var(--raise);border-radius:var(--radius);overflow-wrap:anywhere}
+.restore-source .glyph{color:var(--accent);flex:none}
+.restore-form .note{font-weight:600;font-size:var(--body)}
+@container (max-width:440px){
+  .preferences .pairing{grid-template-columns:minmax(0,1fr);padding:12px}
+  .preferences .pairing .qr{justify-self:center}
+  .preferences .pairing .code{text-align:center}
+  .preferences .list li{flex-wrap:wrap}
+  .preferences [data-money] .fields{gap:12px 10px}
+  .preferences .seg{width:100%}
+  .preferences .seg button{flex:1;white-space:normal;padding-inline:5px}
+  .preferences .bar select{max-width:100%}
+}
+@media(max-width:900px){
+  .preferences .setup{grid-template-columns:minmax(0,1fr)}
+  .preferences :is(button,.button),.preferences [data-look] .seg button{min-height:42px}
+  .preferences [data-vault] .bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .preferences [data-vault] .bar .button{display:flex;align-items:center;justify-content:center;align-self:stretch}
+  .preferences [data-vault] .file{grid-column:1/-1}
+  .preferences [data-push] .bar button{flex:auto}
+  .preferences [data-money] .fields input{font-size:16px;min-height:44px}
+  .restore-form footer button{white-space:normal}
+}
+@media(forced-colors:active){
+  :is(.preferences,.ai-connect) .switch input{appearance:auto}
+  :is(.preferences,.ai-connect) .switch input::after{display:none}
+}
