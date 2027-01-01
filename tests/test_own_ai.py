@@ -18,11 +18,11 @@ from core.forum import Forum
 
 
 def names(*rounds):
-    """Giả làm DNS: mỗi lần tra tên lấy một phần tử, phần tử cuối dùng mãi. Trang thử vẫn nối thẳng vào máy chủ thử."""
+    """Giả làm DNS: mỗi lần tra tên lấy một phần tử, phần tử cuối dùng mãi. Địa chỉ viết bằng số và localhost thì để nguyên."""
     real, left = socket.getaddrinfo, list(rounds)
 
     def find(host, port, *a, **k):
-        if host in ("127.0.0.1", "localhost", "::1"):
+        if host == "localhost" or ":" in host or host.replace(".", "").isdigit():
             return real(host, port, *a, **k)
         ip = left.pop(0) if len(left) > 1 else left[0]
         return [(socket.AF_INET6 if ":" in ip else socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, port))]

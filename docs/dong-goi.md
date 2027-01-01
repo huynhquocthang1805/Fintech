@@ -1,6 +1,6 @@
 # Bộ cài Windows 2.5.0 được đóng gói ra sao
 
-Ghi lại từ chính bộ cài, bằng cách giải nén mà không chạy. Bộ cài không chứa file `.nsi` gốc, script đóng gói và mã huấn luyện mô hình, nên muốn ra bản mới từ repo này thì phải viết lại phần đóng gói.
+Ghi lại từ chính bộ cài, bằng cách giải nén mà không chạy. Bộ cài không chứa file `.nsi` gốc, script đóng gói và mã huấn luyện mô hình, nên muốn ra bản mới từ repo này thì phải viết lại phần đóng gói. Hai script cài và gỡ đọc ngược được nằm ở `desktop/bo-cai/`, chỉ để tra cứu.
 
 ## Các thành phần
 
@@ -62,5 +62,5 @@ Trình gỡ xóa phần mềm, `%APPDATA%\SoGiaoDich`, lối tắt và mục t�
 ## Muốn đóng gói lại
 
 1. Tăng số phiên bản ở `VERSION` trong `server/app.py`, `version` trong `desktop/package.json` và trong script bộ cài.
-2. Ghép Electron, `desktop/`, `server/` và Python đã lược theo đúng cây thư mục ở trên, trong `stage/`.
+2. Ghép Electron, `desktop/`, `server/` và Python đã lược theo đúng cây thư mục ở trên, trong `stage/`. Bỏ ra `desktop/bo-cai/`, và các phần chỉ dành cho bản web: `server/cloud/`, `server/quan_tri.py`, `server/web/tai-khoan*`.
 3. Viết lại script NSIS theo các bước ở trên. Giữ nguyên khóa `SoGiaoDich`, thư mục cài và tên file chạy để bản mới cài đè được lên bản cũ. Mã nhận dạng `SoGiaoDich.App` trong `main.js` cũng phải giữ, Windows cần nó để hiện thông báo.
