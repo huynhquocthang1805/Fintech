@@ -97,12 +97,14 @@ def ranked(provider, rows, job, avoid=""):
         size = row.get("size", 0)
         # Trên máy cá nhân ưu tiên bản vừa bộ nhớ. Việc ngắn lấy bản nhỏ trước.
         local = provider == "ollama"
+        created = row.get("created")
+        created = created if isinstance(created, (float, int)) else 0
         return (bool(avoid and vendor(provider, name) == avoid),
                 bool(_PREVIEW.search(name) and not (local and name.endswith(":latest"))),
                 local and size > 12, size if local and job == "bulk" else 0,
                 order.index(line) if line in order else len(order),
                 row.get("cost", float("inf")) if job == "bulk" else 0,
-                version + (0,) * (4 - len(version)), -size, -row.get("created", 0), name)
+                version + (0,) * (4 - len(version)), -size, -created, name)
 
     return sorted((r for r in rows if job != "chat" or r["caps"].get("tools") is not False), key=priority)
 
@@ -167,7 +169,10 @@ def routes(settings, job, main, conn):
     if not others:
         return [main]
     avoid = vendor(main["provider"], pick(main, "analyst"))
-    for c in others:
+    # Nếu dịch vụ chính là cổng đa hãng và dịch vụ phụ trùng hãng,
+    # ưu tiên mô hình độc lập có sẵn qua cổng. Khi ngang nhau ưu tiên dịch vụ phụ.
+    candidates = others + [main]
+    for c in candidates:
         c["_avoid"] = avoid
-    others.sort(key=lambda c: vendor(c["provider"], pick(c, job)) == avoid)
-    return others + [main]
+    candidates.sort(key=lambda c: vendor(c["provider"], pick(c, job)) == avoid)
+    return candidates

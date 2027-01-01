@@ -222,3 +222,10 @@ class Auto(unittest.TestCase):
         del self.server.errors["gemini-4-carbon"]
         self.connect("gemini", ["gemini-4-carbon", "gemini-4-neon"])
         self.assertEqual(self.ask("chair")["model"], "gemini-4-carbon")
+
+    def test_critic_prioritizes_independent_vendor_when_gateway_is_primary(self):
+        self.connect("openai", ["gpt-5"])
+        self.connect("openrouter", ["openai/gpt-6.3-astra", "anthropic/claude-fable-5.2"])
+        self.assertEqual(self.ask("chair")["model"], "openai/gpt-6.3-astra")
+        self.assertEqual(self.ask("critic")["model"], "anthropic/claude-fable-5.2")
+        self.assertEqual(self.settings.public()["plan"]["critic"], "anthropic/claude-fable-5.2")
