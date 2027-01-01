@@ -48,7 +48,7 @@ W = r"(?<![\w])(?:%s)(?![\w])"
 _PAIR = [(re.compile(W % _alt(obj) + r"((?:\W+[\w%.,&-]+){0,5}?)\W+" + W % f"(?P<way>{_alt(way)})"), sign) for obj, way, sign in ((GOOD, UP, 1), (GOOD, DOWN, -1), (BAD, UP, -1), (BAD, DOWN, 1))]
 _BACK = [(re.compile(W % f"(?P<way>{_alt(way)})" + r"((?:\W+[\w%.,&-]+){0,2}?)\W+" + W % _alt(obj)), sign) for obj, way, sign in ((GOOD, UP, 1), (GOOD, DOWN, -1), (BAD, UP, -1), (BAD, DOWN, 1))]
 _WORDS = [(re.compile(W % re.escape(k)), v * s) for d, s in ((PLUS, 1), (MINUS, -1)) for k, v in sorted(d.items(), key=lambda x: -len(x[0]))]
-_NEG = re.compile(NOT + r"(?:\s+\w+){0,2}\s*$")
+_NEG = re.compile(r"\b" + NOT + r"(?:\s+\w+){0,2}\s*$")
 _STRONG = re.compile(W % "mạnh|vọt|kỷ lục|sâu|lớn|đột biến|chưa từng có|lao dốc|phi mã|gấp \\d+ lần|gấp đôi|gấp ba|lịch sử")
 
 
@@ -70,17 +70,99 @@ def _one(t):
     for group in (_PAIR, _BACK):
         for rx, sign in group:
             for m in rx.finditer(t):
-                add(m.start(), m.end(), sign * (1.4 if _STRONG.search(m.group()) else 1.0))
+                direction = -sign if _NEG.search(t[m.start():m.start("way")]) else sign
+                add(m.start(), m.end(), direction * (1.4 if _STRONG.search(m.group()) else 1.0))
     return sum(hits)
+
+
+# So khớp trước các từ đơn. Ví dụ "giảm lỗ" và "lãi giảm" trái dấu.
+_RESULT = [
+    (re.compile(W % pattern), sign) for pattern, sign in (
+        (r"(?:giảm|thu hẹp|cắt giảm|xóa|thoát|hết|không còn) (?:khoản |thua |báo )?lỗ|(?:khoản |thua )?lỗ (?:đã )?(?:giảm|thu hẹp)|lỗ chuyển (?:sang |thành )?lãi", 1),
+        (r"(?:lợi nhuận|lãi(?: ròng| sau thuế| trước thuế)?|doanh thu) (?:tiếp tục |bất ngờ |vẫn )?(?:giảm|sụt|lao dốc|đi lùi|bốc hơi|tụt|chuyển (?:sang )?lỗ)|lỗ (?:tăng|nặng thêm)", -1),
+        (r"(?:lãi|lợi nhuận|doanh thu) (?:tăng|phục hồi|bứt phá|vượt kế hoạch)", 1),
+        (r"(?:giảm|ngừng|dừng) (?:bán ròng|xả hàng)|áp lực bán (?:suy yếu|giảm)|(?:chiến sự|xung đột|căng thẳng) (?:đã )?(?:hạ nhiệt|lắng xuống|kết thúc)", 1),
+        (r"không (?:còn )?(?:bị )?(?:phạt|hủy niêm yết|đình chỉ|lỗ)|không còn nợ", 1),
+        (r"(?:không|chưa) (?:thể )?(?:thoát lỗ|còn lãi|có lãi|trả được nợ|(?:chi )?trả cổ tức)", -1),
+    )
+]
+# Một câu hỏi mở hoặc dự định giao dịch chưa phải kết quả kinh doanh.
+_OPEN = re.compile(r"^(?:liệu|khi nào|làm gì|nên|nhóm nào|kỳ vọng gì|triển vọng nào)\b|\b(?:có (?:thể|tăng|giảm)|sẽ|sắp|hay|chăng)\b|(?:hay )?không\W*$")
+_PLAN = re.compile(W % r"(?:đăng ký|muốn|lên kế hoạch|dự kiến|dự định) (?:sẽ )?(?:mua|bán|phát hành|trả cổ tức|chia cổ tức|thoái)|chốt quyền")
+_MOVE = re.compile(W % r"tăng (?:mạnh|trần|giá|\d+)|giảm (?:mạnh|sâu|sàn|giá|\d+)|bị phạt|bị bắt|báo lỗ|lao dốc|bán tháo|giải chấp")
+# Giá và chỉ số thường đi kèm một mệnh đề giải thích về lãi suất, dầu, USD...
+_ASSET = r"(?:vn-?index|chứng khoán|dow jones|s&p 500|bitcoin|cổ phiếu|thị trường|giá (?:vàng|bạc|dầu)|vàng|thanh khoản|đồng yên)"
+_TREND = re.compile(W % _ASSET + r"(?:\s+[\w-]+){0,4}?\s+" + W % (
+    r"(?P<up>tăng|bật lên|bứt phá|bùng nổ|hồi(?: giá| điểm| mạnh| phục)?|phục hồi|lập (?:đỉnh|kỷ lục)|vượt (?:đỉnh|mốc)|áp sát đỉnh|lên cao nhất|kịch trần|tím ngắt)"
+    r"|(?P<down>giảm|sụt|đi xuống|rơi|thủng|lao dốc|mất mốc|trượt (?:giá|dốc)|rớt|bán tháo|rất thấp|thấp kỷ lục|bốc hơi|đỏ lửa|gặp khó)"))
+_POS = re.compile(W % r"tiềm năng tăng giá|hưởng lợi|thuận lợi lớn|lợi thế|lập kỷ lục|tăng trưởng ấn tượng|tăng sở hữu|nâng sở hữu|tái khởi động|bước tiến|vượt đỉnh|cơ hội tạo đáy|lực cầu (?:bắt đáy|cover)|được vinh danh|khai trương|thành công|chiếm lĩnh thị phần|gia tăng thị phần|ghi nhận lãi|đổ vào|gom (?:hàng|ròng)|vào ròng|giải ngân mạnh|hút vốn|mua mạnh|tím ngắt|đỉnh cao lịch sử|cổ phiếu(?: \w+){0,3} cháy")
+_NEGATIVE = re.compile(W % r"rút ròng|rời sàn|rớt khỏi|giảm sở hữu|giảm tỷ lệ sở hữu|giảm mạnh kỳ vọng|lo lắng|mất địa vị|bị loại|bị hủy tư cách|hạ dự báo|áp lực (?:bán|đáo hạn|lạm phát|điều chỉnh)|sức ép|thất vọng|mừng hụt|hiệu suất âm|khó khăn|đứt gãy|gián đoạn|dịch tả|giảm la liệt|sụt giá|xả ròng|bay màu|tiêu cực|tụt hạng|ý kiến (?:kiểm toán )?ngoại trừ|bấp bênh|tháo chạy")
+
+
+def _headline(t):
+    t = re.sub(r"[“”‘’\"']", "", t)
+    if "?" in t and (_OPEN.search(t) or not (_MOVE.search(t) or _TREND.search(t) or any(rx.search(t) for rx, _ in _RESULT))):
+        return 0.
+    if re.search(r"\b(?:chênh lệch giá|hủy niêm yết chứng quyền|đóng cửa phiên)\b", t) and not _MOVE.search(t):
+        return 0.
+    if _PLAN.search(t) and not _MOVE.search(t):
+        return 0.
+    t = re.sub(r"\bkhông loại trừ\b", "", t)
+    t = re.sub(r"\b(?:điều kiện|sự kiện|kiện toàn|kiện tướng)\b", " ", t)
+    for pattern, sign in _RESULT:
+        m = pattern.search(t)
+        if m:
+            return -sign if _NEG.search(t[:m.start()]) else sign
+    # Ưu tiên chỉ số/cổ phiếu khi một tin còn nhắc giá hàng hóa đi ngược chiều.
+    moves = list(_TREND.finditer(t))
+    if moves:
+        m = min(moves, key=lambda x: x.group().startswith(("giá dầu", "giá vàng", "giá bạc", "vàng")))
+        sign = 1 if m["up"] else -1
+        pos = m.start("up" if m["up"] else "down")
+        if _NEG.search(t[:pos]) and not t[:pos].endswith("không ngừng "):
+            sign *= -1
+        if not re.search(r"\b(?:lãi suất|chi phí|lạm phát|rủi ro|nợ xấu|áp lực)\b", m.group()):
+            return sign * (1.4 if _STRONG.search(m.group()) else 1.)
+    # Đơn vị tiền sau một số không phải chủ thể tăng/giảm của câu.
+    t = re.sub(r"(?<=\d)\s+(?:(?:tỷ|triệu|nghìn) )?usd\b", "", t)
+    score = _one(t)
+    pos, neg = _POS.search(t), _NEGATIVE.search(t)
+    if pos and not neg and not _NEG.search(t[:pos.start()]):
+        return max(score, .9)
+    if neg and not pos and not _NEG.search(t[:neg.start()]):
+        return min(score, -.9)
+    return score
 
 
 def score(title, text=""):
     """Từ −1 (rất xấu) tới 1 (rất tốt). Tiêu đề nặng ký hơn phần tóm tắt."""
-    return math.tanh((_one(flat(title)) + 0.4 * _one(flat(text))) / 1.8)
+    return math.tanh((_headline(flat(title)) + 0.4 * _one(flat(text))) / 1.8)
 
 
 def label(s):
     return "good" if s >= 0.3 else "bad" if s <= -0.3 else "flat"
+
+
+# Chỉ nhận tên doanh nghiệp có trong danh sách mã hiện hành. Không suy từ tên người.
+_ISSUERS = {
+    "VCB": "vietcombank", "CTG": "vietinbank", "BID": "bidv", "MBB": "mbbank|mb bank",
+    "TCB": "techcombank", "VPB": "vpbank", "VBB": "vietbank", "TPB": "tpbank",
+    "TCX": "tcbs", "HCM": "hsc", "VCI": "vietcap", "FTS": "fpts", "VPX": "vpbanks",
+    "TRA": "traphaco", "HAG": "hagl|hoàng anh gia lai", "HVN": "vietnam airlines",
+    "GEX": r"gelex(?! electric)", "GEE": "gelex electric", "YEG": "yeah ?1", "HUT": "tasco",
+    "CAN": "đồ hộp hạ long|halong canfoco", "VCG": "vinaconex", "GTD": "giầy thượng đình",
+    "HHV": "hạ tầng (?:giao thông )?đèo cả", "HAH": "vận tải biển hải an|hải an (?=đầu tư|vận tải)",
+    "HPG": "hòa phát", "VNM": "vinamilk", "MWG": "thế giới di động", "VIC": "vingroup",
+    "VHM": "vinhomes", "MSN": "masan group", "VRE": "vincom retail",
+}
+_COMPANY = re.compile("|".join(f"(?P<{k}>{W % v})" for k, v in _ISSUERS.items()))
+_COMPANY_CODE = re.compile(r"\b(?:chủ tịch |lãnh đạo |tổng giám đốc )?(CII|DIG|VND|BCC)\b(?=\s+(?:và [A-Z]{3}\b|hết nợ|tiếp tục|vừa|lên kế hoạch|báo|công bố|phát hành))")
+
+
+def issuers(text, codes):
+    found = {m.lastgroup for m in _COMPANY.finditer(flat(text))}
+    found.update(_COMPANY_CODE.findall(text))
+    return found.intersection(codes)
 
 
 def topics(title, text=""):
