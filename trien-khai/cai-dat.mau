@@ -1,0 +1,12 @@
+# Cài đặt của bản web. Chép file này thành .env ở cùng thư mục rồi điền vào file đó, xem docs/trien-khai.md.
+# File .env chứa khóa bí mật: không gửi cho ai, không đưa lên Git.
+
+# Tên miền người dùng gõ để vào, không kèm https://
+TEN_MIEN=
+
+# Khóa bí mật, dùng để mã hóa khóa AI của mọi người. Tạo bằng lệnh: openssl rand -base64 48 | tr '+/' '-_'
+# Muốn đổi khóa thì ghi khóa mới trước, dấu phẩy, rồi khóa cũ.
+BI_MAT=
+
+# Bộ nhớ tối đa phần mềm được dùng. Để trống thì là 1500m.
+BO_NHO=

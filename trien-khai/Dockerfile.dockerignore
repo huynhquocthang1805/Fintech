@@ -1,0 +1,8 @@
+# Chỉ đưa vào đúng những gì cần để chạy, nên .env, sổ hay bản sao lưu nằm lạc trong thư mục cũng không bao giờ lọt vào
+*
+!requirements.txt
+!requirements-may-chu.txt
+!server
+**/__pycache__
+**/*.db
+**/*.db-*
