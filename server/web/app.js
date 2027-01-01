@@ -68,9 +68,9 @@ async function go() {
     await done
     if (mine === turn && spot) zone.back()
   } catch (e) {
-    if (mine === turn) main.innerHTML = html`<div class="empty"><h2>Chưa mở được trang</h2><p>${e.message}</p><button>Thử lại</button></div>`
-    const b = $('.empty button', main)
-    if (b) b.onclick = go
+    if (mine !== turn) return
+    main.innerHTML = html`<div class="empty page-error" role="alert">${icon('warn')}<h2>Chưa mở được trang</h2><p>${e.message}</p><button class="primary">Thử lại</button></div>`
+    $('.page-error button', main).onclick = go
   }
   plan()
 }
