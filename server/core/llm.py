@@ -583,7 +583,9 @@ def _available(cfg):
                 caps = {"effort": bool((c.get("effort") or {}).get("supported")), "max": m.get("max_tokens") or 0}
             elif p == "openrouter":
                 params = m.get("supported_parameters")
-                caps = {"text": "text" in ((m.get("architecture") or {}).get("output_modalities") or ["text"]),
+                endpoints = m.get("endpoints")
+                caps = {"chat": endpoints is None or any(str(x).endswith("/chat/completions") for x in endpoints),
+                        "text": "text" in (m.get("architecture") or {}).get("output_modalities", ["text"]),
                         "tools": params is None or "tools" in params, "effort": "reasoning" in (params or [])}
             row = {"id": name, "name": m.get("display_name") or m.get("name") or name,
                    "caps": caps, "created": m.get("created") or 0}

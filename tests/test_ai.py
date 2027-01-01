@@ -3,6 +3,7 @@ import json
 import threading
 import time
 from types import SimpleNamespace
+from pathlib import Path
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
@@ -304,3 +305,17 @@ class Auto(unittest.TestCase):
         self.assertEqual(self.ask("chair")["model"], "openai/gpt-6.3-astra")
         self.assertEqual(self.ask("critic")["model"], "anthropic/claude-fable-5.2")
         self.assertEqual(self.settings.public()["plan"]["critic"], "anthropic/claude-fable-5.2")
+
+    def test_router_public_sample(self):
+        # Trích danh sách công khai 01/01/2027, thêm một dòng giả không hỗ trợ chat.
+        rows = json.loads(Path(__file__).with_name("openrouter_sample.json").read_text(encoding="utf8"))
+        rows.append({"id": "openai/gpt-9-astra", "endpoints": ["/api/v1/responses"]})
+        self.connect("openrouter", rows)
+        self.assertEqual([body["model"] for _, _, body in self.server.posts], ["openai/gpt-6-luna"])
+        self.assertEqual(self.ask("chat")["model"], "openai/gpt-6.2-sol")
+        self.assertEqual(self.ask("brief")["model"], "openai/gpt-6.1-terra")
+        self.assertEqual(self.ask("analyst")["model"], "openai/gpt-6.3-astra")
+        self.server.errors["openai/gpt-6.3-astra"] = 404
+        self.assertEqual(self.ask("chair")["model"], "anthropic/claude-fable-5.2")
+        self.assertEqual(len(self.server.posts), 6)
+        self.assertFalse(any(":batch" in r["id"] or "-pro" in r["id"] for r in self.settings.load()["_catalog"].rows))

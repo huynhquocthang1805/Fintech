@@ -81,6 +81,8 @@ def usable(provider, row):
     name = row["id"].lower()
     if not name or _SKIP.search(name) or row.get("cloud") or row["caps"].get("text") is False:
         return False
+    if provider == "openrouter" and (":batch" in name or name.split(":")[0].endswith("-pro") or not row["caps"].get("chat", True)):
+        return False
     if provider in ("openai", "gemini", "claude"):
         return bool(_line(name)) and vendor(provider, name) == vendor(provider, "")
     return name not in ("openrouter/auto", "openrouter/free") and not name.endswith(":online")
@@ -106,7 +108,19 @@ def ranked(provider, rows, job, avoid=""):
                 row.get("cost", float("inf")) if job == "bulk" else 0,
                 version + (0,) * (4 - len(version)), -size, -created, name)
 
-    return sorted((r for r in rows if job != "chat" or r["caps"].get("tools") is not False), key=priority)
+    result = sorted((r for r in rows if job != "chat" or r["caps"].get("tools") is not False), key=priority)
+    if provider == "openrouter":
+        # Trong cùng mức ổn định và độc lập, thử một model mỗi hãng trước.
+        seen = set()
+        def diversify(row):
+            name = row["id"].lower()
+            company = vendor(provider, name)
+            group = (company == avoid, bool(_PREVIEW.search(name)))
+            repeated = (group, company) in seen
+            seen.add((group, company))
+            return group, repeated
+        result.sort(key=diversify)
+    return result
 
 
 def options(cfg, effort):
