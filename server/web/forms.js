@@ -88,7 +88,9 @@ export function txForm(seed = {}) {
       <button type="button" class="quiet" data-close>Hủy</button><button class="primary" data-go>${old ? 'Lưu thay đổi' : 'Ghi vào sổ'}</button></footer></form>`, true)
   const f = form.elements, kind = () => f.kind.value, recalc = $('[data-recalc-fee]', form)
   suggest(f.symbol)
-  // Giá điền từ kế hoạch hoặc nút Bán chỉ thuộc về mã ban đầu.
+  // Mức giá do kế hoạch điền chỉ áp dụng cho mã ban đầu. Nhập tay từng ô sẽ giữ riêng ô đó.
+  const planFields = new Set(!old && t.symbol ? [f.stop, f.target].filter(el => el.value) : [])
+  for (const el of planFields) el.addEventListener('input', () => planFields.delete(el), { once: true })
   let quote = null, asked = '', filledPrice = !old && t.symbol ? f.price.value : ''
   const symbol = () => { const s = f.symbol.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); return !s || vn ? s : /USD[TC]$/.test(s) ? s : s + 'USDT' }
   const held = () => S.st.positions.find(p => p.symbol === symbol())
@@ -96,6 +98,10 @@ export function txForm(seed = {}) {
   async function look() {
     const s = symbol()
     if (s === asked) return
+    if (asked) {
+      for (const el of planFields) el.value = ''
+      planFields.clear()
+    }
     if (asked && filledPrice) {
       if (f.price.value === filledPrice) f.price.value = ''
       filledPrice = ''
