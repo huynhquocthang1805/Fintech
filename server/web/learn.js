@@ -10,18 +10,19 @@ let chart = null
 export const learn = {
   d: null, turn: 0, typed: {},
   async show(el) {
+    el.innerHTML = html`<p class="cell sub busy" role="status">Đang tải lộ trình học</p>`
     const d = this.d = await api('learn')
     if (S.view !== 'hoc') return
     const vn = S.m === 'vn', mine = d.mine
-    el.innerHTML = html`<h1 class="hide">Học</h1><section class="row"><div class="cell" style="padding-bottom:12px"><h2>Lộ trình kiếm tiền từ đầu tư mà không cháy vốn</h2><p class="sub" style="max-width:85ch">Mỗi chặng có điều kiện đo được, lấy thẳng từ sổ của bạn. Chưa qua chặng trước thì đừng vội tăng tiền ở chặng sau.</p></div><ol class="path" data-path style="margin:0;padding:0;list-style:none"></ol></section>
-      <div class="split two"><section class="cell"><h2>Chín bài cơ bản</h2><ul class="lessons" data-lessons style="margin-top:6px"></ul></section>
-        <section class="cell"><h2>Tài khoản luyện tập</h2><div data-paper-box></div>
+    el.innerHTML = html`<h1 class="hide">Học</h1><div class="workspace learning"><section class="panel"><div class="cell"><h2 class="section-title">${icon('hoc')}Lộ trình kiếm tiền từ đầu tư mà không cháy vốn</h2><p class="sub" style="max-width:85ch">Mỗi chặng có điều kiện đo được, lấy thẳng từ sổ của bạn. Chưa qua chặng trước thì đừng vội tăng tiền ở chặng sau.</p></div><ol class="path" data-path style="margin:0;padding:0;list-style:none"></ol></section>
+      <div class="split two"><section class="panel cell"><h2 class="section-title">${icon('list')}Chín bài cơ bản</h2><ul class="lessons" data-lessons style="margin-top:6px"></ul></section>
+        <section class="panel cell"><h2 class="section-title">${icon('luyen-tap')}Tài khoản luyện tập</h2><div data-paper-box></div>
         <h2 style="margin-top:28px">Cần bao nhiêu vốn để sống bằng đầu tư</h2><form class="calc" data-need>${field('want', `Muốn có mỗi tháng ${vn ? '(đồng)' : '(USDT)'}`, vn ? '10.000.000' : '500')}${field('rate', 'Lãi mỗi năm (%)', '12')}${field('add', `Để dành được mỗi tháng ${vn ? '(đồng)' : '(USDT)'}`, vn ? '3.000.000' : '150')}${field('have', `Đang có ${vn ? '(đồng)' : '(USDT)'}`, vn ? '20.000.000' : '1.000')}</form><div data-need-out></div></section></div>
-      <div class="split half"><section class="cell"><h2>Mua đều ${vn ? 'quỹ ETF' : 'Bitcoin'} mỗi tháng</h2><p class="sub">Tính trên giá thật từ ngày ${vn ? 'quỹ lên sàn' : 'có dữ liệu'}, mua ở phiên đầu mỗi tháng, đã trừ phí mua.</p>
+      <div class="split half"><section class="panel cell"><h2>Mua đều ${vn ? 'quỹ ETF' : 'Bitcoin'} mỗi tháng</h2><p class="sub">Tính trên giá thật từ ngày ${vn ? 'quỹ lên sàn' : 'có dữ liệu'}, mua ở phiên đầu mỗi tháng, đã trừ phí mua.</p>
         <form class="calc" data-month><label><span>${vn ? 'Quỹ' : 'Đồng'}</span><select name="symbol">${d.funds.map(f => html`<option value="${f}">${f.replace('USDT', '')}</option>`)}</select></label>${field('monthly', `Mỗi tháng góp ${vn ? '(đồng)' : '(USDT)'}`, vn ? '2.000.000' : '100')}${field('start', 'Góp thêm lúc đầu', '0')}${field('rate', 'Lãi tiết kiệm để so (%/năm)', vn ? '6' : '4')}</form>
         <div data-month-out><p class="sub busy">Đang lấy giá</p></div><div class="legend" data-month-legend style="margin-top:10px;min-height:20px"></div><div class="chart short" data-month-chart></div></section>
-      <section class="cell"><h2>Mức cược quyết định sống còn</h2><p class="sub">${mine ? `Điền sẵn tỷ lệ thắng và lãi so với lỗ của bạn, từ ${num(mine.n)} vị thế ${mine.real ? 'thật' : 'luyện tập'} đã đóng.` : 'Hai nghìn kịch bản ngẫu nhiên với cùng một lợi thế.'}</p>
-        <form class="calc" data-sim>${field('win', 'Tỷ lệ thắng (%)', num(mine ? mine.win * 100 : 45))}${field('pay', 'Lãi TB gấp mấy lần lỗ TB', num(mine ? mine.payoff : 1.6, 1))}${field('risk', 'Mỗi lệnh cược (% tài sản)', '1')}${field('n', 'Số lệnh', '200')}</form><div data-sim-out></div></section></div>`
+      <section class="panel cell"><h2>Mức cược quyết định sống còn</h2><p class="sub">${mine ? `Điền sẵn tỷ lệ thắng và lãi so với lỗ của bạn, từ ${num(mine.n)} vị thế ${mine.real ? 'thật' : 'luyện tập'} đã đóng.` : 'Hai nghìn kịch bản ngẫu nhiên với cùng một lợi thế.'}</p>
+        <form class="calc" data-sim>${field('win', 'Tỷ lệ thắng (%)', num(mine ? mine.win * 100 : 45))}${field('pay', 'Lãi TB gấp mấy lần lỗ TB', num(mine ? mine.payoff : 1.6, 1))}${field('risk', 'Mỗi lệnh cược (% tài sản)', '1')}${field('n', 'Số lệnh', '200')}</form><div data-sim-out></div></section></div></div>`
     for (const f of $$('form.calc', el)) { const old = this.typed[S.m + Object.keys(f.dataset)[0]] ?? {}; for (const x of f.elements) if (x.name in old && (x.tagName !== 'SELECT' || [...x.options].some(o => o.value === old[x.name]))) x.value = old[x.name] }      // số đã gõ ở ba công cụ tính vẫn còn khi quay lại
     this.path()
     this.read()
@@ -36,7 +37,7 @@ export const learn = {
 
   path() {
     const d = this.d
-    slot($('[data-path]'), d.stages.map((s, i) => html`<li class="${s.id === d.now ? 'now' : ''} ${s.ok ? 'done' : ''}"><span class="stage-bar"><i style="width:${(s.items.filter(x => x.ok).length / s.items.length * 100).toFixed(0)}%"></i></span><h3>${i + 1}. ${s.title}</h3>${s.items.map(x => x.id
+    slot($('[data-path]'), d.stages.map((s, i) => html`<li class="${s.id === d.now ? 'now' : ''} ${s.ok ? 'done' : ''}"><span class="stage-bar"><i style="width:${(s.items.filter(x => x.ok).length / s.items.length * 100).toFixed(0)}%"></i></span><h3>${i + 1}. ${s.title}</h3>${s.id === d.now ? html`<p class="current-step" aria-current="step">Đang học</p>` : ''}${s.items.map(x => x.id
       ? html`<label class="check"><input type="checkbox" data-mark="${x.id}" ${x.ok ? html`checked` : ''}><span style="margin:0;color:inherit;font-size:inherit">${READY[x.id]}</span></label>`
       : html`<div class="check"><span class="${x.ok ? 'up' : 'sub'}">${x.ok ? icon('good') : '·'}</span><span>${x.text}</span>${x.now ? html`<small>${x.now}</small>` : ''}</div>`)}</li>`))
     for (const c of $$('[data-mark]')) c.onchange = () => this.mark(c.dataset.mark, c.checked)
@@ -100,7 +101,7 @@ export const learn = {
       slot(el, html`<p class="outcome ${dir(gain)}">${big(d.value)}</p><p style="margin-top:4px">từ ${big(d.put)} đã góp trong ${num(d.months)} tháng, ${gain >= 0 ? 'lãi' : 'lỗ'} ${big(Math.abs(gain))}${d.irr != null ? `, tương đương ${spct(d.irr)} mỗi năm` : ''}. Gửi tiết kiệm cùng số tiền thì có ${big(d.saved)}.</p>
         <p style="margin-top:4px">Lúc tệ nhất, tài khoản thấp hơn số đã góp ${pct(-d.low, 0)}.${w ? ` Góp đều ${num(w.months / 12)} năm thì ${w.lost > 0 ? `${pct(w.lost, 0)} số lần vẫn lỗ` : 'chưa lần nào lỗ'}: xui nhất ${spct(w.worst, 0)}, ở giữa ${spct(w.mid, 0)}, may nhất ${spct(w.best, 0)}.` : ''}</p><p class="sub" style="margin-top:4px">${d.name || d.symbol}, ${dmy(d.from)} đến ${dmy(d.to)}. Quá khứ không bảo đảm cho tương lai.</p>`)
       chart?.destroy()
-      chart = lineChart($('[data-month-chart]'), $('[data-month-legend]'), d.curve.d, [{ name: 'Đã góp', color: 'rest', data: d.curve.put }, { name: 'Gửi tiết kiệm', color: 'ma20', data: d.curve.saved }, { name: 'Giá trị quỹ', color: 'mine', data: d.curve.fund }], { format: v => short(v), log: false })
+      chart = lineChart($('[data-month-chart]'), $('[data-month-legend]'), d.curve.d, [{ name: 'Đã góp', color: 'rest', data: d.curve.put }, { name: 'Gửi tiết kiệm', color: 'ma200', data: d.curve.saved }, { name: 'Giá trị quỹ', color: 'mine', data: d.curve.fund }], { format: v => short(v), log: false })
     } catch (e) { if (turn === this.turn) { slot(el, html`<p class="err">${e.message}</p>`); chart?.destroy(); chart = null } }
   },
 }

@@ -13,12 +13,9 @@ const root = document.documentElement
 const map = new Field({ spot: () => $('[data-map]'), on: () => S.view === 'bang-dien', least: 1500, pad: () => innerWidth > 900 ? 20 : 24, after: () => { wall.right(); wall.crowd() } })
 const mouse = matchMedia('(hover:hover) and (pointer:fine)')
 export const wall = {
-  clock: 0, on: false,
+  clock: 0,
   async show(el) {
-    if (!this.on) this.theme = root.dataset.theme
-    this.on = true
-    root.dataset.theme = 'dark'
-    el.innerHTML = html`<h1 class="hide">Bảng điện</h1><div class="wall"><header data-top></header><div class="wall-map" data-map><p class="sub busy" style="padding:30px">Đang lấy giá mọi mã</p></div><aside data-right></aside><footer data-crowd></footer></div>`
+    el.innerHTML = html`<h1 class="hide">Bảng điện</h1><div class="wall"><header data-top></header><div class="wall-map" data-map><p class="sub busy" style="padding:30px">Đang lấy giá mọi mã</p></div><aside data-right aria-label="Lệnh lớn và biến động giá"></aside><footer data-crowd></footer></div>`
     navigator.wakeLock?.request('screen').then(l => { this.lock = l }).catch(() => {})
     document.addEventListener('keydown', this.keys)
     document.addEventListener('fullscreenchange', this.left)
@@ -31,13 +28,11 @@ export const wall = {
     await map.open()
   },
   hide() {
-    this.on = false
     map.stop()
     clearInterval(this.clock)
     document.removeEventListener('keydown', this.keys)
     document.removeEventListener('fullscreenchange', this.left)
     this.lock?.release().catch(() => {})
-    this.theme ? root.dataset.theme = this.theme : delete root.dataset.theme
     navigator.keyboard?.unlock?.()
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
   },
@@ -78,7 +73,7 @@ export const wall = {
     const vn = S.m === 'vn', now = new Date(), t = now.toLocaleTimeString('vi-VN', { hour12: false })
     const list = vn ? Object.keys(NAMES).filter(k => feed.ix[k]).map(k => [NAMES[k], feed.ix[k][0], feed.ix[k][1], feed.ix[k][3]]) : ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT'].map(s => { const r = board.at.get(s) ?? st.quotes[s]; return r && [base(s), r.price, r.ref, null] }).filter(Boolean)
     const ss = feed.ss ?? st.session, say = !vn ? 'Chạy cả ngày' : ss === 'open' ? feed.lost ? 'Đang nối lại' : 'Đang giao dịch' : ss === 'break' ? 'Nghỉ trưa' : st.next ? `Mở cửa ${weekday(st.next)} ${dm(st.next)}` : 'Ngoài giờ'
-    slot(el, html`<div class="wall-ix">${list.map(([n, p, r, v], i) => html`<div class="${dir(p - r)} ${i ? '' : 'first'}"><small>${n}</small><b>${roll(vn ? num(p, 2) : price(p))}</b><span>${r ? spct(p / r - 1, 2) : ''}${v ? html`<i>${num(v)} tỷ</i>` : ''}</span></div>`)}</div>
+    slot(el, html`<div class="wall-ix" role="group" aria-label="Chỉ số thị trường">${list.map(([n, p, r, v], i) => html`<div class="${dir(p - r)} ${i ? '' : 'first'}"><small>${n}</small><b>${roll(vn ? num(p, 2) : price(p))}</b><span>${r ? spct(p / r - 1, 2) : ''}${v ? html`<i>${num(v)} tỷ</i>` : ''}</span></div>`)}</div>
       ${Session.d && !Session.d.roll === vn ? html`<div class="wall-day">${ridge(Session.d, 330, 92, true)}</div>` : ''}
       <div class="wall-now"><b>${roll(t)}</b><span class="sub">${say}</span></div>
       <div class="wall-tools"><button class="icon" data-full title="${document.fullscreenElement ? 'Thu về trong cửa sổ (phím F)' : 'Phủ kín màn hình (phím F)'}" aria-label="${document.fullscreenElement ? 'Thu về trong cửa sổ' : 'Phủ kín màn hình'}">${sign(document.fullscreenElement ? 'less' : 'full')}</button><button class="icon" data-leave title="Về ${place.from() || 'trang vừa xem'} (phím Esc)" aria-label="Đóng bảng điện, về ${place.from() || 'trang vừa xem'}">${icon('close')}</button></div>`)
@@ -90,7 +85,7 @@ export const wall = {
     if (!el) return
     const vn = S.m === 'vn', floor = vn ? 10 : 2e7, rows = board.rows.filter(r => r.val >= floor && r.ch).sort((a, b) => b.ch - a.ch), n = Math.max(3, Math.floor((el.clientHeight - (feed.big.length ? 330 : 40)) / 2 / 31) - 1), row = r => html`<li><a class="sym" href="#phan-tich/${r.s}">${base(r.s)}</a>${rail(r, 110, 14)}<span class="${r.st}">${price(r.price)}</span><span class="${r.st}">${spct(r.ch, 2)}</span></li>`
     slot(el, html`${feed.big.length ? html`<h2>Lệnh lớn vừa khớp</h2><ul class="big-tape">${feed.big.slice(0, 9).map(([t, s, side, px, q, v]) => html`<li id="b-${t}-${s}-${q}"><time>${t}</time><a class="sym" href="#phan-tich/${s}">${s}</a><span class="${side === 'B' ? 'up' : side === 'S' ? 'down' : ''}">${side === 'B' ? 'mua' : side === 'S' ? 'bán' : 'khớp'} ${price(px)}</span><b>${num(v, 1)} tỷ</b></li>`)}</ul>` : ''}
-      <h2>Tăng mạnh nhất</h2><ul class="movers ${vn ? '' : 'coin'}">${rows.filter(r => r.ch > 0).slice(0, n).map(row)}</ul><h2>Giảm mạnh nhất</h2><ul class="movers ${vn ? '' : 'coin'}">${rows.filter(r => r.ch < 0).slice(-n).reverse().map(row)}</ul>`)
+      <h2 class="section-title">${icon('xu-huong')}Tăng mạnh nhất</h2><ul class="movers ${vn ? '' : 'coin'}">${rows.filter(r => r.ch > 0).slice(0, n).map(row)}</ul><h2 class="section-title falling">${icon('xu-huong')}Giảm mạnh nhất</h2><ul class="movers ${vn ? '' : 'coin'}">${rows.filter(r => r.ch < 0).slice(-n).reverse().map(row)}</ul>`)
   },
   crowd() {
     const el = $('[data-crowd]')

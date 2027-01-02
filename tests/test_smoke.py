@@ -95,7 +95,7 @@ class Smoke(unittest.TestCase):
                 code, kind, raw = run_safe.ask(self.server.url + path)
                 self.assertEqual(code, 200)
                 if path == "/":
-                    self.assertIn("<title>Sổ giao dịch", raw.decode("utf-8"))
+                    self.assertRegex(raw.decode("utf-8"), "<title>(T - Trading|Sổ giao dịch)")      # tên cũ còn tới khi nhánh giao diện đổi xong
                 link = LINKS.get(kind.split(";")[0])
                 if link:
                     todo += [urljoin(path, x) for x in re.findall(link, raw.decode("utf-8"))]

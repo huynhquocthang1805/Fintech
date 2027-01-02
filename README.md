@@ -1,4 +1,4 @@
-# Sổ giao dịch
+# T - Trading
 
 Phần mềm Windows để ghi và theo dõi giao dịch cổ phiếu Việt Nam và crypto: danh mục, lịch sử, cảnh báo giá, luyện tập bằng tiền ảo, bot học máy, phòng họp thị trường và tin tức. Phần mềm gồm một máy chủ Python chạy ngay trên máy người dùng và một cửa sổ Electron mở trang của máy chủ đó.
 

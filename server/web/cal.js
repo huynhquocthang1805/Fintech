@@ -50,11 +50,11 @@ export class Calendar {
     if (!this.d?.rows.length) return slot(this.el, '')
     const y = this.month.slice(0, 4), key = this.year ? y : this.month, rows = this.d.rows.filter(r => r.d.startsWith(key)), t = this.sum(rows), first = this.d.rows[0].d, last = S.st.now
     const can = k => { const to = this.year ? String(+y + k) : step(this.month, k); return to >= first.slice(0, to.length) && to <= last.slice(0, to.length) }
-    slot(this.el, html`<div class="split cal"><section class="cell"><div class="bar"><h2>Lịch lãi lỗ</h2><span class="end bar"><button class="icon slim" data-turn="-1" ${can(-1) ? '' : html`disabled`} aria-label="Lùi">${icon('prev')}</button><b class="cal-name">${this.year ? `Năm ${y}` : `Tháng ${+this.month.slice(5)}/${y}`}</b><button class="icon slim" data-turn="1" ${can(1) ? '' : html`disabled`} aria-label="Tới">${icon('next')}</button>
+    slot(this.el, html`<div class="split cal"><section class="cell panel"><div class="bar"><h2 class="section-title">${icon('danh-gia')}Lịch lãi lỗ</h2><span class="end bar"><button class="icon slim" data-turn="-1" ${can(-1) ? '' : html`disabled`} aria-label="Lùi">${icon('prev')}</button><b class="cal-name">${this.year ? `Năm ${y}` : `Tháng ${+this.month.slice(5)}/${y}`}</b><button class="icon slim" data-turn="1" ${can(1) ? '' : html`disabled`} aria-label="Tới">${icon('next')}</button>
         <span class="seg"><button data-year="" aria-pressed="${this.year ? 'false' : 'true'}">Tháng</button><button data-year="1" aria-pressed="${this.year ? 'true' : 'false'}">Năm</button></span></span></div>
       <p class="cal-sum"><b class="${dir(t.pnl)}">${gain(t.pnl)} (${spct(t.ret, 2)})</b><span class="sub">${this.d.index} ${spct(t.ix, 2)}. ${num(t.up)} ngày lãi, ${num(t.down)} ngày lỗ</span><a class="end sub" href="#nhin-lai/${key}">Kể lại ${this.year ? 'năm' : 'tháng'} này</a></p>
       ${this.year ? html`<div class="months">${Array.from({ length: 12 }, (_, i) => `${y}-${pad(i + 1)}`).map(m => this.small(m))}</div>` : this.big(this.month)}</section>
-      <section class="cell cal-day">${this.detail()}</section></div>`)
+      <section class="cell panel cal-day" id="day-summary" aria-live="polite">${this.detail()}</section></div>`)
     for (const b of $$('[data-turn]', this.el)) b.onclick = () => { if (this.year) this.month = `${+y + +b.dataset.turn}-${this.month.slice(5)}`; else this.month = step(this.month, +b.dataset.turn); this.draw() }
     for (const b of $$('[data-year]', this.el)) b.onclick = () => { this.year = !!b.dataset.year; this.draw() }
     for (const b of $$('[data-month]', this.el)) b.onclick = () => { this.month = b.dataset.month; this.year = false; this.draw() }
@@ -62,11 +62,11 @@ export class Calendar {
   }
   big(month) {
     const cols = S.m === 'vn' ? 5 : 7, today = S.st.now.slice(0, 10)
-    return html`<div class="cal-grid" style="--n:${cols}">${['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'].slice(0, cols).map(w => html`<span class="sub">${w}</span>`)}<span class="sub wk">Cả tuần</span>
+    return html`<div class="cal-grid ${cols === 7 ? 'weekend' : ''}" style="--n:${cols}">${['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'].slice(0, cols).map(w => html`<span class="sub">${w}</span>`)}<span class="sub wk">Cả tuần</span>
       ${weeks(month).map(w => { const got = w.days.map(d => d && this.at[d]).filter(Boolean), t = this.sum(got)
         return html`${w.days.map(d => { const r = d && this.at[d]
           return !d ? html`<span class="off"></span>` : !r ? html`<span class="none ${d === today ? 'today' : ''}">${+d.slice(8)}</span>`
-            : html`<button type="button" data-day="${d}" class="${dir(r.pnl)} ${d === today ? 'today' : ''}" aria-pressed="${d === this.pick ? 'true' : 'false'}" style="--k:${shade(r.ret)}%" aria-label="${dayName(d)}: ${gain(r.pnl)}"><span class="no">${+d.slice(8)}${r.n ? html`<i title="${num(r.n)} lệnh">${num(r.n)}</i>` : ''}${this.d.habit[d] ? html`<u title="${this.d.habit[d].join('. ')}">!</u>` : ''}</span><b>${Math.abs(r.pnl) < 1e-9 ? '0' : brief(r.pnl)}</b><small>${spct(r.ret, 2)}</small></button>` })}
+            : html`<button type="button" aria-controls="day-summary" data-day="${d}" class="${dir(r.pnl)} ${d === today ? 'today' : ''}" aria-pressed="${d === this.pick ? 'true' : 'false'}" style="--k:${shade(r.ret)}%" aria-label="${dayName(d)}: ${gain(r.pnl)}"><span class="no">${+d.slice(8)}${r.n ? html`<i title="${num(r.n)} lệnh">${num(r.n)}</i>` : ''}${this.d.habit[d] ? html`<u title="${this.d.habit[d].join('. ')}">!</u>` : ''}</span><b>${Math.abs(r.pnl) < 1e-9 ? '0' : brief(r.pnl)}</b><small>${spct(r.ret, 2)}</small></button>` })}
           <span class="wk">${got.length ? html`<b class="${dir(t.pnl)}">${brief(t.pnl)}</b><small>${spct(t.ret, 2)}</small>` : ''}</span>` })}</div>
       <p class="sub" style="margin-top:8px">Ô càng đậm thì ngày đó lãi lỗ càng mạnh so với tài sản. Số nhỏ ở góc là số lệnh, dấu chấm than là hôm đó phá quy tắc của bạn.</p>`
   }
