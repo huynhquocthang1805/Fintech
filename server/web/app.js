@@ -1,7 +1,7 @@
 // Khởi động, chuyển trang, nối giá trực tiếp vào trang đang mở.
 import { $, $$, AWAY, S, api, attempt, html, icon, save, slot, toast } from './lib.js'
 import { VIEWS, act, importForm, txForm } from './views.js'
-import { onSaved, tick as dealTick } from './forms.js'
+import { onSaved, paperForm, tick as dealTick } from './forms.js'
 import { begin, feed, strip, tune, visit, wire } from './live.js'
 import { sign } from './glyph.js'
 import * as find from './find.js'
@@ -37,7 +37,11 @@ function frame() {
   $('.brand span').textContent = paper ? 'Luyện tập' : 'T - Trading'
   $('#open-book span').textContent = paper ? 'Về sổ thật' : 'Luyện tập'
   $('#open-book').setAttribute('aria-pressed', paper)
-  slot($('#notice'), html`${paper ? html`<div class="paper"><span>Tài khoản luyện tập: tiền ảo, giá thật. Không ảnh hưởng tới sổ thật.</span><button class="slim" data-book-go>Về sổ thật</button></div>` : ''}${st.demo ? html`<div class="sample">${sign('info')}<span><b>Dữ liệu mẫu</b> · Giá thật, lệnh giả. Xóa mẫu sẽ xóa cả lệnh vừa ghi.</span><button class="slim" data-demo-clear aria-label="Xóa dữ liệu mẫu">Xóa mẫu</button></div>` : ''}
+  slot($('#notice'), html`${paper ? html`<div class="paper">
+      <span>Tiền ảo, giá thật<span>. Không ảnh hưởng tới sổ thật.</span></span>
+      ${st.count ? html`<button class="slim" data-paper-again>Đặt lại tiền ảo</button>` : ''}
+      <button class="slim" data-book-go>Về sổ thật</button></div>` : ''}
+    ${st.demo ? html`<div class="sample">${sign('info')}<span><b>Dữ liệu mẫu</b> · Giá thật, lệnh giả. Xóa mẫu sẽ xóa cả lệnh vừa ghi.</span><button class="slim" data-demo-clear aria-label="Xóa dữ liệu mẫu">Xóa mẫu</button></div>` : ''}
     ${st.error ? html`<div class="offline">${sign('warn')}Không lấy được giá mới, đang dùng dữ liệu lưu gần nhất. Kiểm tra kết nối mạng.</div>` : ''}`)
   document.documentElement.style.setProperty('--notice', $('#notice').offsetHeight + 'px')
   strip()
@@ -119,22 +123,23 @@ document.addEventListener('click', async e => {
   if (t.dataset.market) { if (S.m !== t.dataset.market) { S.m = t.dataset.market; save('market', S.m); if (location.hash.startsWith('#phan-tich/')) history.replaceState(history.state, '', '#phan-tich'); place.again(); go() } return }
   if ('import' in t.dataset) return importForm()
   if ('linkAi' in t.dataset) return import('./ai.js').then(m => m.aiForm())
-  if ('paperOpen' in t.dataset) return import('./forms.js').then(m => m.paperForm(false))
+  if ('paperOpen' in t.dataset || 'paperNew' in t.dataset || 'paperAgain' in t.dataset) return paperForm('paperAgain' in t.dataset)
   if ('demo' in t.dataset) { t.disabled = true; t.textContent = 'Đang lấy giá…'; const r = await attempt(() => api('demo', { body: {} })); if (r) { S.st = null; go() } else { t.disabled = false; t.textContent = 'Thử với dữ liệu mẫu' } return }
   if ('demoClear' in t.dataset) { if (await attempt(() => api('demo/clear', { body: {} }))) { S.st = null; toast('Đã xóa dữ liệu mẫu.'); go() } return }
   VIEWS[S.view].click?.(e)
 })
-function switchBook(b) {
+function switchBook(b, newRound = false) {
+  ++asked      // bỏ qua phản hồi cũ, kể cả khi chỉ đổi lượt trong cùng sổ
   S.book = b
   save('book', b)
   S.st = null
   VIEWS['nhat-ky'].of = ''      // vừa chủ động đổi sổ thì trang Lịch sử cũng mở đúng sổ đó
-  toast(b === 'paper' ? 'Đang ở tài khoản luyện tập.' : 'Đã về sổ thật.')
+  if (!newRound) toast(b === 'paper' ? 'Đang ở tài khoản luyện tập.' : 'Đã về sổ thật.')
   place.again()
-  go()
+  if (newRound && S.view !== 'danh-muc') location.hash = 'danh-muc'
+  else go()
 }
-document.addEventListener('book', e => { const here = location.hash === '#danh-muc'; switchBook(e.detail); if (!here) location.hash = 'danh-muc' })
-document.addEventListener('round', () => { VIEWS['nhat-ky'].of = '' })      // vừa mở lượt luyện tập mới thì trang Lịch sử cũng về lượt đó
+document.addEventListener('round', () => switchBook('paper', true))
 $('#open-book').onclick = () => switchBook(S.book === 'paper' ? 'real' : 'paper')
 window.desktop?.onGo(visit)
 $('#open-tx').onclick = $('[data-add]').onclick = () => S.st && txForm(S.view === 'phan-tich' ? { symbol: S.sym[S.m] } : {})

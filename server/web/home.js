@@ -143,7 +143,8 @@ function summary(st, kept) {
     <div class="chg"><span><span class="sub">${now}</span> <b class="${dir(s.day)}">${gain(s.day)}</b></span><span><span class="sub">Từ lúc nạp vốn</span> <b class="${dir(g)}">${gain(g)}${s.invested > 0 ? ` (${spct(g / s.invested)})` : ''}</b></span></div>
     <div class="mix" role="img" aria-label="Đang đầu tư ${pct(w, 0)}, tiền mặt ${pct(1 - w, 0)}"><i style="flex:${w}"></i><i class="cash" style="flex:${Math.max(0, 1 - w)}"></i></div>
     <dl class="kpis"><div><dt>Đang đầu tư ${pct(w, 0)}</dt><dd>${money(s.stock)}</dd></div>
-    <div><dt>Tiền dùng được</dt><dd class="${s.free < -1 ? 'down' : ''}">${money(s.free)}${s.hold > 0 ? html`<small>giữ ${money(s.hold)} cho lệnh chờ</small>` : ''}${s.due?.map(([d, v]) => html`<small>${money(v)} về trưa ${dm(d)}</small>`)}</dd></div>
+    <div><dt>Tiền dùng được</dt><dd class="${s.free < -1 ? 'down' : ''}">${money(s.free)}${s.hold > 0 ? html`<small>giữ ${money(s.hold)} cho lệnh chờ</small>` : ''}${s.due?.map(([d, v]) => html`<small>${money(v)} về trưa ${dm(d)}</small>`)}</dd>
+      ${S.book === 'paper' ? html`<dd><button class="slim" data-paper-again>Đặt lại tiền ảo</button></dd>` : ''}</div>
     <div><dt>Chưa chốt</dt><dd class="${dir(s.unreal)}">${gain(s.unreal)}</dd></div>
     <div><dt>Đã chốt</dt><dd class="${dir(s.realized)}">${gain(s.realized)}</dd></div>
     <div><dt>Nếu tất cả chạm dừng lỗ</dt><dd>${s.at_risk ? gain(-s.at_risk) : money(0)}</dd></div></dl>

@@ -225,27 +225,46 @@ function share(k, v, value, p, old) {
 const due = (ts, paper) => paper || ts.slice(0, 10) === S.st.now.slice(0, 10) ? S.st.settle : null
 
 // ---------- tài khoản luyện tập ----------
-export function paperForm(again = false) {
-  const vn = S.m === 'vn'
-  const form = dialog(html`<form class="paper-form" novalidate>${head(again ? 'Mở lượt luyện tập mới' : 'Mở tài khoản luyện tập')}
+export async function paperForm(again = false) {
+  const m = S.m, vn = m === 'vn'
+  const form = dialog(html`<form class="paper-form" novalidate>${head(again ? 'Đặt lại tiền ảo' : 'Mở tài khoản luyện tập')}
     <p class="book-name">${icon('luyen-tap')} Tiền ảo · ${vn ? 'Cổ phiếu' : 'Crypto'}</p>
-    <p>${again ? 'Lượt đang có được cất lại, vẫn xem được ở trang Lịch sử. Lệnh đang chờ sẽ bị hủy. Sổ thật không bị ảnh hưởng.' : 'Đặt đúng số vốn thật bạn định dùng. Tập với một tỷ rồi chơi thật với hai mươi triệu thì bài học không còn giống nhau.'}</p>
-    <label><span>Số tiền ảo ${vn ? '(đồng)' : '(USDT)'}</span><input name="amount" inputmode="decimal" autocomplete="off" autofocus value="${vn ? '50.000.000' : '2000'}"></label>
+    ${again ? html`<p>Chỉ đặt lại tiền ảo cho <b>${vn ? 'cổ phiếu' : 'crypto'}</b>. Sổ thật và tài khoản luyện tập ${vn ? 'crypto' : 'cổ phiếu'} không thay đổi.</p>
+      <p>Các lệnh đang chờ sẽ bị hủy. Lượt hiện tại được lưu lại để bạn xem trong <b>Lịch sử</b>.</p>`
+      : html`<p>Đặt đúng số vốn thật bạn định dùng. Tập với một tỷ rồi chơi thật với hai mươi triệu thì bài học không còn giống nhau.</p>`}
+    <label><span>${again ? 'Vốn cho lượt mới' : 'Số tiền ảo'} ${vn ? '(đồng)' : '(USDT)'}</span><input name="amount" inputmode="decimal" autocomplete="off" autofocus></label>
     <p class="err" role="alert"></p>
-    <footer><button type="button" class="quiet" data-close>Hủy</button><button class="primary">${again ? 'Mở lượt mới' : 'Mở tài khoản'}</button></footer></form>`)
+    <footer><button type="button" class="quiet" data-close>Hủy</button><button class="primary">${again ? 'Đặt lại tiền ảo' : 'Mở tài khoản'}</button></footer></form>`)
+  const field = form.elements.amount, submit = $('button.primary', form)
   form.onsubmit = async e => {
     e.preventDefault()
+    if (submit.disabled) return
+    submit.disabled = true
     try {
-      const v = amount(form.elements.amount.value)
-      await api('paper/start', { body: { amount: v } })
+      const v = amount(field.value, m)
+      await api('paper/start', { m, body: { amount: v } })
+      if (!form.isConnected || m !== S.m) return
       dlg.close()
-      toast(`Đã nạp ${money(v)} tiền ảo.`)
+      toast(again ? `Đã bắt đầu lượt mới với ${money(v)}.` : `Đã nạp ${money(v)} tiền ảo.`)
       document.dispatchEvent(new Event('round'))
-      if (S.book !== 'paper') document.dispatchEvent(new CustomEvent('book', { detail: 'paper' }))
-      else after()
-    } catch (x) { fail(form, x.message) }
+    } catch (x) { submit.disabled = false; fail(form, x.message) }
   }
-  form.elements.amount.select()
+  if (again) {
+    // Trang Học cũng mở được từ sổ thật. Vốn đầu lượt là khoản nạp duy nhất, không phải tiền còn lại.
+    let st = S.st
+    if (st?.book !== 'paper' || st.market !== m) {
+      field.placeholder = 'Đang lấy vốn đầu lượt…'
+      field.disabled = submit.disabled = true
+      try { st = await api('state', { m, q: { book: 'paper' } }) }
+      catch (x) { field.placeholder = ''; return fail(form, x.message) }
+      if (!form.isConnected || !dlg.open) return
+      field.disabled = submit.disabled = false
+    }
+    field.value = vn ? num(st.summary.invested) : plainNum(st.summary.invested)
+  } else {
+    field.value = vn ? '50.000.000' : '2000'
+  }
+  field.select()
 }
 
 // ---------- nhập từ file ----------

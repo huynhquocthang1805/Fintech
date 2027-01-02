@@ -837,7 +837,7 @@ th[data-term] button{text-decoration:inherit}
   .home .mix{margin-top:12px}
   .home .kpis{gap:7px 10px}
   .home .kpis dd{font-size:15px;overflow-wrap:anywhere}
-  .home .kpis>div:last-child{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .home .kpis:not(:has([data-paper-again]))>div:last-child{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
   .home .summary-foot{flex-wrap:wrap;gap:5px;margin-top:10px;padding-top:9px}
   .home .story{font-size:13px}
   .summary-foot .tiny svg{display:none}
@@ -1773,14 +1773,22 @@ tr.grand .how{font-weight:400}
 .practice .start li{display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start}
 .practice .start .glyph{width:32px;height:32px;color:var(--accent);background:var(--tint);border-radius:var(--radius);padding:6px}
 .practice [data-paper]{min-height:44px}
+#notice .paper button+button{margin-inline-start:0}
+#notice .paper [data-book-go]{border-color:#ffffff85;text-decoration:none}
+.wealth [data-paper-again]{margin-top:4px;background:var(--tint);color:var(--accent);border-color:transparent;font-size:var(--small);padding-inline:8px}
+.wealth [data-paper-again]:hover{background:var(--press);text-decoration:underline;text-underline-offset:3px}
 .paper-form [name=amount]{font-size:22px;font-weight:650;text-align:end;font-variant-numeric:tabular-nums}
 .paper-form .book-name{margin-top:0;gap:8px;font-weight:600}
 @media(max-width:760px){
   .practice.begin h2{font-size:22px}
   .practice [data-paper]{width:100%}
   .practice .start li{gap:10px}
-  [data-book=paper] #notice .paper{padding-block:8px;line-height:1.4}
-  [data-book=paper] #notice .paper button{min-height:40px}
+  [data-book=paper] #notice .paper{padding-block:5px;line-height:1.4}
+  #notice .paper span span{display:none}
+  [data-book=paper] #notice .paper button{min-height:44px;padding-inline:8px}
+  .wealth .kpis>div:has([data-paper-again]){order:-1;grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center}
+  .wealth .kpis dd:has([data-paper-again]){grid-column:2;grid-row:1/3;margin:0}
+  .wealth [data-paper-again]{min-height:44px;margin-top:0}
 }
 
 .game .play-set{gap:var(--gap);padding:0}
