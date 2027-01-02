@@ -28,7 +28,18 @@ class Pressure:
     def __init__(self, db, market, info, board, learner):
         self.db, self.mk, self.info, self.board, self.ml = db, market, info, board, learner
         self.nen, self.pool = board.nen, ThreadPoolExecutor(8)
-        self.memo, self.lock = {}, threading.Lock()
+        self.memo, self.lock, self.told = {}, threading.Lock(), (None, {})
+
+    def _nen(self, what, x, work):
+        """Điều bot nến nói về đúng một chuỗi nến thì không đổi tới khi cả thị trường được chấm lại, mà tính lại tốn vài trăm mili giây CPU."""
+        others, got = self.told
+        if others is not self.board.X:
+            got = {}
+            self.told = self.board.X, got
+        key = what, x.tobytes()
+        if key not in got:
+            got[key] = work()
+        return got[key]
 
     def _keep(self, key, live, idle, load, market="vn"):
         """Lưu trong bộ nhớ: trong phiên thì ngắn, ngoài giờ thì lâu. Nguồn hỏng thì trả bản cũ hoặc None."""
@@ -363,10 +374,10 @@ class Pressure:
             return out
         x, row = candles.features(*A)[-1], self.board.row(symbol) or {}
         same = row.get("day") == b["d"][i] and row.get("nen") is not None
-        rank = row["nen"] if same else self.nen.place(float(self.nen.raw(x[None])[0]))
+        rank = row["nen"] if same else self._nen("điểm", x, lambda: self.nen.place(float(self.nen.raw(x[None])[0])))
         one, ml = self.nen.meaning(rank), self.ml.table()
         r = (ml.get("rows") or {}).get(symbol)
-        out["score"] = {"rank": rank, "n": len(self.board.Xn) if same else None, **one, "why": self.nen.why(x, self.board.X) if self.board.X is not None else None,
+        out["score"] = {"rank": rank, "n": len(self.board.Xn) if same else None, **one, "why": self._nen("vì sao", x, lambda: self.nen.why(x, self.board.X)) if self.board.X is not None else None,
                         "timing": self.nen.timing(rank, (r["rank"] - 0.5) / ml["n"]) if r else None}
         return out
 

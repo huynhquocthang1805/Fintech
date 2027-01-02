@@ -7,9 +7,11 @@ import time
 import unittest
 from unittest import mock
 
+import numpy as np
+
 import cloud_kit as kit
 from cloud import house
-from core import llm, market
+from core import candles, llm, market
 from core.bus import Bus
 from core.live import Sub
 
@@ -256,6 +258,19 @@ class OnceForAll(kit.Base):
         keep, load = self.hub.minds.press._keep, self.slow([5])
         self.assertEqual(together(6, lambda: keep("now.FPT", 12, 300, load)), [[5]] * 6)
         self.assertEqual(len(self.asked), 1)
+
+    def test_the_candle_score_is_explained_once_until_the_market_is_scored_again(self):
+        an, board, press = self.house.open(self.member("an")).person, self.hub.minds.board, self.hub.minds.press
+        board.X = np.random.default_rng(1).random((60, len(candles.FEATURES)))
+        score = lambda s: press.read(an.sv, "vn", s)["candles"]["score"]
+        with mock.patch.object(market, "fetch", kit.fake_market.fetch), mock.patch.object(press.nen, "why", wraps=press.nen.why) as why:
+            first = score("FPT")
+            self.assertTrue(first["why"])
+            self.assertEqual((score("FPT"), why.call_count), (first, 1))
+            self.assertNotEqual(score("VCB")["why"], first["why"])
+            board.X = board.X[:30].copy()
+            score("FPT")
+        self.assertEqual(why.call_count, 3)
 
     def test_every_reader_leaves_the_shared_picture_as_it_was(self):
         """Mọi người nhận cùng một bản, nên nơi nào ghi thêm gì vào đó thì người khác sẽ thấy."""
