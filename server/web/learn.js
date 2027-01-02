@@ -57,10 +57,8 @@ export const learn = {
   },
   practice() {
     const d = this.d, t = d.stages.find(s => s.id === 'tap')
-    slot($('[data-paper-box]'), d.paper ? html`<p style="margin-top:6px">${t.items[0].now} vị thế đã đóng${t.items[1].now ? `, ${t.items[1].now} có dừng lỗ` : ''}. Mua bán như thật trên giá thật, xem lại ở trang Đánh giá của tài khoản luyện tập.</p><div class="bar" style="margin-top:10px"><button class="primary" data-book-go>${S.book === 'paper' ? 'Về sổ thật' : 'Vào luyện tập'}</button><button data-paper-again>Mở lượt mới</button></div>`
+    slot($('[data-paper-box]'), d.paper ? html`<p style="margin-top:6px">${t.items[0].now} vị thế đã đóng${t.items[1].now ? `, ${t.items[1].now} có dừng lỗ` : ''}. Mua bán như thật trên giá thật, xem lại ở trang Đánh giá của tài khoản luyện tập.</p><div class="bar" style="margin-top:10px"><button class="primary" data-book-go>${S.book === 'paper' ? 'Về sổ thật' : 'Vào luyện tập'}</button><button data-paper-again>Đặt lại tiền ảo</button></div>`
       : html`<p style="margin-top:6px">Tiền ảo, giá thật, phí và T+2 y như thật. Đây là cách rẻ nhất để biết mình có hợp với giao dịch không.</p><div style="margin-top:10px"><button class="primary" data-paper-new>Mở tài khoản luyện tập</button></div>`)
-    const open = again => import('./forms.js').then(m => m.paperForm(again))
-    for (const [k, v] of [['new', false], ['again', true]]) { const b = $(`[data-paper-${k}]`); if (b) b.onclick = () => open(v) }
   },
 
   need() {

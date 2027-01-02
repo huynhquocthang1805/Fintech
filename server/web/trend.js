@@ -1,7 +1,7 @@
 // Trang Xu hướng: thị trường chung, vĩ mô, khối ngoại, ngành và tin tức.
-import { $, S, api, dir, dmy, flow, html, lean, link, num, pane, pct, rich, signed, slot, spct } from './lib.js'
+import { $, S, api, dir, dmy, flow, html, icon, lean, link, num, pane, pct, rich, signed, slot, spct } from './lib.js'
 import { lineChart } from './charts.js'
-import { aiForm, loadAi, story, when } from './ai.js'
+import { aiForm, aiIssue, loadAi, story, when } from './ai.js'
 import { forum } from './forum.js'
 import { line } from './glyph.js'
 
@@ -44,8 +44,8 @@ export const trend = {
   drawNote() {
     const el = $('[data-note]'), n = this.note, run = this.run
     if (!el) return
-    pane(el, html`<div class="bar"><h2>Bot xu hướng tổng hợp</h2>${run ? html`<span class="sub busy">${run.step}</span><button class="slim end" data-stop>Dừng</button>` : html`<button class="slim end" data-write>${!S.ai?.ready ? 'Kết nối AI' : n ? 'Viết lại' : 'Nhờ bot viết'}</button>`}</div>`,
-      html`${run?.text ? html`<div class="prose">${rich(run.text)}</div>` : this.error ? html`<p class="err" style="margin-top:8px">${this.error}</p>` : n && !run ? html`<div class="prose ${n.parts.length ? 'quad' : ''}">${n.parts.length ? n.parts.map(([k, v]) => html`<div><h3>${k}</h3>${rich(v, n.odd)}</div>`) : rich(n.text, n.odd)}</div><p class="sub">${n.model}, ${when(n.at)}.${n.odd.length ? ' Số gạch chân chấm không có trong dữ liệu, đừng dựa vào.' : ''}</p>`
+    pane(el, html`<div class="bar"><h2 class="section-title">${icon('bot')}Bot xu hướng tổng hợp</h2>${run ? html`<span class="sub busy" role="status">${run.step}</span><button class="slim end" data-stop>Dừng</button>` : html`<button class="slim end" data-write>${!S.ai?.ready ? 'Kết nối AI' : n ? 'Viết lại' : 'Nhờ bot viết'}</button>`}</div>`,
+      html`${run?.text ? html`<div class="prose">${rich(run.text)}</div>` : this.error ? aiIssue(this.error, this.errorKind) : n && !run ? html`<div class="prose ${n.parts.length ? 'quad' : ''}">${n.parts.length ? n.parts.map(([k, v]) => html`<div><h3>${k}</h3>${rich(v, n.odd)}</div>`) : rich(n.text, n.odd)}</div><p class="sub">${n.model}, ${when(n.at)}.${n.odd.length ? ' Số gạch chân chấm không có trong dữ liệu, đừng dựa vào.' : ''}</p>`
       : run ? '' : html`<p class="sub" style="margin-top:6px;max-width:85ch">Bot đọc mọi số liệu ở trang này cùng các tin đang được nhắc nhiều, rồi ghép thành một bức tranh dễ hiểu kèm điều cần theo dõi.</p>`}`)
     const w = $('[data-write]', el), s = $('[data-stop]', el)
     if (w) w.onclick = () => this.write()
@@ -64,7 +64,7 @@ export const trend = {
         if (e.k === 'done') this.note = e
         this.drawNote()
       }
-    } catch (e) { this.error = e.name === 'AbortError' ? 'Đã dừng.' : e.message }
+    } catch (e) { this.errorKind = e.kind; this.error = e.name === 'AbortError' ? 'Đã dừng.' : e.message }
     this.run = null
     this.drawNote()
   },
