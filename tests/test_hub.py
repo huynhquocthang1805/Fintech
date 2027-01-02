@@ -113,6 +113,29 @@ class TwoPeople(unittest.TestCase):
         self.hub.live.join(Sub(self.binh.guard, "vn", False, ()))
         self.assertLessEqual({"DGC", "REE", "FPT"}, self.hub.live.always("vn"))
 
+    def test_a_symbol_opened_again_misses_no_trade(self):
+        """Nhiều mã được xem thì mã cũ thôi được giữ từng lệnh. Xem lại mã đó thì các lệnh khớp trong lúc ấy vẫn phải có."""
+        live, press, done, others = self.hub.live, self.hub.minds.press, [], [f"X{i}" for i in range(13)]
+        live.mode["vn"], live.joined["vn"] = "live", {"FPT", *others}
+        live.rows["vn"]["FPT"] = [100.0, 99.0, 106.0, 92.0, 100.0, 100.0, 100.0, 0, 0, 0, 0, None, None, None]
+
+        def trade(i):
+            done.append({"sym": "FPT", "time": f"10:00:{i:02d}", "lastPrice": 100, "lastVol": 10, "totalVol": 10 * (i + 1), "side": "B"})
+            live._trade(done[-1])
+        source = mock.Mock(side_effect=lambda url, timeout=12: list(done))
+        seen = lambda: len(press._ticks("FPT")["tape"])
+        with mock.patch.object(market, "fetch", source):
+            for i in range(3):
+                trade(i)
+            self.assertEqual(seen(), 3)
+            trade(3)
+            self.assertEqual((seen(), source.call_count), (4, 1))      # nối tiếp từ đường giá, không hỏi lại nguồn
+            for s in others:
+                live.watch_tape(s)
+            self.assertNotIn("FPT", live.tape)
+            trade(4)
+            self.assertEqual((seen(), source.call_count), (5, 2))
+
     def test_a_cut_page_stops_at_once(self):
         sub = self.hub.live.join(Sub(self.an.guard, "vn", False, ()))
         self.hub.live.next(sub)

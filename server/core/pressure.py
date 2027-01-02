@@ -25,6 +25,8 @@ way = lambda x: "mua ròng" if x > 0 else "bán ròng"
 
 
 class Pressure:
+    most = 160      # số liệu nhớ sẵn, mỗi mã cổ phiếu cần ba món
+
     def __init__(self, db, market, info, board, learner):
         self.db, self.mk, self.info, self.board, self.ml = db, market, info, board, learner
         self.nen, self.pool = board.nen, ThreadPoolExecutor(8)
@@ -54,7 +56,7 @@ class Pressure:
             return body
         with self.lock:
             self.memo[key] = (time.time(), body)
-            for k in sorted(self.memo, key=lambda k: self.memo[k][0])[:-160]:
+            for k in sorted(self.memo, key=lambda k: self.memo[k][0])[:-self.most]:
                 del self.memo[k]
         return body
 
@@ -85,6 +87,8 @@ class Pressure:
         """Từng lần khớp trong phiên, gộp các lần khớp cùng giây cùng bên thành một lệnh. Đang có giá trực tiếp thì chỉ hỏi nguồn một lần rồi nối tiếp."""
         f = self.board.feed
         live = bool(f and f.mode["vn"] == "live" and s in f.joined["vn"])
+        if live and s not in f.tape:
+            self.memo.pop(f"tape.{s}", None)      # từ giờ mới bắt đầu giữ từng lệnh của mã này, nên phần đã hỏi từ trước phải hỏi lại cho liền mạch
         tape = f.watch_tape(s) if live else ()
 
         def load():

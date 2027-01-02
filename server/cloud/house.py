@@ -199,11 +199,13 @@ class Hub(Shared):
 
     def __init__(self, db, market=None):
         super().__init__(db, Silent(db), market or Stall(db))
-        ml, view, info, press = self.minds.ml, self.minds.view, self.minds.info, self.minds.press
+        ml, view, info, press, board = self.minds.ml, self.minds.view, self.minds.info, self.minds.press, self.minds.board
         self.turn, self.seen, self.bad = Turns(), {}, Shelf(4000)
-        table, self._build, self._press = ml.table, view.build, press._keep
+        table, self._build, self._press, self._board, self._wanted = ml.table, view.build, press._keep, board.live, self.live.wanted
         ml.table = lambda want=None: table()      # một người mở mã chưa được chấm thì không bắt cả máy chủ chấm lại
-        view.build, info._keep, press._keep = self.picture, self.figures, self.flow
+        view.build, info._keep, press._keep, board.live, self.live.wanted = self.picture, self.figures, self.flow, self.prices, self.wanted
+        info.pool, press.pool = ThreadPoolExecutor(12), ThreadPoolExecutor(16)      # toàn việc đợi nguồn trả lời, nhiều người cùng mở trang phân tích thì 8 luồng phải xếp hàng
+        press.most, self.live.tapes = 300, 60      # nhiều người thì nhiều mã được xem cùng lúc
 
     def _fresh(self, market):
         at, got = self.seen.get(market, (0, None))
@@ -241,6 +243,16 @@ class Hub(Shared):
         """Sức mua bán của một mã, xem pressure.py: nhiều người cùng xem một mã thì nguồn chỉ bị hỏi một lần."""
         with self.turn(("sức mua", key)):
             return self._press(key, *how)
+
+    def prices(self):
+        """Bảng giá cả thị trường. Đang có người đi lấy bản mới thì những người khác dùng bản đang có, khỏi đứng đợi vài giây."""
+        board = self.minds.board
+        at, rows, *_ = got = board.live_memo
+        return got if rows and time.time() - at < 900 and board.live_lock.locked() else self._board()
+
+    def wanted(self, m):
+        """Trong phiên luôn nhận giá của cả thị trường. Nếu đợi có người mở bảng giá mới xin thêm 1.600 mã thì mỗi lần như vậy giá của mọi người đứng lại vài giây."""
+        return self._wanted(m) | ({r["s"] for r in self.market.symbols("vn")} if m == "vn" and self.live.mode["vn"] == "live" else set())
 
     def core(self, m):
         """Gắn mã cho tin tức chỉ theo nhóm mã lớn. Theo cả mã người dùng đang giữ thì nhìn tin là đoán được ai đó giữ gì."""

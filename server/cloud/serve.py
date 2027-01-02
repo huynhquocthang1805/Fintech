@@ -59,8 +59,9 @@ def prepare(c):
 
 
 def limits():
-    """Mỗi sổ đang mở giữ ba file, mỗi kết nối một file, nên xin hệ điều hành cho mở nhiều hơn mức mặc định."""
-    try:
+    """Chỉnh Python và hệ điều hành cho hợp với nhiều người dùng cùng lúc."""
+    sys.setswitchinterval(.001)      # mặc định một luồng được tính liền 5 ms. Lúc đông thì mỗi câu đọc sổ phải đợi vài lượt như vậy, và những người khác xếp hàng sau nó
+    try:      # mỗi sổ đang mở giữ ba file, mỗi kết nối một file
         import resource
         most = resource.getrlimit(resource.RLIMIT_NOFILE)[1]
         resource.setrlimit(resource.RLIMIT_NOFILE, (most if 0 < most < 65_536 else 65_536, most))

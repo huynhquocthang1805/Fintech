@@ -59,6 +59,7 @@ networks:
     ipam:
       config:
         - subnet: 172.29.41.0/28
+          ip_range: 172.29.41.8/29         # địa chỉ cấp tự động bắt đầu từ .8, để .2 luôn là của Caddy
 
 volumes:
   so:            # tài khoản, sổ của từng người, kho giá và tin dùng chung

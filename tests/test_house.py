@@ -272,6 +272,33 @@ class OnceForAll(kit.Base):
             score("FPT")
         self.assertEqual(why.call_count, 3)
 
+    def test_nobody_waits_while_the_price_board_is_being_refreshed(self):
+        board, go, started = self.hub.minds.board, threading.Event(), threading.Event()
+        rows = {f"Q{i}": [10.0, 10.0] + [None] * 5 + [0] * 7 for i in range(120)}
+
+        def source():
+            started.set()
+            go.wait(5)
+            return {**rows, "FPT": rows["Q1"]}, "2026-12-31"
+        board._ssi, board.live_memo = source, (time.time() - 300, rows, "SSI", "2026-12-31")
+        t = threading.Thread(target=board.live)
+        t.start()
+        self.addCleanup(t.join)
+        self.addCleanup(go.set)
+        self.assertTrue(started.wait(5))
+        at = time.monotonic()
+        self.assertNotIn("FPT", board.live()[1])      # bản đang có, dùng tạm
+        self.assertLess(time.monotonic() - at, 1)
+        go.set()
+        t.join()
+        self.assertIn("FPT", board.live()[1])
+
+    def test_prices_of_the_whole_market_come_in_before_anybody_opens_the_board(self):
+        live, listed = self.hub.live, {r["s"] for r in kit.LISTED}
+        self.assertEqual(live.wanted("vn"), set())      # mất kết nối thì chỉ hỏi những mã có người cần
+        live.mode["vn"] = "live"
+        self.assertEqual((live.wanted("vn"), live.wanted("crypto") & listed), (listed, set()))
+
     def test_every_reader_leaves_the_shared_picture_as_it_was(self):
         """Mọi người nhận cùng một bản, nên nơi nào ghi thêm gì vào đó thì người khác sẽ thấy."""
         an, minds = self.house.open(self.member("an")).person, self.hub.minds

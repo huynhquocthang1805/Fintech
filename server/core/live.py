@@ -147,6 +147,8 @@ class Sub:
 
 
 class Live:
+    tapes = 13      # giữ từng lệnh khớp của tối đa chừng này mã
+
     def __init__(self, market, board, patrol):
         self.mk, self.board, self.patrol = market, board, patrol
         self.rows = {"vn": {}, "crypto": {}}          # mã: hàng số theo thứ tự board.LIVE, sửa tại chỗ
@@ -669,7 +671,7 @@ class Live:
     def watch_tape(self, s):
         """Bắt đầu giữ từng lệnh khớp của một mã đang xem kỹ."""
         if s not in self.tape:
-            if len(self.tape) > 12:
+            if len(self.tape) >= self.tapes:
                 self.tape.pop(next(iter(self.tape)))
             self.tape[s] = deque(maxlen=60_000)
         return self.tape[s]
