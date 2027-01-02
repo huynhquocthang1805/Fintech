@@ -7,7 +7,7 @@ import { depth, squarify } from './glyph.js'
 export const alive = (r, vn = S.m === 'vn') => vn ? r.vol > 0 : r.val > 1e5
 const size = r => Math.max(r.val, 5e-4) ** .6, sum = l => l.reduce((a, r) => a + size(r), 0)
 /** Ô rộng chừng này mới viết vừa tên mã. */
-const roomy = (r, w, h) => { const n = r.rest ? Math.max(3, `+${r.rest.length}`.length) : base(r.s).length; return w - 1 > n * (r.rest ? 8.8 : n > 4 ? 6.4 : 7.4) + 3 && h - 1 > 14 }
+const roomy = (r, w, h) => { const n = r.rest ? Math.max(3, `+${r.rest.length}`.length) : base(r.s).length; return w - (r.rest ? 1 : 7) > n * (r.rest ? 8.8 : n > 4 ? 6.4 : 7.4) + 3 && h - 1 > 14 }
 /** Giữ những mã còn đủ chỗ để đọc, các mã nhỏ hơn gom vào một ô đếm ở cuối ngành. Trả về [phần tử, phần diện tích]. */
 function fit(list, area, least, group) {
   // ô đếm chỉ to ngang một ô nhỏ: đủ để bấm, không lấy chỗ của các mã
@@ -28,7 +28,7 @@ export function arrange(rows, W, H, vn = S.m === 'vn', least = 900) {
   if (other.length) by.set('Khác', other)
   const groups = [...by].map(([name, list]) => ({ name, list: list.sort((a, b) => b.val - a.val), size: sum(list), of: name === 'Khác' ? of.join('|') : name })).sort((a, b) => b.size - a.size)
   for (const [g, x, y, w, h] of squarify(groups, g => g.size, 0, 0, W, H)) {
-    const top = vn && w > 60 && h > 40 ? 18 : 0
+    const top = vn && w > 60 && h > 48 ? 28 : 0
     if (top) heads.push({ name: g.name, of: g.of, n: g.list.length, x: x + 1, y, w: w - 4 })
     // còn ô nào quá hẹp để viết tên thì gom thêm mã nhỏ, cho tới khi ô nào cũng đọc được
     let put, need = least
@@ -49,6 +49,6 @@ function more(r, a, b, c, d, look) {
 export function heat({ W, H, tiles, heads }, flash, look) {
   return html`<div class="heat" style="width:${W}px;height:${H}px">${heads.map(z => html`<button type="button" class="zone" data-nganh="${z.name}" data-of="${z.of}" title="Xem mọi mã của ngành này" style="${at(z.x, z.y, z.w)}"><span>${z.name}</span><i>${num(z.n)}</i>${icon('next')}</button>`)}${tiles.map(([r, a, b, c, d]) => {
     if (r.rest) return more(r, a, b, c, d, look)
-    const n = base(r.s).length, fs = Math.max(n > 4 ? 10 : 11, Math.min(40, Math.sqrt(c * d) / 5.2, c / (n * .73 + .9))), show = roomy(r, c, d), big = show && d > fs * 2.5 && c > 46, full = big && fs > 19 && d > fs * 3.9 && c > 74
-    return html`<a href="#phan-tich/${r.s}" data-tile="${r.s}" class="${r.st ?? 'none'}" style="${at(a, b, c - 1, d - 1)};--k:${r.ch ? depth(r.ch) : 0}%">${show ? html`<b style="font-size:${fs.toFixed(0)}px">${base(r.s)}</b>` : ''}${full ? html`<span ${flash ? html`data-px="h-${r.s}"` : ''} style="font-size:${(fs * .56).toFixed(0)}px">${price(r.price)}</span>` : ''}${big ? html`<small style="font-size:${Math.max(11, fs * .5).toFixed(0)}px">${spct(r.ch, 2)}</small>` : ''}</a>` })}</div>`
+    const n = base(r.s).length, fs = Math.max(n > 4 ? 10 : 11, Math.min(40, Math.sqrt(c * d) / 5.2, c / (n * .73 + 1.55))), show = roomy(r, c, d), big = show && d > fs * 2.5 && c > 46, full = big && fs > 19 && d > fs * 3.9 && c > 74
+    return html`<a href="#phan-tich/${r.s}" aria-label="${base(r.s)}, ${price(r.price)}, ${spct(r.ch, 2)}" data-tile="${r.s}" class="${r.st ?? 'none'}" style="${at(a, b, c - 1, d - 1)};--k:${r.ch ? depth(r.ch) : 0}%">${show ? html`<b style="font-size:${fs.toFixed(0)}px">${base(r.s)}${big ? '' : r.ch > 0 ? '+' : r.ch < 0 ? '−' : '='}</b>` : ''}${full ? html`<span ${flash ? html`data-px="h-${r.s}"` : ''} style="font-size:${(fs * .56).toFixed(0)}px">${price(r.price)}</span>` : ''}${big ? html`<small style="font-size:${Math.max(11, fs * .5).toFixed(0)}px">${spct(r.ch, 2)}</small>` : ''}</a>` })}</div>`
 }

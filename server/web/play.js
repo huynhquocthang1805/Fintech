@@ -1,5 +1,5 @@
 // Chơi theo giá trực tiếp: mỗi ván 5, 15 hoặc 30 phút bằng tiền ảo trên giá đang chạy, xong thì so với ngồi yên và với bấm bừa.
-import { $, $$, S, api, attempt, base, clock, dir, dm, gain, html, money, num, pct, price, roll, slot, spct, toast, tone, weekday } from './lib.js'
+import { $, $$, S, api, attempt, base, clock, dir, dm, gain, html, icon, money, num, pct, price, roll, slot, spct, toast, tone, weekday } from './lib.js'
 import { feed, tune } from './live.js'
 import { peek, quoteOf } from './card.js'
 import { candle, line } from './glyph.js'
@@ -26,7 +26,7 @@ export const play = {
   async show(el) {
     if (this.of !== S.m) { this.last = null; this.sym = S.sym[S.m] }      // ván vừa xong và mã đang chọn vẫn còn khi quay lại
     this.of = S.m
-    el.innerHTML = html`<h1 class="hide">Chơi trực tiếp</h1><div data-body></div>`
+    el.innerHTML = html`<h1 class="hide">Chơi trực tiếp</h1><div class="workspace game" data-body><p class="cell panel busy" role="status">Đang lấy giá cho ván mới</p></div>`
     const m = S.m, page = await api('play')
     if (S.m !== m || S.view !== 'choi') return
     this.page = page
@@ -97,7 +97,7 @@ export const play = {
   draw() {
     const el = $('[data-body]')
     if (!el || S.view !== 'choi') return
-    slot(el, G.on ? html`<div class="play" data-live></div>` : html`${this.last ? this.result() : this.setup()}${this.record()}`)
+    slot(el, G.on ? html`<div class="play panel" data-live></div>` : html`${this.last ? this.result() : this.setup()}${this.record()}`)
     G.on ? this.live() : this.bind(el)
   },
   bind(el) {
@@ -111,12 +111,12 @@ export const play = {
   },
   setup() {
     const vn = S.m === 'vn', open = !vn || S.st.session === 'open', cost = (S.st.conf.fee_buy + S.st.conf.fee_sell + (vn ? S.st.conf.tax_sell : 0)) / 100
-    return html`<section class="play-set"><div><h2 class="big-h">Bạn có hơn bấm bừa không?</h2>
+    return html`<section class="play-set"><div class="cell panel"><h2 class="section-title">${icon('choi')}Chơi trực tiếp</h2><p class="big-h">Bạn có hơn bấm bừa không?</p>
         <p>${money(STAKE[S.m])} tiền ảo, giá thật đang chạy. Bấm mua là mua hết, bấm bán là bán hết, bao nhiêu lần cũng được. Hết giờ, máy bấm ngẫu nhiên 2.000 ván với cùng số lần bấm như bạn rồi xem bạn đứng ở đâu.</p>
         <p class="sub" style="margin-top:8px">Mỗi vòng mua rồi bán tốn ${pct(cost, 2)} phí${vn ? ' và thuế' : ''}, như thật. Không ảnh hưởng tới sổ thật hay tài khoản luyện tập.</p>
         ${open ? html`<div class="bar" style="margin-top:20px"><div class="seg" role="group" aria-label="Thời gian một ván">${[5, 15, 30].map(x => html`<button data-mins="${x}" aria-pressed="${x === this.mins ? 'true' : 'false'}">${x} phút</button>`)}</div><button class="primary go" data-start>Bắt đầu với ${base(this.sym)}</button></div>${vn ? html`<p class="sub" style="margin-top:10px">Cổ phiếu nhích giá chậm, nên chọn 15 hoặc 30 phút. Muốn nhanh thì chơi crypto.</p>` : ''}`
           : html`<p class="note" style="margin-top:20px">${S.st.session === 'break' ? 'Sàn đang nghỉ trưa, mở lại 13:00.' : `Sàn đã đóng cửa, giá đứng yên. Mở lại 9:00 ${S.st.next ? `${weekday(S.st.next)} ${dm(S.st.next)}` : 'phiên tới'}.`} Crypto thì chạy cả ngày lẫn đêm.</p><div class="bar" style="margin-top:14px"><button class="primary" data-market="crypto">Chơi với crypto</button></div>`}</div>
-      <div class="pick" role="group" aria-label="Chọn mã">${(this.list ?? []).map(s => { const q = quoteOf(s); return !q?.price ? '' : html`<button type="button" data-pick="${s}" aria-pressed="${s === this.sym ? 'true' : 'false'}">${candle(q, 58, 20)}<span><b>${base(s)}</b><span class="${tone(q)}" data-px="pick-${s}">${price(q.price)}</span><small class="${tone(q)}">${q.ref ? spct(q.price / q.ref - 1, 2) : ''}</small></span></button>` })}</div></section>`
+      <div class="panel cell"><h2>Chọn mã</h2><div class="pick" role="group" aria-label="Chọn mã">${(this.list ?? []).map(s => { const q = quoteOf(s); return !q?.price ? '' : html`<button type="button" data-pick="${s}" aria-pressed="${s === this.sym ? 'true' : 'false'}">${candle(q, 58, 20)}<span><b>${base(s)}</b><span class="${tone(q)}" data-px="pick-${s}">${price(q.price)}</span><small class="${tone(q)}">${q.ref ? spct(q.price / q.ref - 1, 2) : ''}</small></span></button>` })}</div></div></section>`
   },
   live() {
     const el = $('[data-live]')
@@ -143,7 +143,7 @@ export const play = {
   },
   result() {
     const r = this.last, w = Math.max(300, ($('#main').clientWidth || 900) - 48), stake = STAKE[r.m], say = r.rank == null ? 'Bạn không bấm lần nào nên không lãi không lỗ.' : r.rank >= .5 ? `Hơn ${pct(r.rank, 0)} số ván bấm bừa` : `Kém ${pct(1 - r.rank, 0)} số ván bấm bừa`
-    return html`<section class="play-end"><div class="split half"><div class="cell"><p class="lab">${base(r.s)}, ván ${r.mins} phút${r.early ? ', dừng sớm nên không tính vào thành tích' : ''}</p><p class="hero ${dir(r.ret)}">${gain(r.m === 'vn' ? Math.round(r.ret * stake) : r.ret * stake)}</p><p>${spct(r.ret, 2)} sau phí, bấm ${num(r.acts.length)} lần.</p>
+    return html`<section class="panel play-end"><div class="split half"><div class="cell"><p class="lab">${base(r.s)}, ván ${r.mins} phút${r.early ? ', dừng sớm nên không tính vào thành tích' : ''}</p><p class="hero ${dir(r.ret)}">${gain(r.m === 'vn' ? Math.round(r.ret * stake) : r.ret * stake)}</p><p>${spct(r.ret, 2)} sau phí, bấm ${num(r.acts.length)} lần.</p>
         <dl class="kpis"><div><dt>Mua từ đầu rồi ngồi yên</dt><dd class="${dir(r.hold)}">${spct(r.hold, 2)}</dd></div><div><dt>Giá đi</dt><dd class="${dir(r.px - r.path[0][1])}">${spct(r.px / r.path[0][1] - 1, 2)}</dd></div><div><dt>Phí đã mất</dt><dd>${money(Math.round(stake * this.paid(r)))}</dd></div></dl>
         <div class="bar" style="margin-top:20px"><button class="primary" data-again>Chơi lại</button><button data-other>Đổi mã, đổi giờ</button></div></div>
       <div class="cell"><h2>${say}</h2>${r.all ? html`${histogram(r.all, r.ret, r.hold, Math.max(280, Math.min(640, w / 2 - 40)))}<p class="sub" style="margin-top:6px">Mỗi cột là số ván máy bấm ngẫu nhiên với đúng ${num(r.acts.length)} lần bấm. Một ván thì may rủi quyết định gần hết, phải nhiều ván mới thấy bạn có giỏi thật không.</p>` : html`<p class="sub">Trong ${r.mins} phút giá đi gần như ngẫu nhiên mà phí thì chắc chắn mất, nên ngồi yên thường không phải lựa chọn tệ.</p>`}</div></div>
@@ -155,7 +155,7 @@ export const play = {
     const p = this.page
     if (!p?.rows.length) return ''
     const s = p.sum, said = !s.ranked ? 'Chưa có ván nào bấm mua.' : s.ranked < 8 ? `Mới ${num(s.ranked)} ván, còn quá sớm để nói gì.` : Math.abs(s.z) < 2 ? 'Tới giờ chưa khác bấm bừa. Đa số người lướt sóng cũng vậy.' : s.z > 0 ? 'Đang hơn bấm bừa rõ rệt. Chơi thêm để chắc không phải gặp may.' : 'Đang kém bấm bừa rõ rệt. Có thể bạn hay mua đuổi lúc giá vừa tăng.'
-    return html`<section class="cell row-top"><div class="bar"><h2>Thành tích của bạn</h2><button class="slim quiet end" data-wipe>Xóa các ván cũ</button></div>
+    return html`<section class="cell panel"><div class="bar"><h2>Thành tích của bạn</h2><button class="slim quiet end" data-wipe>Xóa các ván cũ</button></div>
       <dl class="kpis" style="margin-top:8px"><div><dt>Số ván</dt><dd>${num(s.n)}</dd></div><div><dt>Hơn bấm bừa, trung bình</dt><dd>${s.mean == null ? '–' : pct(s.mean, 0)}</dd></div><div><dt>Ván có lãi</dt><dd>${num(s.win)}/${num(s.n)}</dd></div><div><dt>Hơn ngồi yên</dt><dd>${num(s.beat)}/${num(s.n)}</dd></div></dl><p style="margin:8px 0 12px">${said}${s.need && s.ranked >= 8 ? ` Còn ${num(s.need)} ván nữa thì con số đáng tin hơn.` : ''}</p></section>
       <div class="scroll"><table><thead><tr><th>Lúc</th><th class="l">Mã</th><th>Ván</th><th>Đường giá</th><th>Bấm</th><th>Bạn</th><th>Ngồi yên</th><th>Hơn bấm bừa</th></tr></thead><tbody>${p.rows.slice(0, 20).map(r => html`<tr><td>${dm(r.at)} ${clock(r.at)}</td><td class="l">${base(r.symbol)}</td><td>${r.mins} phút</td><td>${line(r.path.map(x => x[1]), 120, 26)}</td><td>${num(r.acts.length)}</td><td class="${dir(r.ret)}">${spct(r.ret, 2)}</td><td class="${dir(r.hold)}">${spct(r.hold, 2)}</td><td>${r.rank == null ? '–' : pct(r.rank, 0)}</td></tr>`)}</tbody></table></div>`
   },

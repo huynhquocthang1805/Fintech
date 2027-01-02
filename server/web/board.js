@@ -7,7 +7,7 @@ import { suggest } from './forms.js'
 import * as tabs from './tabs.js'
 import * as zone from './zone.js'
 
-const ROW = 38
+const ROW = 44
 const VIEWS = [['gia', 'Giá'], ['suc', 'Sức mua bán'], ['nen', 'Nến và tín hiệu'], ['ban-do', 'Bản đồ']]
 const STATES = [['ceil', 'Trần'], ['up', 'Tăng'], ['ref', 'Đứng giá'], ['down', 'Giảm'], ['floor', 'Sàn'], ['none', 'Chưa khớp']]
 const LIQ = [[0, 'Mọi thanh khoản'], [1, 'Từ 1 tỷ mỗi phiên'], [5, 'Từ 5 tỷ mỗi phiên'], [20, 'Từ 20 tỷ mỗi phiên']]
@@ -39,7 +39,7 @@ const COL = {
   ray: ['Sàn đến trần', 116, r => r.vol ? rail(r, 96) : '', r => r.vol ? r.ch : null, 1],
   name: ['Tên', 0, r => html`<span class="sub" title="${r.name}">${brief(r.name)}</span>`, r => r.name, 1],
   price: ['Giá', 78, r => html`<span class="${r.st}">${price(r.price)}</span>`, r => r.price],
-  ch: ['Thay đổi', 78, r => r.vol ? html`<span class="${r.st}">${spct(r.ch, 2)}</span>` : '', r => r.vol ? r.ch : null],
+  ch: ['Thay đổi', 78, r => r.vol ? html`<span class="${r.st}">${r.st === 'ceil' ? '↑' : r.st === 'floor' ? '↓' : ''}${spct(r.ch, 2)}</span>` : '', r => r.vol ? r.ch : null],
   high: ['Cao', 70, r => r.vol ? price(r.h) : '', r => r.h],
   low: ['Thấp', 70, r => r.vol ? price(r.l) : '', r => r.l],
   vol: ['Khối lượng', 88, r => vol(r.vol), r => r.vol],
@@ -99,7 +99,7 @@ export const board = {
   only(group) { Object.assign(this, START, { group, view: 'gia' }); this.save() },
   async show(el) {
     this.reset()
-    el.innerHTML = html`<h1 class="hide">Bảng giá</h1><section class="cell row" data-sum><p class="sub busy">Đang lấy giá mọi mã</p></section><section class="cell row screener" data-tools></section><div data-body></div>`
+    el.innerHTML = html`<h1 class="hide">Bảng giá</h1><section class="cell row board-summary" data-sum><p class="sub busy">Đang lấy giá mọi mã</p></section><section class="cell row screener board-tools" data-tools></section><div data-body></div>`
     this.onscroll = () => this.window()
     addEventListener('scroll', this.onscroll, { passive: true })
     this.watcher = new ResizeObserver(() => { if (this.wide !== $('#main').clientWidth) this.paintBody(true) })
@@ -193,30 +193,37 @@ export const board = {
     const n = Object.fromEntries(STATES.map(([k]) => [k, rows.filter(r => r.st === k).length])), total = rows.length - n.none, val = rows.reduce((a, r) => a + (r.val || 0), 0)
     const buy = rows.reduce((a, r) => a + (r.buy || 0) * r.price, 0), sell = rows.reduce((a, r) => a + (r.sell || 0) * r.price, 0), f = rows.reduce((a, r) => a + (r.foreign || 0), 0), share = buy + sell > 0 ? buy / (buy + sell) : null
     if (!rows.length && !this.floor) return void slot(el, html`<div class="bar"><h2>Bảng giá</h2><span class="sub ${d.busy ? 'busy' : ''}">${d.busy ? d.step : d.error ?? 'Đang lấy giá mọi mã'}</span></div>`)
-    slot(el, html`<div class="bar"><h2>${num(rows.length)} mã${this.floor ? ` trên ${this.floor === 'UPCOM' ? 'UPCoM' : this.floor}` : ''}</h2>${d.busy ? html`<span class="sub busy">${d.step}</span>` : d.error ? html`<span class="sub">${d.error}</span>` : ''}
+    slot(el, html`<div class="bar"><h2>Bảng giá <span class="sub">${num(rows.length)} mã${this.floor ? ` trên ${this.floor === 'UPCOM' ? 'UPCoM' : this.floor}` : ''}</span></h2>${d.busy ? html`<span class="sub busy">${d.step}</span>` : d.error ? html`<span class="sub">${d.error}</span>` : ''}
         <span class="sub end">${d.source ? `Giá ${S.st.session === 'open' ? feed.on === 'live' ? 'trực tiếp' : 'đang cập nhật' : `phiên ${dmy(d.live_day)}`}, nguồn ${S.st.session === 'open' && feed.on === 'live' ? 'VPS' : d.source}` : 'Chưa lấy được giá'}</span></div>
       <div class="breadth" role="group" aria-label="Lọc theo trạng thái giá">${STATES.map(([k, v]) => html`<button type="button" class="${k}" style="flex-grow:${Math.max(n[k], 1)}" data-state="${k}" aria-pressed="${this.state === k ? 'true' : 'false'}" ${n[k] ? '' : html`disabled`}><b>${num(n[k])}</b> ${v}</button>`)}</div>
       <dl class="kpis"><div><dt>Giá trị khớp lệnh</dt><dd>${num(val)} tỷ</dd></div>
-        <div><dt>Mã tăng trên mã giảm</dt><dd>${num((n.ceil + n.up) / Math.max(1, n.floor + n.down), 2)}</dd></div>
-        ${share != null ? html`<div><dt>Mua chủ động cả thị trường</dt><dd>${pct(share, 0)}</dd></div>` : ''}
-        <div><dt>Khối ngoại phiên này</dt><dd class="${dir(f)}">${signed(f, Math.abs(f) >= 100 ? 0 : 1)} tỷ</dd></div>
+        <div><dt>Tăng / giảm</dt><dd>${num((n.ceil + n.up) / Math.max(1, n.floor + n.down), 2)}</dd></div>
+        ${share != null ? html`<div><dt>Mua chủ động</dt><dd>${pct(share, 0)}</dd></div>` : ''}
+        <div><dt>Khối ngoại</dt><dd class="${dir(f)}">${signed(f, Math.abs(f) >= 100 ? 0 : 1)} tỷ</dd></div>
         <div><dt>Có giao dịch</dt><dd>${num(total)} mã</dd></div></dl>`)
   },
   // ----- thanh lọc -----
   tools() {
     const el = $('[data-tools]'), vn = this.m === 'vn'
     if (!el.firstElementChild) {
-      el.innerHTML = html`<div class="bar" data-bar></div><div class="tags chips" data-chips></div><div class="bar own-list" data-own hidden></div><p class="note" data-note hidden></p>`
+      el.innerHTML = html`<div class="bar" data-bar></div><div class="tab-strip"><div class="tags chips" data-chips role="group" aria-label="Tab bảng giá"></div><button type="button" class="quiet" data-tabs title="Thêm, sửa, ẩn, đổi chỗ các tab">${icon('edit')} Sửa tab</button></div><div class="bar own-list" data-own hidden></div><p class="note" data-note hidden></p>`
       const bar = $('[data-bar]', el)
       bar.innerHTML = html`<span data-views></span><input name="sym" type="search" placeholder="${vn ? 'Tìm mã hoặc tên công ty' : 'Tìm đồng'}" aria-label="${vn ? 'Tìm mã hoặc tên công ty' : 'Tìm đồng'}" value="${this.find}" spellcheck="false" autocomplete="off">
-        ${vn ? html`<span data-ex></span><select name="group" aria-label="Ngành"></select><select name="liq" aria-label="Mức giao dịch">${LIQ.map(([k, v]) => html`<option value="${k}" ${this.liq === k ? html`selected` : ''}>${v}</option>`)}</select>` : ''}`
+        ${vn ? html`<button type="button" class="filters-toggle" aria-controls="price-filters" aria-expanded="${this.filtersOpen ? 'true' : 'false'}">${icon('filter')} Bộ lọc <span></span></button><div class="bar" id="price-filters"><span data-ex></span><select name="group" aria-label="Ngành"></select><select name="liq" aria-label="Mức giao dịch">${LIQ.map(([k, v]) => html`<option value="${k}" ${this.liq === k ? html`selected` : ''}>${v}</option>`)}</select></div>` : ''}`
       $('[name=sym]', bar).oninput = e => { this.find = e.target.value; this.again() }
       if (vn) {
+        const toggle = $('.filters-toggle', bar)
+        toggle.onclick = () => {
+          this.filtersOpen = !this.filtersOpen
+          toggle.setAttribute('aria-expanded', this.filtersOpen)
+        }
         $('[name=group]', bar).onchange = e => { this.group = e.target.value; this.again() }
         $('[name=liq]', bar).onchange = e => { this.liq = +e.target.value; this.save(); this.again() }
       }
     }
     if (vn) {
+      const count = [this.group, this.floor, this.liq].filter(Boolean).length
+      $('.filters-toggle span', el).textContent = count ? `(${count})` : ''
       const groups = [...new Set(this.rows.map(r => r.group).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')), pick = $('[name=group]', el)
       slot(pick, html`<option value="">Mọi ngành</option>${groups.map(g => html`<option value="${g}">${g}</option>`)}`)
       if (pick.value !== this.group && (!this.group || groups.includes(this.group))) pick.value = this.group
@@ -227,7 +234,13 @@ export const board = {
     slot($('[data-views]', el), html`<div class="seg" role="group" aria-label="Kiểu xem">${views.map(([k, v]) => html`<button type="button" data-view-as="${k}" aria-pressed="${this.shown() === k ? 'true' : 'false'}">${v}</button>`)}</div>`)
     const pool = this.pool(), t = this.tab(), list = tabs.members(t)
     if (tabs.ready()) this.filter = t.id      // tab đang nhớ đã bị xóa hoặc ẩn thì về Tất cả
-    slot($('[data-chips]', el), html`${tabs.shown().map(x => { const n = x.id === 'all' ? pool.length : pool.filter(tabs.rule(x)).length, empty = !n && t.id !== x.id && !tabs.members(x); return html`<button type="button" data-filter="${x.id}" aria-pressed="${t.id === x.id ? 'true' : 'false'}" ${empty ? html`disabled` : ''}>${x.name} <span class="sub">${num(n)}</span></button>` })}<button type="button" class="quiet" data-tabs title="Thêm, sửa, ẩn, đổi chỗ các tab">${icon('edit')}Sửa tab</button>`)
+    slot($('[data-chips]', el), html`${tabs.shown().map(x => { const n = x.id === 'all' ? pool.length : pool.filter(tabs.rule(x)).length, empty = !n && t.id !== x.id && !tabs.members(x); return html`<button type="button" data-filter="${x.id}" aria-pressed="${t.id === x.id ? 'true' : 'false'}" ${empty ? html`disabled` : ''}>${x.name} <span class="sub">${num(n)}</span></button>` })}`)
+    // Hiện tab đã lưu trên màn hình hẹp, không làm dịch chuyển trang khi giá cập nhật.
+    const chips = $('[data-chips]', el), active = $('[aria-pressed=true]', chips)
+    if (active && chips.dataset.selected !== t.id) {
+      chips.dataset.selected = t.id
+      chips.scrollLeft = active.offsetLeft - (chips.clientWidth - active.offsetWidth) / 2
+    }
     const own = $('[data-own]', el), mine = t.kind === 'mine' || t.kind === 'list'
     own.hidden = !list
     if (list && own.dataset.of !== t.id) { own.dataset.of = t.id; own.innerHTML = mine ? html`<form class="adder"><input name="s" placeholder="Thêm mã" aria-label="Thêm mã vào tab này" spellcheck="false"><button class="slim">Thêm</button></form><button type="button" class="slim" data-edit-list>Sửa danh sách</button><span class="sub" data-said></span>` : html`<span class="sub" data-said></span>`; const f = $('.adder', own); if (f) { suggest(f.s); f.onsubmit = e => { e.preventDefault(); this.add(f) } } }
@@ -271,6 +284,12 @@ export const board = {
   // ----- bảng -----
   columns() {
     const set = this.m === 'crypto' ? 'crypto' : this.shown(), long = this.list.some(r => base(r.s).length > 5) ? 28 : 0, room = $('#main').clientWidth - 24 - long - 44, flex = { name: 150, found: 190 }, out = []
+    // Giữ mã, giá, biến động và nút theo dõi trong cùng một hàng trên điện thoại.
+    if ($('#main').clientWidth < 570) {
+      this.long = 0
+      const extra = { gia: 'val', suc: 'net', nen: 'mini' }[set]
+      return set === 'crypto' ? ['s', 'cprice', 'ch'] : ['s', 'price', 'ch', ...(room >= 278 ? [extra] : [])]
+    }
     let used = 0
     this.long = long
     for (const k of SETS[set]) {
@@ -287,24 +306,24 @@ export const board = {
     this.wide = $('#main').clientWidth
     if (this.shown() === 'ban-do') return this.map(el)
     this.cols = this.columns()
-    if (!this.list.length) { slot(el, html`<p class="cell sub">${this.rows.length ? 'Không có mã nào khớp với bộ lọc.' : this.d.error ?? 'Chưa có dữ liệu.'}</p>`); return }
-    const flexible = this.cols.some(k => !COL[k][1])
-    slot(el, html`<table class="board"><colgroup>${this.cols.map((k, i) => html`<col style="${COL[k][1] ? `width:${COL[k][1] + (i ? 0 : 12 + this.long)}px` : ''}">`)}${flexible ? '' : html`<col>`}<col style="width:44px"></colgroup>
+    if (!this.list.length) { slot(el, html`<p class="empty sub" role="status">${this.rows.length ? 'Không có mã nào khớp với bộ lọc.' : this.d.error ?? 'Chưa có dữ liệu.'}</p>`); return }
+    const flexible = this.flexible = this.wide < 570 || this.cols.some(k => !COL[k][1])
+    slot(el, html`<table class="board" aria-label="Bảng giá theo mã" style="--row-height:${ROW}px"><colgroup>${this.cols.map((k, i) => html`<col data-column="${k}" style="${COL[k][1] ? `width:${COL[k][1] + (i ? 0 : 12 + this.long)}px` : ''}">`)}${flexible ? '' : html`<col>`}<col style="width:44px"></colgroup>
       <thead><tr>${this.cols.map(k => html`<th class="${COL[k][4] ? 'l' : ''}" ${this.now[0] === k ? html`aria-sort="${this.now[1] > 0 ? 'ascending' : 'descending'}"` : ''} ${COL[k][5] ? html`title="${COL[k][5]}"` : ''}><button type="button" data-sort="${k}">${COL[k][0]}</button></th>`)}${flexible ? '' : html`<th></th>`}<th><span class="hide">Theo dõi</span></th></tr></thead><tbody></tbody></table>`)
     this.from = -1
     if (fresh) this.back()
     this.window()
   },
   /** Đổi bộ lọc khi đang ở giữa bảng thì quay về đầu bảng. */
-  back() { const t = $('.board'); if (t && t.getBoundingClientRect().top < 0) scrollTo(0, scrollY + t.getBoundingClientRect().top) },
+  back() { const t = $('.board'); if (t && t.getBoundingClientRect().top < 0) scrollTo(0, scrollY + t.getBoundingClientRect().top - $('#tick').offsetHeight) },
   window() {
     const t = $('.board')
     if (!t) return
     const head = t.tHead.offsetHeight, top = t.getBoundingClientRect().top + head, n = this.list.length, show = Math.ceil(innerHeight / ROW) + 12, from = Math.max(0, Math.min(n - show, Math.floor(-top / ROW) - 6)) & ~1
     if (from === this.from) return
     this.from = from
-    const free = this.cols.some(k => !COL[k][1]), to = Math.min(n, from + show + 1), pad = h => h > 0 ? html`<tr class="pad" aria-hidden="true"><td colspan="${this.cols.length + (free ? 0 : 1) + 1}" style="height:${h}px"></td></tr>` : ''
-    slot(t.tBodies[0], html`${pad(from * ROW)}${this.list.slice(from, to).map(r => html`<tr data-go="${r.s}" class="${r.vol ? '' : 'idle'}">${this.cols.map(k => html`<td class="${COL[k][4] ? 'l' : ''}" ${k.endsWith('price') ? html`data-px="${r.s}"` : ''}>${COL[k][2](r)}</td>`)}${free ? '' : html`<td></td>`}<td><button type="button" class="icon slim" data-star="${r.s}" aria-pressed="${r.mine ? 'true' : 'false'}" aria-label="${r.mine ? 'Bỏ theo dõi' : 'Theo dõi'} ${base(r.s)}" title="${r.mine ? 'Bỏ theo dõi' : 'Thêm vào Của tôi'}">${icon(r.mine ? 'good' : 'plus')}</button></td></tr>`)}${pad((n - to) * ROW)}`)
+    const free = this.flexible, to = Math.min(n, from + show + 1), pad = h => h > 0 ? html`<tr class="pad" aria-hidden="true"><td colspan="${this.cols.length + (free ? 0 : 1) + 1}" style="height:${h}px"></td></tr>` : ''
+    slot(t.tBodies[0], html`${pad(from * ROW)}${this.list.slice(from, to).map(r => html`<tr data-go="${r.s}" class="${r.vol ? '' : 'idle'}">${this.cols.map(k => html`<td class="${COL[k][4] ? 'l' : ''}" ${k.endsWith('price') ? html`data-px="${r.s}"` : ''}>${COL[k][2](r)}</td>`)}${free ? '' : html`<td></td>`}<td><button type="button" class="icon slim" data-star="${r.s}" aria-pressed="${r.mine ? 'true' : 'false'}" aria-label="${r.mine ? 'Bỏ theo dõi' : 'Theo dõi'} ${base(r.s)}" title="${r.mine ? 'Bỏ theo dõi' : 'Thêm vào Của tôi'}">${icon('theo-doi')}</button></td></tr>`)}${pad((n - to) * ROW)}`)
   },
   // ----- bản đồ -----
   map(el) {

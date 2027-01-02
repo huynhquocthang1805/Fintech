@@ -1,5 +1,5 @@
 // Phòng họp thị trường: bảy ghế nói riêng, phe tăng và phe giảm cãi nhau, chủ tọa chốt nên mua đủ hay nửa mức thường ngày.
-import { $, S, api, clock, dir, dm, dmy, flow, html, inline, num, pane, pct, slot, spct } from './lib.js'
+import { $, S, api, clock, dir, dm, dmy, flow, html, icon, inline, num, pane, pct, slot, spct } from './lib.js'
 import { aiForm, loadAi } from './ai.js'
 import { fan, spot } from './fan.js'
 import { line } from './glyph.js'
@@ -54,7 +54,7 @@ export const forum = {
     const el = this.el, d = this.d
     if (!el?.isConnected || !d) return
     const x = d.last, on = run.on
-    pane(el, html`<div class="bar"><h2>Phòng họp thị trường</h2>${on ? html`<span class="sub busy">${run.step}</span>` : x ? html`<span class="sub">Phiên ${dmy(x.day)}, ${x.mode === 'ai' ? `họp bằng AI lúc ${clock(x.at)}` : 'họp bằng số liệu'}</span>` : ''}
+    pane(el, html`<div class="bar"><h2 class="section-title">${icon('xu-huong')}Phòng họp thị trường</h2>${on ? html`<span class="sub busy">${run.step}</span>` : x ? html`<span class="sub">Phiên ${dmy(x.day)}, ${x.mode === 'ai' ? `họp bằng AI lúc ${clock(x.at)}` : 'họp bằng số liệu'}</span>` : ''}
       <span class="end bar">${on ? html`<button class="slim" data-stop>Dừng</button>` : html`${x ? html`<button class="slim" data-replay>Chiếu lại</button>` : ''}<button class="slim" data-ask title="Bảy ghế, hai phe và chủ tọa, mỗi lần họp gọi AI khoảng 12 lượt">${S.ai?.ready ? 'Cho AI họp' : 'Kết nối AI để họp'}</button>`}</span></div>`,
       on ? this.live() : html`${run.error ? html`<p class="err" style="margin-top:8px">${run.error}</p>` : ''}${x ? this.told(x) : html`<p class="sub ${d.busy ? 'busy' : ''}" style="margin-top:8px;max-width:80ch">${d.fail || d.error || (d.busy ? d.step || 'Đang gom số liệu' : 'Chưa đủ số liệu để họp. Bot học máy phải chấm xong cả thị trường trước.')}</p>`}`)
     const box = $('[data-stage]', el)
@@ -69,7 +69,7 @@ export const forum = {
     at('ask', () => this.ask())
     at('replay', () => {
       const mine = this.playing = {}
-      box.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      box.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
       replay(box, { names: this.seats(x.names), bots: x.bots, final: { ...this.chair(x), brief: x.final.brief }, call_name: CALL[x.final.call].toLowerCase(), chair: 'Chủ tọa', sides: ['phe-tang', 'phe-giam'].map(k => [k, x.talk[k].say[0]]) }, () => this.playing === mine && box.isConnected).finally(() => { if (this.playing === mine) { this.playing = null; this.draw() } })
     })
   },
@@ -95,14 +95,14 @@ export const forum = {
   told(x) {
     const f = x.final, k = x.fan?.h.indexOf(20), low = x.fan?.q[k][1], high = x.fan?.q[k][5], gap = x.px / x.ma200 - 1, odd = f.odd
     const list = (t, l) => l?.length ? html`<h3>${t}</h3><ul class="dots">${l.map(i => html`<li>${inline(i, odd)}</li>`)}</ul>` : ''
-    return html`<div data-stage></div>
-      <div class="ruling"><div><p class="big-h">${CALL[f.call]}</p><p style="max-width:68ch">${inline(f.brief, odd)}</p>
+    return html`<div class="ruling"><div><p class="big-h">${CALL[f.call]}</p><p style="max-width:68ch">${inline(f.brief, odd)}</p>
         <dl class="kpis"><div><dt>Khả năng VN-Index cao hơn sau 20 phiên</dt><dd>${pct(f.p, 0)}<small>bình thường ${pct(x.base, 0)}${f.said != null ? `. AI nói ${pct(f.said, 0)}, chưa có thành tích nên chỉ lấy một phần` : ''}</small></dd></div>
           ${low ? html`<div><dt>8 trên 10 lần sẽ nằm trong</dt><dd class="nowrap">${POINT(low)} đến ${POINT(high)}<small>${spct(low / x.px - 1)} đến ${spct(high / x.px - 1)}</small></dd></div>` : ''}
           <div><dt>Mốc phải canh, MA200</dt><dd>${POINT(x.ma200)}<small>chỉ số ${gap >= 0 ? 'cao' : 'thấp'} hơn ${pct(Math.abs(gap))}</small></dd></div></dl>
         ${x.rule && x.rule.call !== f.call ? html`<p class="note" style="margin-top:14px">Quy tắc đã kiểm chứng của phần mềm nói khác: ${CALL[x.rule.call].toLowerCase()}. Khi AI và quy tắc lệch nhau thì nên theo bên thận trọng hơn.</p>` : ''}</div>
         <div class="fan-box" data-fan></div></div>
       <div class="chair">${[['Vì sao', f.why], ['Sai khi', f.wrong], ['Việc nên làm', f.do]].map(([t, l]) => html`<div>${list(t, l)}</div>`)}</div>
+      <div data-stage></div>
       <h3 class="part">Hai phe tranh luận</h3>${this.debate(x.talk)}
       ${this.twins(x)}
       <details class="fold"><summary>Từng ghế đã nói gì</summary><div class="voices">${Object.entries(x.names).filter(([k]) => x.bots[k]).map(([k, v]) => { const b = x.bots[k], c = b.cal, m = x.models?.[k]

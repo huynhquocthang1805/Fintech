@@ -10,7 +10,7 @@ export const lab = {
   d: null, x: null, r: null, chart: null, timer: 0, busy: false, error: '',
   async show(el) {
     if (S.m !== 'vn') { el.innerHTML = html`<div class="empty"><h2>Thử chiến lược chỉ có cho cổ phiếu</h2><p>Phần này cần lịch sử mười năm của hàng trăm mã để so với chọn bừa. Bấm Cổ phiếu ở cột bên để mở.</p></div>`; return }
-    el.innerHTML = html`<h1 class="hide">Thử chiến lược</h1><section class="cell row" data-top></section><div class="split labby"><section class="cell" data-form></section><section class="cell" data-out></section></div>`
+    el.innerHTML = html`<h1 class="hide">Thử chiến lược</h1><div class="workspace strategy"><section class="cell panel" data-top><p class="busy sub">Đang tải mẫu chiến lược</p></section><div class="split labby"><section class="cell panel" data-form></section><section class="cell panel" data-out aria-live="polite"></section></div></div>`
     this.d = await api('lab')
     this.x ??= fresh(this.d.samples[0])
     this.head(); this.form(); this.result()
@@ -20,7 +20,7 @@ export const lab = {
   hide() { clearTimeout(this.timer); this.chart?.destroy(); this.chart = null },
   head() {
     const s = this.d.status
-    slot($('[data-top]'), html`<h2>Thử chiến lược của bạn</h2><p style="max-width:85ch;margin-top:4px">Chọn lúc nào mua, lúc nào bán. Phần mềm chạy lại từng phiên trên giá thật, mua ở giá mở cửa hôm sau, chờ T+2, trừ phí và thuế, rồi so với cách không làm gì và với chọn mã bừa.</p>
+    slot($('[data-top]'), html`<h2 class="section-title">${icon('thu-chien-luoc')}Thử chiến lược của bạn</h2><p style="max-width:85ch;margin-top:4px">Chọn lúc nào mua, lúc nào bán. Phần mềm chạy lại từng phiên trên giá thật, mua ở giá mở cửa hôm sau, chờ T+2, trừ phí và thuế, rồi so với cách không làm gì và với chọn mã bừa.</p>
       <div class="bar" style="margin-top:10px">${s.busy ? html`<span class="sub busy">${s.step}</span>` : s.ready ? html`<span class="sub">Lịch sử ${num(s.names)} mã, từ ${dmy(s.from)} đến ${dmy(s.to)}.</span>${s.old ? html`<button class="slim" data-fetch>Cập nhật lịch sử</button>` : ''}` : html`<button class="primary" data-fetch>Tải lịch sử giá</button><span class="sub">Tải một lần, khoảng 350 mã trong vài phút.</span>`}${s.error ? html`<span class="err">${s.error}</span>` : ''}</div>`)
   },
   async poll() {
@@ -37,16 +37,16 @@ export const lab = {
     const [, params] = this.d.conds[c.k]
     return html`<li class="cond"><select data-cond="${side}.${i}" aria-label="Điều kiện">${Object.entries(this.d.conds).map(([k, [n]]) => html`<option value="${k}" ${k === c.k ? html`selected` : ''}>${n}</option>`)}</select>
       ${params.map(([p, base, , , u]) => p === 'p' ? html`<select data-param="${side}.${i}.p" aria-label="Mẫu nến">${Object.entries(this.d.patterns).map(([k, n]) => html`<option value="${k}" ${k === c.p ? html`selected` : ''}>${n}</option>`)}</select>` : html`<span class="unit"><input data-param="${side}.${i}.${p}" inputmode="decimal" autocomplete="off" value="${plainNum(c[p] ?? base)}" aria-label="${u || 'mức'}">${u}</span>`)}
-      <button type="button" class="icon slim" data-less="${side}.${i}" aria-label="Bỏ điều kiện" title="Bỏ điều kiện">${icon('close')}</button></li>`
+      <button type="button" class="icon slim" data-less="${side}.${i}" aria-label="Bỏ điều kiện ${side === 'buy' ? 'mua' : 'bán'} ${i + 1}" title="Bỏ điều kiện">${icon('close')}</button></li>`
   },
   form() {
     const x = this.x, el = $('[data-form]'), saved = this.d.saved
     slot(el, html`<h3>Bắt đầu từ mẫu có sẵn</h3><div class="tags" style="margin-top:8px">${this.d.samples.map((s, i) => html`<button type="button" data-sample="${i}">${s.name}</button>`)}</div>
       ${saved.length ? html`<h3 style="margin-top:14px">Chiến lược đã lưu</h3><ul class="list">${saved.map((s, i) => html`<li><button type="button" class="edit" data-saved="${i}">${s.name}</button><button type="button" class="icon slim" data-drop="${s.name}" aria-label="Xóa ${s.name}" title="Xóa">${icon('close')}</button></li>`)}</ul>` : ''}
-      <h3 style="margin-top:18px">Mua khi có đủ</h3><ul class="conds">${x.buy.map((c, i) => this.row('buy', c, i))}</ul>${x.buy.length < 6 ? html`<button type="button" class="slim" data-more-cond="buy">Thêm điều kiện mua</button>` : ''}
-      <h3 style="margin-top:18px">Bán khi gặp một trong các điều kiện</h3>${x.sell.length ? html`<ul class="conds">${x.sell.map((c, i) => this.row('sell', c, i))}</ul>` : html`<p class="sub">Chưa chọn, chỉ thoát theo các mức bên dưới.</p>`}${x.sell.length < 4 ? html`<button type="button" class="slim" data-more-cond="sell">Thêm điều kiện bán</button>` : ''}
+      <h3 class="rule-title buy-rule">Mua khi có đủ</h3><ul class="conds">${x.buy.map((c, i) => this.row('buy', c, i))}</ul>${x.buy.length < 6 ? html`<button type="button" class="slim" data-more-cond="buy">${icon('plus')}Thêm điều kiện mua</button>` : ''}
+      <h3 class="rule-title sell-rule">Bán khi gặp một trong các điều kiện</h3>${x.sell.length ? html`<ul class="conds">${x.sell.map((c, i) => this.row('sell', c, i))}</ul>` : html`<p class="sub">Chưa chọn, chỉ thoát theo các mức bên dưới.</p>`}${x.sell.length < 4 ? html`<button type="button" class="slim" data-more-cond="sell">${icon('plus')}Thêm điều kiện bán</button>` : ''}
       <div class="fields" style="margin-top:14px">${EXITS.map(([k, n]) => html`<label><span>${n}</span><input data-set="${k}" inputmode="decimal" autocomplete="off" value="${plainNum(x[k])}" placeholder="0 là không dùng"></label>`)}</div>
-      <h3 style="margin-top:18px">Danh mục</h3><div class="fields" style="margin-top:8px"><label><span>Giữ tối đa bao nhiêu mã</span><input data-set="slots" inputmode="numeric" autocomplete="off" value="${x.slots}"></label><label><span>Mã giao dịch từ (tỷ đồng mỗi phiên)</span><input data-set="liq" inputmode="decimal" autocomplete="off" value="${plainNum(x.liq)}"></label>
+      <h3 class="rule-title">Danh mục</h3><div class="fields" style="margin-top:8px"><label><span>Giữ tối đa bao nhiêu mã</span><input data-set="slots" inputmode="numeric" autocomplete="off" value="${x.slots}"></label><label><span>Mã giao dịch từ (tỷ đồng mỗi phiên)</span><input data-set="liq" inputmode="decimal" autocomplete="off" value="${plainNum(x.liq)}"></label>
         <label><span>Nhiều mã cùng đạt thì ưu tiên</span><select data-set="pick">${PICK.map(([k, n]) => html`<option value="${k}" ${x.pick === k ? html`selected` : ''}>${n}</option>`)}</select></label><label><span>Thử trong (năm)</span><input data-set="years" inputmode="numeric" autocomplete="off" value="${x.years}"></label></div>
       <p class="err" role="alert" data-fail style="margin-top:12px"></p><div class="bar" style="margin-top:14px" data-go></div>`)
     this.buttons()
@@ -75,13 +75,13 @@ export const lab = {
     this.buttons()
     this.result()
     const at = $('[data-out]').getBoundingClientRect().top
-    if (r && first !== true && (at < 0 || at > innerHeight * .6)) $('[data-out]').scrollIntoView({ behavior: 'smooth' })
+    if (r && first !== true && (at < 0 || at > innerHeight * .6)) $('[data-out]').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
   },
   result() {
     const r = this.r, el = $('[data-out]')
     this.chart?.destroy()
     this.chart = null
-    if (!r) return void slot(el, html`<h3>Kết quả</h3><p class="sub" style="margin-top:4px;max-width:60ch">Chọn một mẫu ở bên rồi bấm Chạy thử. Sửa từng điều kiện để xem cái gì thật sự có ích. Càng thử nhiều thì càng dễ gặp một cách đẹp nhờ may mắn, nên cách nào chỉ đẹp ở đúng một con số thì đừng tin.</p>`)
+    if (!r) return void slot(el, html`<h3 class="section-title">${icon('danh-gia')}Kết quả</h3><p class="sub" style="margin-top:8px;max-width:60ch">Chọn một mẫu rồi bấm Chạy thử. Sửa từng điều kiện để xem cái gì thật sự có ích. Càng thử nhiều thì càng dễ gặp một cách đẹp nhờ may mắn, nên cách nào chỉ đẹp ở đúng một con số thì đừng tin.</p>`)
     const [tone, title, text] = r.verdict, k = r.luck, line = (n, a, b, c, f, color = true) => html`<tr><td>${n}</td>${[a, b, c].map(v => html`<td class="${color ? dir(v) : ''}">${f(v)}</td>`)}</tr>`
     slot(el, html`<p class="big ${{ good: 'up', bad: 'down' }[tone] ?? ''}">${title}</p><p style="max-width:75ch;margin-top:2px">${text}</p>
       <table class="cmp"><thead><tr><th>${dmy(r.from)} đến ${dmy(r.to)}</th><th>Chiến lược này</th><th>Giữ đều mọi mã</th><th>VN-Index</th></tr></thead><tbody>${line('Lãi mỗi năm', r.mine.cagr, r.all.cagr, r.index.cagr, v => spct(v))}${line('Tổng lãi', r.mine.total, r.all.total, r.index.total, v => spct(v, 0))}${line('Sụt giảm sâu nhất', r.mine.dd, r.all.dd, r.index.dd, v => pct(v, 0))}</tbody></table>

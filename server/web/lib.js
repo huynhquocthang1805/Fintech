@@ -1,5 +1,7 @@
 // Dùng chung: trạng thái, định dạng số kiểu Việt Nam, khuôn HTML tự thoát ký tự, gọi máy chủ.
 
+import { paths } from './icons.js'
+
 export const $ = (s, r = document) => r.querySelector(s)
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)]
 
@@ -156,14 +158,8 @@ function spin(el, was) {
   el.animate([{ transform: `translateY(${el.textContent > was ? '.55em' : '-.55em'})`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' })
 }
 export const roll = text => html`<span class="roll" role="img" aria-label="${text}">${[...String(text)].map(c => html`<i>${c === ' ' ? '\u00a0' : c}</i>`)}</span>`
-const ICONS = {
-  edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v5M14 11v5', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14',
-  copy: 'M9 9h11v11H9zM5 15H4V4h11v1', next: 'M9 6l6 6-6 6', prev: 'M15 6l-6 6 6 6',
-  grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01', swap: 'M4 8h13M13.500 4.500L17 8l-3.500 3.500M20 16H7M10.500 12.500L7 16l3.500 3.500',
-  good: 'M4 12.5l5 5L20 6.5', bad: 'M12 4v10M12 19v.5', warn: 'M12 4v10M12 19v.5',
-}
 export const calm = () => still.matches || document.documentElement.dataset.calm === ''
-export const icon = k => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>`
+export const icon = (k, cls = 'glyph') => html`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`
 export const link = s => html`<a class="sym" href="#phan-tich/${s}">${base(s)}</a>`
 
 // ---------- máy chủ ----------

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Sổ giao dịch</title>
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme:dark)">
+<title>T - Trading</title>
+<meta name="theme-color" content="#14223d" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#14223d" media="(prefers-color-scheme:dark)">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="app.webmanifest">
@@ -14,21 +14,24 @@
 </head>
 <body>
 <header class="side">
-  <a class="brand" href="#danh-muc"><svg class="logo" viewBox="0 0 20 28" aria-hidden="true"><path d="M10 1v26"/><rect x="4" y="7" width="12" height="14"/></svg><span>Sổ giao dịch</span></a>
-  <button type="button" class="primary" id="open-tx">Ghi lệnh</button>
+  <a class="brand" href="#danh-muc"><img class="logo" src="icon.svg" alt="" width="34" height="34"><span>T - Trading</span></a>
+  <button type="button" class="primary" id="open-tx" data-sign="plus">Ghi lệnh</button>
   <div class="seg" role="group" aria-label="Thị trường">
     <button type="button" data-market="vn">Cổ phiếu</button>
     <button type="button" data-market="crypto">Crypto</button>
   </div>
   <nav aria-label="Các trang">
+    <span class="nav-group">Sổ của tôi</span>
     <a href="#danh-muc" data-view="danh-muc">Danh mục</a>
     <a href="#nhat-ky" data-view="nhat-ky">Lịch sử</a>
     <a href="#danh-gia" data-view="danh-gia">Đánh giá</a>
+    <span class="nav-group">Thị trường</span>
     <a href="#bang-gia" data-view="bang-gia" class="gap">Bảng giá</a>
     <a href="#phan-tich" data-view="phan-tich">Phân tích</a>
     <a href="#theo-doi" data-view="theo-doi">Theo dõi</a>
     <a href="#xu-huong" data-view="xu-huong">Xu hướng</a>
     <a href="#tin-tuc" data-view="tin-tuc">Tin tức</a>
+    <span class="nav-group">Khám phá</span>
     <a href="#bot" data-view="bot" class="gap">Bot AI</a>
     <a href="#choi" data-view="choi">Chơi trực tiếp</a>
     <a href="#thu-chien-luoc" data-view="thu-chien-luoc">Thử chiến lược</a>
@@ -40,7 +43,7 @@
   </div>
 </header>
 <div class="page">
-  <div class="tick" id="tick" aria-label="Chỉ số thị trường"><button type="button" class="icon back" data-back disabled></button><button type="button" class="finder" data-find aria-label="Tìm nhanh"><span data-sign="find"></span><span class="long">Tìm mã, trang, việc cần làm</span><kbd class="long">Ctrl K</kbd></button><div class="ixs" data-ix></div><span class="sub now" data-now></span></div>
+  <div class="tick" id="tick" aria-label="Chỉ số thị trường"><button type="button" class="icon back" data-back disabled></button><button type="button" class="finder" data-find aria-label="Tìm nhanh"><span data-sign="find"></span><span class="long">Tìm mã hoặc thao tác</span><kbd class="long">Ctrl K</kbd></button><div class="ixs" data-ix tabindex="0" role="group" aria-label="Chỉ số trong và ngoài nước"></div><span class="sub now" data-now></span></div>
   <div id="notice" role="status"></div>
   <main id="main" tabindex="-1"></main>
 </div>

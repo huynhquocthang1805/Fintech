@@ -15,8 +15,8 @@ export const news = {
     if (this.of !== S.m) { this.whose = null; this.size = 60; if (!arg) this.find = '' }      // cùng thị trường thì giữ nguyên bộ lọc và số tin đã mở thêm
     this.of = S.m
     this.d = this.events = null
-    el.innerHTML = html`<h1 class="hide">Tin tức</h1><div class="${vn ? 'split newsy' : ''}"><section><div class="cell bar" style="padding-bottom:6px"><h2>Tin tức</h2><span class="sub" data-state></span><span class="end" data-listen></span></div><div class="cell bar" style="padding-block:0 4px"><span data-scope></span><input name="find" type="search" placeholder="Tìm mã hoặc chữ" aria-label="Tìm trong tin" value="${this.find}" autocomplete="off" spellcheck="false" style="width:180px"></div><div class="cell" style="padding-top:0" data-feed><p class="sub busy">Đang đọc các nguồn</p></div></section>
-      ${vn ? html`<section class="cell" data-events><h2>Lịch sự kiện</h2><p class="sub busy" style="margin-top:6px">Đang lấy lịch</p></section>` : ''}</div>`
+    el.innerHTML = html`<h1 class="hide">Tin tức</h1><div class="workspace newsroom"><div class="${vn ? 'split newsy' : ''}"><section class="panel"><div class="cell bar feed-head"><h2 class="section-title">${sign('tin-tuc')}Tin tức</h2><span class="sub" data-state></span><span class="end" data-listen></span>${vn ? html`<button class="slim" data-see-events>Lịch sự kiện</button>` : ''}</div><div class="cell bar feed-filters"><span data-scope></span><input name="find" type="search" placeholder="Tìm mã hoặc chữ" aria-label="Tìm trong tin" value="${this.find}" autocomplete="off" spellcheck="false"></div><div class="cell" style="padding-top:0" data-feed><p class="sub busy">Đang đọc các nguồn</p></div></section>
+      ${vn ? html`<section class="panel cell" tabindex="-1" data-events><h2>Lịch sự kiện</h2><p class="sub busy" style="margin-top:6px">Đang lấy lịch</p></section>` : ''}</div></div>`
     const f = $('[name=find]', el)
     f.oninput = () => { this.find = f.value; clearTimeout(f.wait); f.wait = setTimeout(() => { this.size = 60; this.load().catch(() => {}) }, 250) }
     await Promise.all([this.load(), vn ? this.dates() : null])
@@ -74,6 +74,9 @@ export const news = {
       <p class="sub" style="margin-top:14px">Ngày ghi ở đây là ngày giao dịch không hưởng quyền: muốn nhận quyền phải có cổ phiếu từ hôm trước. Giá tham chiếu ngày đó bị trừ đúng phần quyền nên nhìn như giảm.</p>`)
     for (const b of $$('[data-whose]', el)) b.onclick = () => { this.whose = b.dataset.whose; this.plot() }
   },
-  click(e) { if (e.target.closest('[data-older]')) { this.size = Math.min(200, this.size + 70); attempt(() => this.load()) } },
+  click(e) {
+    if (e.target.closest('[data-see-events]')) $('[data-events]').focus()
+    if (e.target.closest('[data-older]')) { this.size = Math.min(200, this.size + 70); attempt(() => this.load()) }
+  },
 }
 const tag = (s, mine) => { const q = quoteOf(s), c = q?.ref ? q.price / q.ref - 1 : null; return html`<a class="sym ${mine ? 'mine' : ''}" href="#phan-tich/${s}">${s}${c == null ? '' : html`<i class="${tone(q)}">${spct(c, 1)}</i>`}</a>` }
