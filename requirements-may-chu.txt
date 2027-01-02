@@ -1,0 +1,6 @@
+# Goi cua ban web tren may chu, xem docs/trien-khai.md. Khong viet dau o file nay: pip tren Windows se bao loi.
+-r requirements.txt
+# Ma hoa khoa AI cua tung nguoi bang AES-GCM, thu vien co san cua Python khong lam duoc
+cryptography==51.0.1
+cffi==2.1.1
+pycparser==3.12

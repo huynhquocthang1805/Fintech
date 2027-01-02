@@ -31,11 +31,11 @@ def mark(title):
 
 
 class Newsroom:
-    def __init__(self, db, info, bus, guard, everyone, core):
+    def __init__(self, db, info, patrol, everyone, core):
         """everyone(): mọi mã đang niêm yết. core: nhóm mã lớn, nhắc tên trống không cũng nhận."""
-        self.db, self.info, self.bus, self.guard, self.everyone, self.core = db, info, bus, guard, everyone, core
+        self.db, self.info, self.patrol, self.everyone, self.core = db, info, patrol, everyone, core
         self.pool, self.tags, self.at, self.bad, self.turn, self.born = ThreadPoolExecutor(6), {}, {"vn": 0.0, "crypto": 0.0}, {}, threading.Lock(), time.time()
-        self.seen_by = 0.0        # lần cuối có người mở phần mềm
+        self.seen_by, self.beat = 0.0, 0.0        # lần cuối có người mở phần mềm, lần cuối vòng đọc tin còn chạy
 
     # ----- đọc nguồn -----
 
@@ -115,7 +115,8 @@ class Newsroom:
                     self.db.run("COMMIT")
             self.at[m] = time.time()
         if new and not first:
-            self._tell(m, sorted(new, key=lambda x: x["at"]))
+            new.sort(key=lambda x: x["at"])
+            self.patrol.each(lambda g: self._tell(g, m, new))
         return len(new)
 
     def tag(self, m, text, codes):
@@ -127,11 +128,13 @@ class Newsroom:
                 out.add(c)
         return sorted(out)[:6]
 
-    def _tell(self, m, new):
-        self.bus.say(str(len(new)), "", 0, None, "news")
+    @staticmethod
+    def _tell(guard, m, new):
+        """Báo cho một người những tin nhắc tới mã của họ."""
+        guard.bus.say(str(len(new)), "", 0, None, "news")
         near = (mk.now_vn() - timedelta(minutes=90)).isoformat()[:16]
-        held = {s for s, r in self.guard.rules(m).items() if r[1]}
-        watch = self.guard.symbols(m)
+        held = {s for s, r in guard.rules(m).items() if r[1]}
+        watch = guard.symbols(m)
         plain = lambda s: s.replace("USDT", "")
         held, watch = {plain(s) for s in held}, {plain(s) for s in watch}
         said = 0
@@ -143,14 +146,15 @@ class Newsroom:
             loud = 2 if mine and (abs(x["score"]) >= 0.4 or x["kind"] in HEAVY) else 1
             tone = " Tin xấu." if x["score"] <= -0.4 else " Tin tốt." if x["score"] >= 0.4 else ""
             title = x["title"] if any(s in x["title"] for s in hit) else f"{', '.join(hit)}: {x['title']}"
-            said += bool(self.bus.say(f"{title.rstrip('.')}.{tone if mine else ''} ({x['source']})", f"{m}/tin-tuc", loud, f"tin.{x['id']}", "story", "Tin mới"))
+            said += bool(guard.bus.say(f"{title.rstrip('.')}.{tone if mine else ''} ({x['source']})", f"{m}/tin-tuc", loud, f"tin.{x['id']}", "story", "Tin mới"))
 
     # ----- cho trang Tin tức -----
 
-    def page(self, m, scope="all", find="", size=60, before=""):
+    def page(self, guard, m, scope="all", find="", size=60, before=""):
+        """guard: người canh giá của người đang xem, để lọc tin về mã của họ."""
         plain = lambda s: s.replace("USDT", "")
-        mine = sorted({plain(s) for s in self.guard.symbols(m)})
-        held = {plain(s) for s, r in self.guard.rules(m).items() if r[1]}
+        mine = sorted({plain(s) for s in guard.symbols(m)})
+        held = {plain(s) for s, r in guard.rules(m).items() if r[1]}
         sql, args = "SELECT * FROM news WHERE market=?", [m]
         if before:
             sql, args = sql + " AND at<?", args + [before]
@@ -169,10 +173,11 @@ class Newsroom:
 
     def loop(self):
         while True:
+            self.beat = time.time()
             for m in ("vn", "crypto"):
                 h = mk.now_vn().hour
                 gap = 60 if time.time() - self.seen_by < 180 else 150 if 6 <= h < 23 else 900
-                if m == "crypto" and not self.guard.vital("crypto") and self.info.last_market != "crypto":
+                if m == "crypto" and not self.patrol.vital("crypto") and self.info.last_market != "crypto":
                     gap = max(gap, 1800)
                 if time.time() - self.at[m] >= gap:
                     try:

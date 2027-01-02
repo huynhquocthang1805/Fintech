@@ -1,5 +1,5 @@
 // Trang Cài đặt: điện thoại, thông báo, sao lưu, phí và giới hạn rủi ro, AI, giao diện.
-import { $, $$, AWAY, S, api, attempt, clock, copy, dayName, html, num, parse, plainNum, seg, slot, toast } from './lib.js'
+import { $, $$, AWAY, S, SITE, api, attempt, clock, copy, dayName, html, num, parse, plainNum, seg, slot, toast } from './lib.js'
 import { keep, read, ring, sound, voices } from './voice.js'
 
 const field = (k, label) => html`<label><span>${label}</span><input name="${k}" inputmode="decimal" autocomplete="off" value="${plainNum(S.st.conf[k])}"></label>`
@@ -25,12 +25,15 @@ export const settings = {
     this.conf()
     this.look()
     this.noise()
-    if (AWAY) {
+    if (SITE) {
+      $('[data-phone]').innerHTML = html`<h2>Tài khoản và sao lưu</h2><p style="margin-top:6px;max-width:60ch">Sổ của bạn nằm trên máy chủ và được sao lưu mỗi ngày. Đổi mật khẩu, xem máy đang đăng nhập, tải sổ về, khôi phục và xóa tài khoản đều ở trang Tài khoản.</p><div style="margin-top:10px"><a class="button" href="/tai-khoan">Mở trang Tài khoản</a></div>`
+      for (const k of ['push', 'vault', 'room']) $(`[data-${k}]`).hidden = true
+    } else if (AWAY) {
       $('[data-phone]').innerHTML = html`<h2>Đang mở trên điện thoại</h2><p style="margin-top:6px;max-width:60ch">Mọi số ở đây lấy thẳng từ máy tính của bạn. Ghi lệnh trên điện thoại là máy tính có ngay. Muốn gọn thì bấm Chia sẻ rồi chọn Thêm vào màn hình chính.</p><p class="sub" style="margin-top:8px">Ghép máy, thông báo, sao lưu và kết nối AI chỉnh ở phần Cài đặt trên máy tính.</p>`
       for (const k of ['push', 'vault', 'room', 'ai']) $(`[data-${k}]`).hidden = true
       return
     }
-    const [about, ai, desk] = await Promise.all([api('about').catch(() => ({})), api('ai').catch(() => null), window.desktop?.get().catch(() => ({})), this.phone(), this.vault(), this.room()])
+    const [about, ai, desk] = await Promise.all([api('about').catch(() => ({})), api('ai').catch(() => null), window.desktop?.get().catch(() => ({})), ...(SITE ? [] : [this.phone(), this.vault(), this.room()])])
     if (S.view !== 'cai-dat') return
     S.ai = ai ?? S.ai
     this.about = about
@@ -118,6 +121,7 @@ export const settings = {
       <p class="sub" style="margin-top:4px;max-width:62ch">Khi đã kết nối, mỗi ngày phần mềm tự gọi AI ba lần: hai bản tin và một lần cho bot AI trong cuộc đấu tiền ảo. Tắt được ở trang Bot AI.</p><div style="margin-top:10px"><button data-ai-open>${a?.ready ? 'Đổi hoặc ngắt' : 'Kết nối AI'}</button></div>`)
     const b = $('[data-ai-open]')
     if (b) b.onclick = () => import('./ai.js').then(m => m.aiForm(() => this.ai()))
+    if (SITE) $('[data-ai] .sub').textContent = 'Khi đã kết nối, mỗi ngày phần mềm tự gọi AI của bạn hai lần để viết bản tin. Tắt được ở trang Bot AI.'
   },
   /** Tiếng báo và giọng đọc, mỗi máy một kiểu nên lưu ngay trên máy đang mở. */
   async noise(list) {
@@ -142,7 +146,7 @@ export const settings = {
     const theme = document.documentElement.dataset.theme || '', d = this.desk
     slot($('[data-look]'), html`<h2>Giao diện và phần mềm</h2><div style="margin-top:12px">${seg('look', theme, [['', 'Theo máy'], ['light', 'Sáng'], ['dark', 'Tối']], 'Giao diện')}</div>${flip('motion', !calmNow, 'Hiệu ứng chuyển động', 'Số lăn, giá nháy, bot bước đi. Tắt đi thì mọi thứ đổi ngay lập tức')}
       ${window.desktop && d ? html`${flip('login', d.login, 'Tự mở cùng Windows', 'Nằm ở khay hệ thống, sẵn sàng canh giá')}${flip('tray', d.tray, 'Bấm nút đóng thì thu xuống khay', 'Tắt hẳn thì không canh giá, không báo, không cho điện thoại vào được')}${flip('auto', d.auto, 'Thu nhỏ phần mềm thì hiện cửa sổ mini', 'Mở lại phần mềm thì cửa sổ mini tự cất')}` : ''}
-      ${this.about?.version ? html`<p class="sub" style="margin-top:12px">Phiên bản ${this.about.version}. Sổ nằm trên máy bạn tại <span class="where">${this.about.path}</span></p>` : ''}`)
+      ${this.about?.version ? html`<p class="sub" style="margin-top:12px">Phiên bản ${this.about.version}.${SITE ? '' : html` Sổ nằm trên máy bạn tại <span class="where">${this.about.path}</span>`}</p>` : ''}`)
     for (const b of $$('[data-look] button')) b.onclick = () => {
       const t = b.dataset.look
       try { t ? localStorage.setItem('theme', t) : localStorage.removeItem('theme') } catch {}

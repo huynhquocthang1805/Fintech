@@ -1,0 +1,67 @@
+# Bản web của T - Trading: phần mềm, và Caddy đứng trước giữ HTTPS. Cách dùng nằm trong docs/trien-khai.md.
+name: t-trading
+
+services:
+  so:
+    image: t-trading
+    build:
+      context: ..
+      dockerfile: trien-khai/Dockerfile
+    restart: unless-stopped
+    init: true
+    environment:
+      SO_GIAO_DICH_TEN_MIEN: ${TEN_MIEN:?ghi tên miền vào file .env, xem cai-dat.mau}
+      SO_GIAO_DICH_BI_MAT: ${BI_MAT:?ghi khóa bí mật vào file .env, xem cai-dat.mau}
+      SO_GIAO_DICH_PROXY: 172.29.41.2      # chỉ tin địa chỉ khách do đúng Caddy báo
+    volumes:
+      - so:/du-lieu
+      - luu:/sao-luu
+    networks: [mang]                       # không mở cổng nào ra ngoài, chỉ Caddy gọi được
+    read_only: true
+    tmpfs: ["/tmp:size=32m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${BO_NHO:-1500m}
+    pids_limit: 1200                       # mỗi kết nối một luồng, tối đa 800 kết nối
+    ulimits:
+      nofile: 65536
+    stop_grace_period: 30s                 # đủ để ghi nốt việc đang làm rồi mới tắt
+    logging: &nhat-ky
+      driver: local
+      options: { max-size: 10m, max-file: "5" }
+
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    environment:
+      TEN_MIEN: ${TEN_MIEN}
+    ports:                                 # chỉ IPv4: qua IPv6 thì Docker giấu địa chỉ khách, mọi người sẽ bị tính chung là một
+      - "0.0.0.0:80:80"
+      - "0.0.0.0:443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - chung-chi:/data
+    networks:
+      mang:
+        ipv4_address: 172.29.41.2
+    read_only: true
+    tmpfs: ["/config"]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    ulimits:
+      nofile: 65536
+    logging: *nhat-ky
+
+networks:
+  mang:
+    ipam:
+      config:
+        - subnet: 172.29.41.0/28
+          ip_range: 172.29.41.8/29         # địa chỉ cấp tự động bắt đầu từ .8, để .2 luôn là của Caddy
+
+volumes:
+  so:            # tài khoản, sổ của từng người, kho giá và tin dùng chung
+  luu:           # bản sao lưu mỗi ngày
+  chung-chi:     # chứng chỉ HTTPS

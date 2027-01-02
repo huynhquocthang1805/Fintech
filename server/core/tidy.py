@@ -83,11 +83,11 @@ def when(at):
     return (t if t.tzinfo else t.replace(tzinfo=VN_TZ)).timestamp()
 
 
-def sweep(db, mk=None, days=DAYS):
-    """Dọn một lượt. Trả về bản tóm tắt cho trang Cài đặt."""
+def sweep(db, mk=None, days=DAYS, also=None):
+    """Dọn một lượt. Trả về bản tóm tắt cho trang Cài đặt. also(thị trường): mã của những sổ khác cũng đang dùng kho giá này."""
     now = time.time()
     edge, gone, freed = now - days * 86400, set(), 0
-    keep = {m: kept(db, m) for m in MARKETS}
+    keep = {m: kept(db, m) | (also(m) if also else set()) for m in MARKETS}
     last = {(r["market"], r["symbol"]): r["at"] for r in db.all("SELECT * FROM seen")}
 
     def dead(m, s, at):

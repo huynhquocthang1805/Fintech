@@ -78,7 +78,7 @@ def habit(sv, market, eq=None):
     txs = sorted(sv.db.txs(market), key=ledger.sort_key)
     buys = [t for t in txs if t["kind"] == "buy"]
     empty = {"streak": 0, "best": 0, "since": None, "next": MILES[0], "days": [], "rules": []}
-    eq = eq or (sv.equity(market) if buys else None)
+    eq = (eq or sv.equity(market)) if buys else None      # mới nạp tiền, chưa mua gì thì chưa có phiên nào để chấm
     if not eq:
         return empty
     conf, unit, value, stops = sv.db.conf(market), ledger.UNIT[market], dict(zip(eq["d"], eq["value"])), _stops(sv, market, txs)

@@ -1,4 +1,6 @@
-"""Định dạng số kiểu Việt Nam cho các câu nhận xét."""
+"""Định dạng số kiểu Việt Nam cho các câu nhận xét, và tên phần mềm."""
+
+APP = "T - Trading"      # tên người dùng thấy. Thư mục SoGiaoDich, biến SO_GIAO_DICH và chữ so-giao-dich là tên kỹ thuật, không đổi theo
 
 
 def num(x, d=0):

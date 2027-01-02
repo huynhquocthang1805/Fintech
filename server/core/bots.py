@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from . import coach, facts, fmt, llm, outlook, peers
 from .board import Board
 from .forum import Forum
-from .info import Info
+from .info import Info, kept
 from .ml.bot import Learner
 from .market import COINS, INDEX_NAME, VN_TZ, NotFound, Offline, clean, last_closed, now_vn, session
 from .pressure import Pressure
@@ -155,17 +155,11 @@ def read_chair(text, allowed):
 
 # ---------- các bot ----------
 
-class Bots:
-    def __init__(self, db, market):
-        self.db, self.mk = db, market
-        self.info, self.conf = Info(db), llm.Settings(db)
-        self.board = Board(db, market, self.info)
-        self.ml = Learner(db, market, self.board)
-        self.press = Pressure(db, market, self.info, self.board, self.ml)
-        self.board.learner, self.board.core = self.ml, set(self.ml.profile["core"]) if self.ml.profile else set()
-        self.board.after = self.ml.table   # có giá cả thị trường rồi thì bot học máy chấm lại cho mọi mã
-        self.view = outlook.Outlook(self, self.ml)
-        self.forum = Forum(self)
+class Speaker:
+    """Hỏi AI bằng kết nối trong conf. Người nào nối AI thì người đó trả tiền."""
+
+    def __init__(self, conf):
+        self.conf = conf
 
     def _cfg(self, role="brief"):
         c = self.conf.load(role)
@@ -174,6 +168,7 @@ class Bots:
         return c
 
     def _ask(self, cfg, system, user, stop, on_text=None, on_wait=None, effort="medium"):
+        """Hỏi một câu. Trả về (câu trả lời, mô hình đã trả lời), vì mô hình định dùng có thể vừa hết lượt và phải đổi."""
         if "_catalog" not in cfg:  # ghế phụ của phòng họp đọc trực tiếp ai.conn
             cfg = self.conf.attach(cfg)
         for kind, v in llm.stream(cfg, system, [{"role": "user", "text": user}], effort=effort, stop=stop, on_wait=on_wait):
@@ -182,8 +177,32 @@ class Bots:
             if kind == "end":
                 if not v["text"].strip():
                     raise llm.LLMError("AI trả lời trống. Thử lại sau.")
-                return v["text"]
+                return v["text"], v["model"]
         raise llm.LLMError("AI ngắt giữa chừng. Thử lại.", "net")
+
+
+class Minds(Speaker):
+    """Phần chung cho mọi người, chỉ tính một lần: tin tức, bảng giá, bot học máy, xu hướng, phòng họp thị trường. conf: kết nối AI trả tiền cho phòng họp và bot đấu."""
+
+    def __init__(self, db, market, conf):
+        super().__init__(conf)
+        self.db, self.mk, self.info = db, market, Info(db)
+        self.board = Board(db, market, self.info)
+        self.ml = Learner(db, market, self.board)
+        self.press = Pressure(db, market, self.info, self.board, self.ml)
+        self.board.learner, self.board.core = self.ml, set(self.ml.profile["core"]) if self.ml.profile else set()
+        self.board.after = self.ml.table   # có giá cả thị trường rồi thì bot học máy chấm lại cho mọi mã
+        self.view = outlook.Outlook(self, self.ml)
+        self.forum = Forum(self)
+
+
+class Bots(Speaker):
+    """Phần của một người: kết nối AI, hội đồng, nhận định, trợ lý và bảng chấm điểm. Số liệu thị trường lấy từ minds."""
+
+    def __init__(self, db, market, minds, conf=None):
+        super().__init__(conf or llm.Settings(db))
+        self.db, self.mk = db, market
+        self.info, self.board, self.ml, self.press, self.view, self.forum = minds.info, minds.board, minds.ml, minds.press, minds.view, minds.forum
 
     # ----- hội đồng -----
 
@@ -239,8 +258,8 @@ class Bots:
             emit({"k": "start", "bot": bot})
             user = f"Mã: {head}\nDỮ LIỆU:\n" + (f"<tin>\n{data}\n</tin>" if bot == "tin-tuc" else data)
             speaker = self._cfg("critic" if bot == "phan-bien" else "analyst")
-            text = self._ask(speaker, system, user, stop, lambda t: emit({"k": "text", "bot": bot, "t": t}), lambda s: emit({"k": "wait", "bot": bot, "s": round(s)}))
-            r = {**read_bot(text), "model": speaker["model"], "odd": facts.odd_numbers(text, truth)}
+            text, model = self._ask(speaker, system, user, stop, lambda t: emit({"k": "text", "bot": bot, "t": t}), lambda s: emit({"k": "wait", "bot": bot, "s": round(s)}))
+            r = {**read_bot(text), "model": model, "odd": facts.odd_numbers(text, truth)}
             emit({"k": "bot", "bot": bot, **r})
             texts[bot] = tidy(text)
             return r
@@ -288,7 +307,7 @@ class Bots:
         trust = "ĐỘ TIN CỦA TỪNG BOT:\n" + "\n".join(vote["lines"])
         user = f"Mã: {head}\nDỮ LIỆU:\n{base}\n{g['held'] or 'Người dùng chưa giữ mã này.'}\n\n{said}\n\n{trust}"
         emit({"k": "start", "bot": "truong-nhom"})
-        text = self._ask(cfg, f"{chair}\n\n{rules(market)}", user, stop, lambda t: emit({"k": "text", "bot": "truong-nhom", "t": t}),
+        text, model = self._ask(cfg, f"{chair}\n\n{rules(market)}", user, stop, lambda t: emit({"k": "text", "bot": "truong-nhom", "t": t}),
                          lambda s: emit({"k": "wait", "bot": "truong-nhom", "s": round(s)}), "high")
         final = {**read_chair(text, allowed), "odd": facts.odd_numbers(text, truth + "\n" + trust)}
         sig = a["signal"]
@@ -296,8 +315,8 @@ class Bots:
                 "vote": {"score": vote["score"], "bots": vote["bots"]}, "rule": sig and {"key": sig["key"], "label": sig["label"], "score": sig["score"]}}
         if final["call"]:
             self.db.run("INSERT INTO verdict(market,symbol,at,price,call,model,body) VALUES(?,?,?,?,?,?,?)", market, symbol, now_vn().isoformat(timespec="minutes"),
-                        a["price"], final["call"], cfg["model"], json.dumps(body, ensure_ascii=False))
-        emit({"k": "done", **self._shape(body, now_vn().isoformat(timespec="minutes"), a["price"], cfg["model"])})
+                        a["price"], final["call"], model, json.dumps(body, ensure_ascii=False))
+        emit({"k": "done", **self._shape(body, now_vn().isoformat(timespec="minutes"), a["price"], model)})
 
     @staticmethod
     def _shape(body, at, price, model):
@@ -389,9 +408,9 @@ class Bots:
             parts[0][1].append(f"Chỉ số sợ hãi và tham lam {mood['value']} trên 100, {mood['label']}.")
         feed = [f"{facts.day(x['at'])}, {x['source']}: {x['title']}" for x in self.info.feed(market)[:8] if x["at"]]
         user = "DỮ LIỆU\n" + "\n\n".join(f"{k}:\n" + "\n".join(v) for k, v in parts) + ("\n\nTIN CHUNG:\n<tin>\n" + "\n".join(feed) + "\n</tin>" if feed else "")
-        text = self._ask(cfg, f"{BRIEF}\n\n{rules(market)}", user, stop, lambda t: emit({"k": "text", "t": t}), lambda s: emit({"k": "wait", "s": round(s)}))
+        text, model = self._ask(cfg, f"{BRIEF}\n\n{rules(market)}", user, stop, lambda t: emit({"k": "text", "t": t}), lambda s: emit({"k": "wait", "s": round(s)}))
         got = sections(text, ["THỊ TRƯỜNG", "DANH MỤC", "CƠ HỘI", "RÈN LUYỆN"])
-        out = {"at": now_vn().isoformat(timespec="minutes"), "model": cfg["model"], "text": tidy(text), "odd": facts.odd_numbers(text, user),
+        out = {"at": now_vn().isoformat(timespec="minutes"), "model": model, "text": tidy(text), "odd": facts.odd_numbers(text, user),
                "parts": [[k.capitalize(), got[k]] for k in ("THỊ TRƯỜNG", "DANH MỤC", "CƠ HỘI", "RÈN LUYỆN") if got.get(k)]}
         self.db.put(f"brief.{market}.{book}", out)
         emit({"k": "done", **out})
@@ -403,9 +422,9 @@ class Bots:
         rows, o = self.view.lines(market)
         heads = [f"- {x['title']} ({x['source']}{', nhiều báo cùng đưa' if x['count'] > 2 else ''})" for x in (o["news"] or {}).get("stories", [])[:12]]
         user = "DỮ LIỆU\n" + "\n".join(facts.market_lines(sv, market) + rows) + ("\n\nCHUYỆN ĐANG ĐƯỢC NHẮC NHIỀU:\n<tin>\n" + "\n".join(heads) + "\n</tin>" if heads else "")
-        text = self._ask(cfg, f"{outlook.TREND_ASK}\n\n{rules(market)}", user, stop, lambda t: emit({"k": "text", "t": t}), lambda s: emit({"k": "wait", "s": round(s)}), "high")
+        text, model = self._ask(cfg, f"{outlook.TREND_ASK}\n\n{rules(market)}", user, stop, lambda t: emit({"k": "text", "t": t}), lambda s: emit({"k": "wait", "s": round(s)}), "high")
         got = sections(text, list(outlook.HEADS))
-        out = {"at": now_vn().isoformat(timespec="minutes"), "model": cfg["model"], "text": tidy(text), "odd": facts.odd_numbers(text, user), "parts": [[k.capitalize(), got[k]] for k in outlook.HEADS if got.get(k)]}
+        out = {"at": now_vn().isoformat(timespec="minutes"), "model": model, "text": tidy(text), "odd": facts.odd_numbers(text, user), "parts": [[k.capitalize(), got[k]] for k in outlook.HEADS if got.get(k)]}
         self.db.put(f"outlook.{market}", out)
         emit({"k": "done", **out})
 
@@ -536,7 +555,7 @@ class Bots:
                 p = (r["right"] * r["n"] + 0.5 * PRIOR) / (r["n"] + PRIOR)
                 out[back[r["name"]]] = {"n": r["n"], "right": round(r["right"], 3), "w": round(max(0.4, min(2.5, p / (1 - p))), 2)}
             return out
-        return self.info._keep(f"trust.{market}", 6 * 3600, load) or {}
+        return kept(self.db, f"trust.{market}", 6 * 3600, load) or {}
 
     def vote(self, market, done):
         """Gộp lập trường các bot, bot đúng nhiều hơn thì nặng hơn, chắc hơn thì nặng hơn. Thang −1 đến 1."""

@@ -49,7 +49,7 @@ class Guard(unittest.TestCase):
         started, start = [], subprocess.Popen
         with tempfile.TemporaryDirectory() as tmp:
             fake = Path(tmp) / "app.py"
-            fake.write_text('import time\nprint("Sổ giao dịch: http://127.0.0.1:1/")\nprint("Dữ liệu: C:/SoGiaoDich/du-lieu.db")\ntime.sleep(60)\n', encoding="utf-8")
+            fake.write_text('import time\nprint("T - Trading: http://127.0.0.1:1/")\nprint("Dữ liệu: C:/SoGiaoDich/du-lieu.db")\ntime.sleep(60)\n', encoding="utf-8")
             with mock.patch.object(run_safe, "APP", fake), mock.patch.object(subprocess, "Popen", side_effect=lambda *a, **k: started.append(start(*a, **k)) or started[0]):
                 with self.assertRaises(run_safe.Unsafe), run_safe.running():
                     pass
@@ -113,6 +113,10 @@ class Smoke(unittest.TestCase):
         self.api("tx", body={"kind": "deposit", "ts": "2026-12-01T09:00", "amount": 100_000_000})
         self.api("paper/start", book="paper", body={"amount": 50_000_000})
         self.assertEqual([self.api("state", book=b)["summary"]["cash"] for b in ("real", "paper")], [100_000_000, 50_000_000])
+
+    def test_recap_opens_before_the_first_purchase(self):
+        self.api("tx", market="crypto", body={"kind": "deposit", "ts": "2026-12-01T09:00", "amount": 5000})
+        self.assertEqual(self.api("recap", "crypto")["habit"], {"kept": 0, "all": 0, "broke": []})
 
 
 if __name__ == "__main__":

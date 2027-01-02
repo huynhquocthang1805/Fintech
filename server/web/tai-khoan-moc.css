@@ -1,0 +1,6 @@
+/* Bản web, trang sổ: lối vào trang tài khoản, và ẩn những nút chỉ quản trị viên bấm được. Máy chủ vẫn tự chặn, ở đây chỉ để đỡ rối. */
+.tk-moc{position:relative}
+.tk-moc b{position:absolute;top:2px;inset-inline-end:2px;min-width:18px;padding:0 5px;border-radius:9px;background:var(--t-down);color:#fff;font-size:11px;line-height:18px;font-weight:700;text-align:center}
+html:not([data-vai=admin]) :is(label:has([data-arena-on]),[data-arena-reset],[data-fetch]){display:none}
+html:not([data-vai=admin]) .bar:has(>.primary[data-fetch])>.sub{display:none}
+html:not([data-vai=admin]) .bar:has(>.primary[data-fetch])::before{content:"Máy chủ chưa tải xong lịch sử giá của các mã. Mở lại trang này sau ít phút.";color:var(--ink2);font-size:14px}

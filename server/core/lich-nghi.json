@@ -1,0 +1,50 @@
+{
+  "gioi-thieu": "Ngày HOSE và HNX nghỉ giao dịch, chép từ thông báo chính thức của hai sở. Chỉ ghi ngày từ thứ Hai đến thứ Sáu vì cuối tuần luôn nghỉ. Ngày làm bù rơi vào thứ Bảy hai sở vẫn không giao dịch. Mỗi năm vào tháng 12 hai sở công bố lịch năm sau: thêm một mục mới ở đây, đủ ngày và đủ nguồn. Năm nào chưa có mục thì phần mềm báo cho người dùng biết.",
+  "nam": {
+    "2026": {
+      "ngay": {
+        "2026-01-01": "Tết Dương lịch",
+        "2026-01-02": "Tết Dương lịch, hoán đổi ngày làm việc",
+        "2026-02-16": "Tết Âm lịch",
+        "2026-02-17": "Tết Âm lịch",
+        "2026-02-18": "Tết Âm lịch",
+        "2026-02-19": "Tết Âm lịch",
+        "2026-02-20": "Tết Âm lịch",
+        "2026-04-27": "Giỗ Tổ Hùng Vương, nghỉ bù",
+        "2026-04-30": "Ngày Chiến thắng",
+        "2026-05-01": "Quốc tế Lao động",
+        "2026-08-31": "Quốc khánh, hoán đổi ngày làm việc",
+        "2026-09-01": "Quốc khánh",
+        "2026-09-02": "Quốc khánh",
+        "2026-11-24": "Ngày Văn hóa Việt Nam"
+      },
+      "nguon": [
+        {"so": "HNX", "van-ban": "Thông báo 5305/TB-SGDHN ngày 03/12/2025 về lịch nghỉ giao dịch năm 2026, theo công văn 1403/SGDVN-THHC ngày 28/11/2025 của Sở Giao dịch Chứng khoán Việt Nam", "link": "https://www.hnx.vn/chi-tiet-lich-nghi-gd-60021971.html"},
+        {"so": "HNX", "van-ban": "Thông báo điều chỉnh, thêm ngày 02/01/2026, theo công văn 1517/SGDVN-THHC ngày 25/12/2025", "link": "https://www.hnx.vn/chi-tiet-lich-nghi-gd-60022084.html"},
+        {"so": "HNX", "van-ban": "Thông báo nghỉ Ngày Văn hóa Việt Nam 24/11/2026, theo công văn 1525/SGDVN-GSTT ngày 06/11/2026", "link": "https://www.hnx.vn/chi-tiet-lich-nghi-gd-60023839.html"}
+      ]
+    },
+    "2027": {
+      "ngay": {
+        "2027-01-01": "Tết Dương lịch",
+        "2027-02-04": "Tết Âm lịch",
+        "2027-02-05": "Tết Âm lịch",
+        "2027-02-08": "Tết Âm lịch",
+        "2027-02-09": "Tết Âm lịch",
+        "2027-02-10": "Tết Âm lịch",
+        "2027-04-16": "Giỗ Tổ Hùng Vương",
+        "2027-04-30": "Ngày Chiến thắng",
+        "2027-05-03": "Quốc tế Lao động, nghỉ bù",
+        "2027-07-27": "Ngày Tổ quốc tri ân và Ngày Thương binh, liệt sĩ",
+        "2027-09-02": "Quốc khánh",
+        "2027-09-03": "Quốc khánh",
+        "2027-11-24": "Ngày Văn hóa Việt Nam"
+      },
+      "nguon": [
+        {"so": "HOSE", "van-ban": "Thông báo 2356/TB-SGDHCM ngày 11/12/2026 về lịch nghỉ giao dịch năm 2027", "link": "https://staticfile.hsx.vn/Uploads/UploadDocuments/2520608/20261211%20-%20HOSE%20-%20Thong%20bao%20thi%20truong%20ve%20lich%20nghi%20giao%20dich%20nam%202027.pdf"},
+        {"so": "HNX", "van-ban": "Thông báo về việc công bố lịch nghỉ giao dịch trong năm 2027, đăng ngày 15/12/2026", "link": "https://www.hnx.vn/chi-tiet-lich-nghi-gd-60024060.html"},
+        {"so": "VNX", "van-ban": "Công văn 1691/SGDVN-GSTT ngày 04/12/2026 của Sở Giao dịch Chứng khoán Việt Nam, căn cứ chung của hai thông báo trên", "link": null}
+      ]
+    }
+  }
+}

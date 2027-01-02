@@ -1,0 +1,58 @@
+# Giữ HTTPS cho bản web. Chứng chỉ tự xin và tự gia hạn.
+{
+	admin off
+	persist_config off
+	grace_period 5s
+	servers {
+		protocols h1 h2
+		max_header_size 32KB
+		timeouts {
+			read_header 10s
+			read_body 3m
+			idle 2m
+		}
+	}
+	# Lỗi được ghi lại nhưng bỏ địa chỉ trang và dòng đầu của yêu cầu, vì trong đó có mã mà người dùng đang giữ.
+	log default {
+		format filter {
+			wrap json
+			request>uri delete
+			request>headers delete
+		}
+	}
+}
+
+{$TEN_MIEN} {
+	header -Server
+	header -Via
+
+	# Giá trực tiếp và câu trả lời của AI gửi dần từng dòng nên không nén.
+	@nen not path /api/live /api/council /api/brief /api/outlook /api/chat
+	encode @nen zstd gzip
+
+	request_body {
+		max_size 30MB
+	}
+
+	reverse_proxy so:8000 {
+		transport http {
+			dial_timeout 5s
+			keepalive 30s
+		}
+	}
+
+	# Phần mềm đang khởi động lại hoặc đang dừng.
+	handle_errors 502 503 504 {
+		header Cache-Control no-store
+		header Retry-After 30
+		@du-lieu path /api/*
+		handle @du-lieu {
+			header Content-Type application/json
+			respond `{"error": "Máy chủ đang khởi động lại. Thử lại sau một phút."}` 503
+		}
+		handle {
+			header Content-Type "text/html; charset=utf-8"
+			respond `<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="20"><title>T - Trading</title><p>Máy chủ đang khởi động lại. Trang này tự mở lại sau ít giây.</p></html>` 503
+		}
+	}
+}

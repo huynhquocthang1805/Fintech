@@ -25,10 +25,23 @@ way = lambda x: "mua ròng" if x > 0 else "bán ròng"
 
 
 class Pressure:
+    most = 160      # số liệu nhớ sẵn, mỗi mã cổ phiếu cần ba món
+
     def __init__(self, db, market, info, board, learner):
         self.db, self.mk, self.info, self.board, self.ml = db, market, info, board, learner
         self.nen, self.pool = board.nen, ThreadPoolExecutor(8)
-        self.memo, self.lock = {}, threading.Lock()
+        self.memo, self.lock, self.told = {}, threading.Lock(), (None, {})
+
+    def _nen(self, what, x, work):
+        """Điều bot nến nói về đúng một chuỗi nến thì không đổi tới khi cả thị trường được chấm lại, mà tính lại tốn vài trăm mili giây CPU."""
+        others, got = self.told
+        if others is not self.board.X:
+            got = {}
+            self.told = self.board.X, got
+        key = what, x.tobytes()
+        if key not in got:
+            got[key] = work()
+        return got[key]
 
     def _keep(self, key, live, idle, load, market="vn"):
         """Lưu trong bộ nhớ: trong phiên thì ngắn, ngoài giờ thì lâu. Nguồn hỏng thì trả bản cũ hoặc None."""
@@ -43,7 +56,7 @@ class Pressure:
             return body
         with self.lock:
             self.memo[key] = (time.time(), body)
-            for k in sorted(self.memo, key=lambda k: self.memo[k][0])[:-160]:
+            for k in sorted(self.memo, key=lambda k: self.memo[k][0])[:-self.most]:
                 del self.memo[k]
         return body
 
@@ -74,6 +87,8 @@ class Pressure:
         """Từng lần khớp trong phiên, gộp các lần khớp cùng giây cùng bên thành một lệnh. Đang có giá trực tiếp thì chỉ hỏi nguồn một lần rồi nối tiếp."""
         f = self.board.feed
         live = bool(f and f.mode["vn"] == "live" and s in f.joined["vn"])
+        if live and s not in f.tape:
+            self.memo.pop(f"tape.{s}", None)      # từ giờ mới bắt đầu giữ từng lệnh của mã này, nên phần đã hỏi từ trước phải hỏi lại cho liền mạch
         tape = f.watch_tape(s) if live else ()
 
         def load():
@@ -363,10 +378,10 @@ class Pressure:
             return out
         x, row = candles.features(*A)[-1], self.board.row(symbol) or {}
         same = row.get("day") == b["d"][i] and row.get("nen") is not None
-        rank = row["nen"] if same else self.nen.place(float(self.nen.raw(x[None])[0]))
+        rank = row["nen"] if same else self._nen("điểm", x, lambda: self.nen.place(float(self.nen.raw(x[None])[0])))
         one, ml = self.nen.meaning(rank), self.ml.table()
         r = (ml.get("rows") or {}).get(symbol)
-        out["score"] = {"rank": rank, "n": len(self.board.Xn) if same else None, **one, "why": self.nen.why(x, self.board.X) if self.board.X is not None else None,
+        out["score"] = {"rank": rank, "n": len(self.board.Xn) if same else None, **one, "why": self._nen("vì sao", x, lambda: self.nen.why(x, self.board.X)) if self.board.X is not None else None,
                         "timing": self.nen.timing(rank, (r["rank"] - 0.5) / ml["n"]) if r else None}
         return out
 

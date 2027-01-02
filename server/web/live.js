@@ -1,5 +1,5 @@
 // Đường giá trực tiếp: máy chủ đẩy giá, chỉ số và chuyện vừa xảy ra, trang chỉ sửa đúng những số vừa đổi.
-import { $, AWAY, S, api, dir, dm, html, num, price, save, slot, spct, toast, unit, weekday } from './lib.js'
+import { $, AWAY, S, SITE, api, dir, dm, html, num, price, save, slot, spct, toast, unit, weekday } from './lib.js'
 
 export const feed = { on: 'off', at: 0, ss: null, ix: {}, world: [], book: null, tape: [], big: [], heard: 0, lost: false }
 /** Cửa sổ mini chỉ xem giá, chuyện vừa xảy ra để cửa sổ chính báo. */
@@ -101,7 +101,7 @@ export function strip() {
 /** Câu nói rõ giá trên màn hình đang mới tới đâu. */
 export function pulse(st) {
   const at = feed.at ? new Date(feed.at * 1000).toLocaleTimeString('vi-VN', { hour12: false }) : '', live = t => html`<i class="dot on"></i>${t}`, idle = t => html`<i class="dot"></i>${t}`
-  if (feed.lost) return idle(html`<b>${AWAY ? 'Mất kết nối với máy tính' : 'Mất kết nối với phần mềm'}, đang nối lại</b>`)
+  if (feed.lost) return idle(html`<b>${SITE ? 'Mất kết nối với máy chủ' : AWAY ? 'Mất kết nối với máy tính' : 'Mất kết nối với phần mềm'}, đang nối lại</b>`)
   if (S.m === 'crypto') return feed.on === 'live' ? live(`Trực tiếp ${at}`) : feed.on === 'poll' ? live(`Cập nhật vài giây một lần, ${at}`) : idle('Đang nối giá trực tiếp')
   const ss = feed.ss ?? st?.session, next = st?.next
   if (ss === 'break') return idle('Nghỉ trưa, mở lại 13:00')

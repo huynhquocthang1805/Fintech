@@ -1,4 +1,4 @@
-"""Việc tự làm mỗi ngày: bản tin trước giờ mở cửa và sau khi đóng cửa, sao lưu sổ, cho các bot đấu quyết định.
+"""Việc tự làm mỗi ngày. Của từng người: bản tin trước giờ mở cửa và sau khi đóng cửa, sao lưu, dọn dữ liệu. Chung: cho các bot đấu quyết định, họp phòng thị trường.
 
 Có AI thì bot viết bản tin từ số liệu, chưa có thì phần mềm tự ghép số liệu thành bản tin ngắn.
 """
@@ -9,7 +9,7 @@ import time
 import traceback
 from datetime import timedelta
 
-from . import facts, fmt, llm, tidy, vault
+from . import facts, fmt, holidays, llm, tidy, vault
 from .forum import CALLS
 from .market import NotFound, Offline, now_vn, session, working
 
@@ -31,8 +31,10 @@ Cả bài không quá 200 chữ."""}
 
 
 class Daily:
-    def __init__(self, sv, pr, ai, arena, bus):
-        self.sv, self.pr, self.ai, self.arena, self.bus, self.db = sv, pr, ai, arena, bus, sv.db
+    alone = True      # sổ này là của cả máy: tự sao lưu ra thư mục của chủ máy và dọn luôn kho giá. Bản web làm hai việc đó theo cách khác, xem cloud/
+
+    def __init__(self, sv, pr, ai, guard, bus):
+        self.sv, self.pr, self.ai, self.guard, self.bus, self.db = sv, pr, ai, guard, bus, sv.db
         self.busy, self.step, self.lock = False, "", threading.Lock()
 
     def conf(self):
@@ -53,7 +55,7 @@ class Daily:
     def blocks(self, slot):
         sv, st = self.sv, self.sv.state("vn")
         held, codes = {p["symbol"] for p in st["positions"]}, set(sv.watched("vn")) | {p["symbol"] for p in st["positions"]}
-        news = [r for r in (self.ai.info.room.page("vn", "mine", size=14)["rows"] if self.ai.info.room else []) if r["at"][:10] >= (now_vn() - timedelta(days=1)).date().isoformat()]
+        news = [r for r in (self.ai.info.room.page(self.guard, "vn", "mine", size=14)["rows"] if self.ai.info.room else []) if r["at"][:10] >= (now_vn() - timedelta(days=1)).date().isoformat()]
         heads = [f"{', '.join(s for s in r['syms'] if s in codes)}: {r['title']} ({r['source']}, {r['at'][11:16]})" for r in news[:8]]
         top = [f"{x['title']} ({x['source']})" for x in self.ai.info.feed("vn", 1)[:6]]
         world = [f"{x['name']} {fmt.num(x['price'], x['d'])}{x['unit']}, {facts.sp(x['price'] / x['ref'] - 1, 2)}" for x in self.ai.info.world() if x["ref"]]
@@ -63,7 +65,7 @@ class Daily:
             ideas = self.ai.idea_lines(self.ai.ideas(sv, "vn"), "vn")
             return [("Qua đêm", world or ["Chưa lấy được số liệu thế giới."]), ("Thị trường", facts.market_lines(sv, "vn") + self.ai.view.lines("vn")[0][:3] + self.ai.forum.lines()), ("Danh mục", book + todo + due), ("Lịch sự kiện 7 ngày tới", self._events(7, codes) or ["Không có sự kiện nào của mã bạn giữ hoặc theo dõi."]),
                     ("Tin về mã của bạn", heads or ["Không có tin mới."]), ("Gợi ý theo quy tắc", ideas[:6]), ("Tin chính", top)]
-        live = self.ai.board.live()[1]
+        live = self.ai.board.common()
         moved = [(s, r[0] / r[1] - 1, r[8] or 0) for s, r in live.items() if r[7] and r[1]]
         up, down = sum(c > 1e-9 for _, c, _ in moved), sum(c < -1e-9 for _, c, _ in moved)
         foreign, big = sum(r[11] or 0 for r in live.values()), [x for x in moved if x[2] >= 10]
@@ -89,10 +91,10 @@ class Daily:
                     cfg = self.ai._cfg()
                     user = "DỮ LIỆU\n" + "\n\n".join(f"{k.upper()}:\n" + ("<tin>\n" + "\n".join(v) + "\n</tin>" if k.startswith("Tin") else "\n".join(v)) for k, v in data)
                     from .bots import rules, sections, tidy
-                    text = self.ai._ask(cfg, f"{ASK[slot]}\n\n{rules('vn')}", user, llm.Stop())
+                    text, model = self.ai._ask(cfg, f"{ASK[slot]}\n\n{rules('vn')}", user, llm.Stop())
                     got = sections(text, list(HEADS[slot]))
                     if got:
-                        out.update(parts=[[k.capitalize(), got[k]] for k in HEADS[slot] if got.get(k)], model=cfg["model"], odd=facts.odd_numbers(tidy(text), user))
+                        out.update(parts=[[k.capitalize(), got[k]] for k in HEADS[slot] if got.get(k)], model=model, odd=facts.odd_numbers(tidy(text), user))
                 except llm.LLMError:
                     pass       # chưa nối AI hoặc AI đang lỗi: vẫn có bản số liệu
                 old = [r for r in self.rows() if (r["day"], r["slot"]) != (out["day"], slot)]
@@ -116,7 +118,7 @@ class Daily:
         first = (out["parts"] or [[None, " ".join(out["data"][1 if out["slot"] == "sang" else 0][1][:2])]])[0][1]
         self.bus.say(f"{out['name']} {fmt.day(out['day'])}: {first.replace(chr(10), ' ')[:260]}", "vn/bot", 2, f"tin.{out['day']}.{out['slot']}", "brief", out["name"])
 
-    # ----- vòng lặp -----
+    # ----- tới giờ thì làm -----
 
     def once(self):
         slot = self.due()
@@ -124,15 +126,13 @@ class Daily:
             self.tell(self.write(slot))
         v = self.db.get("vault") or {}
         n = now_vn()
+        if holidays.missing(n.date()):
+            self.bus.say(holidays.warning(n.date()), "vn/danh-muc", 1, f"lich-nghi.{holidays.missing(n.date())}", title="Lịch nghỉ giao dịch")
         stale = (v.get("last") or "")[:10] < n.date().isoformat() or (n.hour >= 15 and (v.get("last") or "") < n.date().isoformat() + "T15:00")
-        if v.get("on", True) and stale and (v.get("tried") or "") < (n - timedelta(minutes=30)).isoformat()[:16]:
+        if self.alone and v.get("on", True) and stale and (v.get("tried") or "") < (n - timedelta(minutes=30)).isoformat()[:16]:
             self.save()
         if tidy.due(self.db):
-            tidy.sweep(self.db, self.sv.mk)
-        self.arena.step()
-        got = self.ai.forum.auto(self.sv)
-        if got:
-            self.bus.say(f"Phòng họp thị trường chốt: {CALLS[got['final']['call']].lower()}. {got['final']['brief']}", "vn/xu-huong", 1, f"hop.{got['day']}", "forum", "Phòng họp thị trường")
+            tidy.sweep(self.db, self.sv.mk if self.alone else None)
 
     def save(self):
         self.db.put("vault", {**(self.db.get("vault") or {}), "tried": now_vn().isoformat()[:16]})
@@ -143,15 +143,33 @@ class Daily:
             self.db.put("vault", {**(self.db.get("vault") or {}), "error": str(e)[:160]})
             return vault.about(self.db)
 
-    def loop(self):
-        time.sleep(25)          # nhường lúc mới mở cho trang hiện lên trước
-        while True:
+
+class Rounds:
+    """Một vòng lặp cho mọi người: việc của từng người trước, rồi tới việc chung."""
+
+    def __init__(self, people, arena, forum):
+        self.people, self.arena, self.forum, self.beat = people, arena, forum, 0.0      # beat: lần gần nhất đi hết một vòng
+
+    def common(self):
+        self.arena.step()
+        got = self.forum.auto()
+        for p in list(self.people) if got else ():
+            p.bus.say(f"Phòng họp thị trường chốt: {CALLS[got['final']['call']].lower()}. {got['final']['brief']}", "vn/xu-huong", 1, f"hop.{got['day']}", "forum", "Phòng họp thị trường")
+
+    def once(self):
+        for job in [p.daily.once for p in list(self.people)] + [self.common]:
             try:
-                self.once()
+                job()
             except (Offline, NotFound):
                 pass
             except Exception:
                 traceback.print_exc()
+        self.beat = time.time()
+
+    def loop(self):
+        time.sleep(25)          # nhường lúc mới mở cho trang hiện lên trước
+        while True:
+            self.once()
             time.sleep(20 if session("vn") == "open" else 45)
 
     def start(self):

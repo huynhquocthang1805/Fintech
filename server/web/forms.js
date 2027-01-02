@@ -1,5 +1,5 @@
 // Các hộp thoại: ghi lệnh, tài khoản luyện tập, nhập từ file, cảnh báo giá, dừng lỗ.
-import { $, $$, S, amount, api, asPrice, attempt, base, dayName, dir, dm, dmy, gain, html, icon, money, num, parse, pct, plainNum, price, qty, slot, spct, toast, tone, unit, wholeQty } from './lib.js'
+import { $, $$, S, SITE, amount, api, asPrice, attempt, base, dayName, dir, dm, dmy, gain, html, icon, money, num, parse, pct, plainNum, price, qty, slot, spct, toast, tone, unit, wholeQty } from './lib.js'
 import { candle } from './glyph.js'
 import { size } from './views.js'
 import { ring } from './voice.js'
@@ -314,7 +314,7 @@ export function alertForm(symbol, near) {
       const v = asPrice(form.elements.price.value, near)
       const r = await api('alert', { body: { symbol, price: v } })
       dlg.close()
-      toast(`Sẽ báo khi ${base(symbol)} ${r.op === '>=' ? 'lên tới' : 'xuống tới'} ${price(v)}, miễn là phần mềm đang chạy trên máy tính.`)
+      toast(`Sẽ báo khi ${base(symbol)} ${r.op === '>=' ? 'lên tới' : 'xuống tới'} ${price(v)}${SITE ? '. Đóng trang thì máy chủ vẫn canh và ghi lại ở Lịch sử.' : ', miễn là phần mềm đang chạy trên máy tính.'}`)
       after()
     } catch (x) { fail(form, x.message) }
   }

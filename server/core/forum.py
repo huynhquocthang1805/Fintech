@@ -136,7 +136,7 @@ class Forum:
 
     # ----- số liệu riêng của từng ghế -----
 
-    def read(self, sv):
+    def read(self):
         """Mỗi ghế: độ nghiêng −1..1, vài câu có số, và quá khứ lúc nghiêng như vậy."""
         o, ix = self.ai.view.build("vn", "real"), self.mk.index("vn")
         if not self.k or "now" not in (o.get("trend") or {}) or len(ix["c"]) < 260:      # bảng của bản cũ chưa có đủ số đo thì đợi bot học máy chấm lại
@@ -370,34 +370,36 @@ class Forum:
     # ----- cuộc họp có AI -----
 
     def roster(self):
-        """Mọi AI đã kết nối. Nhiều hãng thì mỗi ghế một hãng, vì cùng một hãng thường sai giống nhau."""
-        main, conn = self.ai.conf.load(), self.db.get("ai.conn") or {}
-        rest = [{**c, "key": self.ai.conf.key(p, c["base"])} for p, c in conn.items() if main and p != main["provider"] and p in llm.PROVIDERS]
+        """Mọi AI mà người trả tiền cho phòng họp đã kết nối. Nhiều hãng thì mỗi ghế một hãng, vì cùng một hãng thường sai giống nhau."""
+        conf = self.ai.conf
+        main, conn = conf.load(), conf.db.get("ai.conn") or {}
+        rest = [{**c, "key": conf.key(p, c["base"])} for p, c in conn.items() if main and p != main["provider"] and p in conf.providers]
         ready = [c for c in rest if c["key"] or c["provider"] in ("ollama", "other")]
         return ([main] if main else []) + ready
 
-    def meet(self, sv, emit, stop):
+    def meet(self, emit, stop):
         """Họp bằng AI: từng ghế nói riêng, hai phe mở lời rồi phản bác, chủ tọa chốt."""
         from .bots import pick, rules, sections, tidy
         crew = self.roster()
         if not crew:
             raise llm.LLMError("Chưa kết nối AI. Mở trang Bot AI để chọn dịch vụ.", "key")
         emit({"k": "step", "t": "Đang gom số liệu cho từng ghế"})
-        g = self.read(sv)
+        g = self.read()
         if not g:
             raise llm.LLMError("Chưa đủ số liệu thị trường. Đợi bot học máy chấm xong rồi họp lại.")
         out, base, truth = self.plain(g), U(g["base"]), "\n".join(x for s in g["seats"].values() for x in s["say"])
         seats = list(g["seats"])
         cfg = {n: crew[i % len(crew)] for i, n in enumerate(seats)}
         cfg.update({"phe-tang": crew[0], "phe-giam": crew[1 % len(crew)], "truong-nhom": crew[0]})
-        out.update(mode="ai", models={n: c["model"] for n, c in cfg.items()})
-        emit({"k": "facts", "names": out["names"], "models": out["models"], "day": g["day"]})
+        out.update(mode="ai", models={})      # ghế nào nói xong mới ghi mô hình đã trả lời
+        emit({"k": "facts", "names": out["names"], "models": {n: c["model"] for n, c in cfg.items()}, "day": g["day"]})
         guard, failed, texts = rules("vn").replace("Giá cổ phiếu ghi theo nghìn đồng, ví dụ 47,10 là 47.100 đồng.", "VN-Index tính bằng điểm."), [], {}
 
         def ask(bot, system, user, effort="medium"):
             emit({"k": "start", "bot": bot})
-            text = self.ai._ask(cfg[bot], f"{system}\n\n{guard}", user, stop, lambda t: emit({"k": "text", "bot": bot, "t": t}), lambda s: emit({"k": "wait", "bot": bot, "s": round(s)}), effort)
-            texts[bot] = tidy(text)
+            text, model = self.ai._ask(cfg[bot], f"{system}\n\n{guard}", user, stop, lambda t: emit({"k": "text", "bot": bot, "t": t}), lambda s: emit({"k": "wait", "bot": bot, "s": round(s)}), effort)
+            texts[bot], had = tidy(text), out["models"].get(bot)
+            out["models"][bot] = model if had in (None, model) else f"{had}, {model}"      # hai phe nói hai lượt, lượt sau có khi bằng mô hình khác
             return texts[bot]
 
         def seat(n):
@@ -476,7 +478,7 @@ class Forum:
             self.db.run("INSERT INTO forum(day,at,mode,px,p,body) VALUES(?,?,?,?,?,?)", g["day"], at, out["mode"], g["price"], out["final"]["p"], json.dumps(out, ensure_ascii=False))
         return {**out, "at": at}
 
-    def quick(self, sv, force=False):
+    def quick(self, force=False):
         """Họp bằng số liệu cho phiên gần nhất. Đã họp rồi thì trả lại bản cũ."""
         ix = self.mk.index("vn")
         if not ix["d"]:
@@ -485,20 +487,26 @@ class Forum:
         r = self.db.all("SELECT * FROM forum WHERE day=? AND mode='so'", day)
         if r and not force:
             return {**json.loads(r[0]["body"]), "at": r[0]["at"]}
-        g = self.read(sv)
+        g = self.read()
         return self._keep(g, self.plain(g)) if g else None
 
-    def auto(self, sv):
+    def on(self):
+        """Bản web cho quản trị viên tắt phòng họp. Trên máy cá nhân luôn mở."""
+        return (self.db.get("forum.conf") or {}).get("on", True)
+
+    def auto(self):
         """Mỗi chiều, khi bảng học máy của phiên vừa đóng đã xong thì tự họp một lần bằng số liệu. Trả về cuộc họp nếu là lần mới."""
+        if not self.on():
+            return None
         ix = self.mk.index("vn")
         day = ix["d"][last_closed("vn", "1d", ix)] if ix["d"] else None
         if not day or not self.k or self.db.all("SELECT 1 FROM forum WHERE day=? AND mode='so'", day) or self.ai.ml.kept().get("day") != day:
             return None
-        return self.quick(sv)
+        return self.quick()
 
-    def page(self, sv):
+    def page(self):
         """Lần họp gần nhất (AI đứng trước nếu cùng phiên), các lần trước, và bảng điểm."""
-        now = self.quick(sv)
+        now = self.quick() if self.on() else None
         rows = self.db.all("SELECT id, day, at, mode, px, p, body FROM forum ORDER BY day DESC, mode='ai' DESC, id DESC LIMIT 60")
         last = {**json.loads(rows[0]["body"]), "at": rows[0]["at"]} if rows else now
         if last:

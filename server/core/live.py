@@ -28,11 +28,21 @@ NAMES = {"VNINDEX": "VN-Index", "VN30": "VN30", "HNX": "HNX", "UPCOM": "UPCoM"}
 PX, REF, CEIL, FLOOR, O, H, L, VOL, VAL, BUY, SELL, FOREIGN, BID, ASK = range(14)
 WHALE = 1.0         # tỷ đồng: từ mức này thì gọi là lệnh lớn
 QUIET = 45          # chừng này giây không nhận được gì thì coi như đứt
+WIDE = 200          # quá chừng này coin thì nhận luôn bảng mọi coin, một kết nối không ghép thêm tên được nữa
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 
 class Closed(Exception):
     """Đầu kia đóng kết nối."""
+
+
+def readable(s, sec):
+    """Chờ tối đa sec giây xem có gì để đọc. select trên Linux hỏng khi phần mềm mở quá 1.024 file và kết nối, nên có poll thì dùng poll."""
+    if hasattr(select, "poll"):
+        p = select.poll()
+        p.register(s, select.POLLIN)
+        return bool(p.poll(sec * 1000))
+    return bool(select.select([s], [], [], sec)[0])
 
 
 class Wire:
@@ -82,8 +92,7 @@ class Wire:
         return out
 
     def ready(self, sec):
-        """Chờ tối đa sec giây xem có gì để đọc."""
-        return bool(self.buf) or bool(getattr(self.s, "pending", lambda: 0)()) or bool(select.select([self.s], [], [], sec)[0])
+        return bool(self.buf) or bool(getattr(self.s, "pending", lambda: 0)()) or readable(self.s, sec)
 
     def read(self):
         """Tin nhắn chữ kế tiếp, hoặc None nếu vừa nhận khung điều khiển."""
@@ -125,24 +134,30 @@ class Wire:
 
 
 class Sub:
-    """Một trang đang mở và những mã nó cần."""
+    """Một trang đang mở và những mã nó cần. who: người canh giá (guard.Guard) của người mở trang, trang chỉ nhận chuyện và mã của người đó."""
 
-    def __init__(self, market, everyone, symbols, focus=None):
-        self.m, self.all, self.syms, self.focus = market, everyone, frozenset(symbols), focus
+    def __init__(self, who, market, everyone, symbols, focus=None):
+        self.who, self.m, self.all, self.syms, self.focus = who, market, everyone, frozenset(symbols), focus
         self.dirty, self.tape, self.notes, self.ix, self.depth, self.ev, self.seen = set(), deque(maxlen=400), deque(maxlen=40), True, False, threading.Event(), None
-        self.big = deque(maxlen=60)
+        self.big, self.gone = deque(maxlen=60), False      # gone: thôi đẩy, đóng kết nối của trang này
+
+    def cut(self):
+        self.gone = True
+        self.ev.set()
 
 
 class Live:
-    def __init__(self, market, board, guard):
-        self.mk, self.board, self.guard_ = market, board, guard
+    tapes = 13      # giữ từng lệnh khớp của tối đa chừng này mã
+
+    def __init__(self, market, board, patrol):
+        self.mk, self.board, self.patrol = market, board, patrol
         self.rows = {"vn": {}, "crypto": {}}          # mã: hàng số theo thứ tự board.LIVE, sửa tại chỗ
         self.took = {"vn": {}, "crypto": {}}          # mã: lần cuối hỏi trọn hàng
         self.ix, self.day = {}, None                  # chỉ số: [giá, tham chiếu, khối lượng, giá trị tỷ, tăng, giảm, đứng, giờ]
         self.mode, self.why, self.last = {"vn": "off", "crypto": "off"}, {"vn": "", "crypto": ""}, {"vn": 0.0, "crypto": 0.0}
         self.joined, self.depth, self.tape = {"vn": set(), "crypto": set()}, {}, {}
         self.subs, self.guard, self.hooks = set(), threading.Lock(), []
-        self.kick, self.basis = {"vn": threading.Event(), "crypto": threading.Event()}, {"vn": (0, set()), "crypto": (0, set())}
+        self.kick, self.basis = {"vn": threading.Event(), "crypto": threading.Event()}, {"vn": (0, {}), "crypto": (0, {})}      # basis: lần đọc gần nhất và các mã luôn cần của từng người
         self.running = False
         self.big, self.run = deque(maxlen=60), {}      # lệnh lớn vừa khớp, và loạt khớp đang cộng dồn của từng mã
         board.feed, market.feed = self, self
@@ -156,11 +171,21 @@ class Live:
     # ----- ai đang cần gì -----
 
     def always(self, m):
+        """Các mã phải nhận giá dù trang không hỏi, gộp của mọi người. Ai đang mở trang thì kèm cả mã người đó theo dõi."""
         at, got = self.basis[m]
         if time.time() - at > 4:
-            got = set(self.guard_.symbols(m) if any(s.m == m for s in self.subs) else self.guard_.vital(m))
+            here, got = {s.who for s in list(self.subs) if s.m == m}, {}
+            self.patrol.each(lambda g: got.update({g: set(g.symbols(m) if g in here else g.vital(m))}))
             self.basis[m] = (time.time(), got)
-        return got
+        return set().union(*got.values())
+
+    def own(self, sub):
+        """Riêng phần mã của người mở trang này."""
+        return self.basis[sub.m][1].get(sub.who) or set()
+
+    def sees(self, sub, s):
+        """Trang này có được nhận giá mã s không. Mở cả thị trường cũng chỉ nhận mã có trên bảng chung, để không ai nhìn bảng mà biết người khác đang giữ một mã lạ."""
+        return sub.all and s in (self.board.codes if sub.m == "vn" else self.board.coin_memo[1]) or s in sub.syms or s in self.own(sub)
 
     def wanted(self, m):
         out = set(self.always(m))
@@ -184,9 +209,10 @@ class Live:
         self.basis[sub.m] = (0, self.basis[sub.m][1])
         self.kick[sub.m].set()
         sub.depth = sub.m == "vn" and sub.focus in self.depth      # sổ lệnh đang có thì đưa ngay, khỏi đợi lần đổi kế tiếp
-        sub.dirty |= {s for s in (self.rows[sub.m] if sub.all else sub.syms | self.always(sub.m)) if s in self.rows[sub.m]}
+        self.always(sub.m)
+        sub.dirty |= {s for s in list(self.rows[sub.m]) if self.sees(sub, s)}
         if sub.all and sub.m == "vn":
-            sub.big.extend(self.big)
+            sub.big.extend(r for r in list(self.big) if self.sees(sub, r[1]))
         sub.ev.set()
         return sub
 
@@ -200,16 +226,16 @@ class Live:
 
     # ----- báo cho trang -----
 
-    def hear(self, row):
-        """Chuyện vừa xảy ra (khớp lệnh, chạm giá, tin mới): đẩy tới mọi trang đang mở."""
+    def hear(self, who, row):
+        """Chuyện vừa xảy ra với một người (khớp lệnh, chạm giá, tin mới): đẩy tới mọi trang người đó đang mở."""
         for x in list(self.subs):
-            x.notes.append(row)
-            x.ev.set()
+            if x.who is who:
+                x.notes.append(row)
+                x.ev.set()
 
     def mark(self, m, s, trade=None):
-        held = self.basis[m][1]
         for x in list(self.subs):
-            if x.m == m and (x.all or s in x.syms or s in held):
+            if x.m == m and self.sees(x, s):
                 x.dirty.add(s)
                 if trade and x.focus == s:
                     x.tape.append(trade)
@@ -233,7 +259,7 @@ class Live:
         row = [r[0], s, r[1], r[2], r[3], round(r[4], 2)]
         self.big.append(row)
         for x in list(self.subs):
-            if x.all and x.m == "vn":
+            if x.all and x.m == "vn" and self.sees(x, s):
                 x.big.append(row)
                 x.ev.set()
 
@@ -359,7 +385,7 @@ class Live:
             if x.focus == s and x.m == "vn":
                 x.depth = True
                 x.ev.set()
-            elif x.all:
+            elif x.all and x.m == "vn" and self.sees(x, s):
                 x.dirty.add(s)      # chờ đi cùng gói sau, không đánh thức trang chỉ vì sổ lệnh đổi
 
     def _index(self, d):
@@ -524,19 +550,22 @@ class Live:
 
     def _hold_crypto(self, host):
         want = self.wanted("crypto")
-        names = ["!miniTicker@arr"] if "*" in want else [f"{s.lower()}@miniTicker" for s in sorted(want)][:200]
+        every = "*" in want or len(want) > WIDE
+        names = ["!miniTicker@arr"] if every else [f"{s.lower()}@miniTicker" for s in sorted(want)]
         w = Wire(f"{host}/stream?streams=" + "/".join(names))
         try:
             self._set("crypto", "live")
-            self.joined["crypto"] = want
+            self.joined["crypto"] = want | {"*"} if every else want
             heard, looked = time.time(), time.time()
             while True:
                 now = time.time()
                 if now - looked > 1:
                     looked = now
                     new = self.wanted("crypto")
-                    if not self.active("crypto") or ("*" in new) != ("*" in want) or not (new <= want or "*" in want):
+                    if not self.active("crypto") or ("*" in new or len(new) > (WIDE * 0.75 if every else WIDE)) != every or not (every or new <= want):
                         return
+                    if every:
+                        self.joined["crypto"] = new | {"*"}
                 if now - heard > QUIET:
                     raise Closed("im lặng quá lâu")
                 if not w.ready(0.5):
@@ -560,7 +589,7 @@ class Live:
         was = r and r[PX]
         new = [px, o, None, None, o, num(x.get("h")), num(x.get("l")), num(x.get("v")), num(x.get("q")), None, None, None, None, None]
         if r is None:
-            if "*" in self.joined["crypto"] and s not in self.board.coin_memo[1] and s not in self.always("crypto"):
+            if "*" in self.joined["crypto"] and s not in self.joined["crypto"] and s not in self.board.coin_memo[1] and s not in self.always("crypto"):
                 return      # đồng ổn định giá, cặp quá ít giao dịch: bảng không hiện nên bỏ qua
             rows[s] = new
         elif r != new:
@@ -598,7 +627,7 @@ class Live:
                 self.quotes("crypto", sorted(want), 2)
             self.last["crypto"] = time.time()
             return
-        if len(want) > 300:
+        if len(want) > 135:
             self.board.live()
             want = self.always("vn")
         part = sorted(want)[:135]
@@ -642,7 +671,7 @@ class Live:
     def watch_tape(self, s):
         """Bắt đầu giữ từng lệnh khớp của một mã đang xem kỹ."""
         if s not in self.tape:
-            if len(self.tape) > 12:
+            if len(self.tape) >= self.tapes:
                 self.tape.pop(next(iter(self.tape)))
             self.tape[s] = deque(maxlen=60_000)
         return self.tape[s]

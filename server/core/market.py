@@ -230,6 +230,7 @@ class Market:
         self.pool = ThreadPoolExecutor(6)
         self.locks, self.guard = {}, threading.Lock()
         self.memo, self.quoted, self.status = {}, {}, {"vn": None, "crypto": None}
+        self.signed = {}        # tín hiệu đã tính từng mã, mọi sổ dùng chung, xem service.signal
         self.listed = {}
         self.feed = None        # luồng giá trực tiếp, xem live.py
 
@@ -327,6 +328,18 @@ class Market:
         return out
 
     def _quotes_crypto(self, symbols):
+        """Hỏi theo lô 100 coin. Một mã không có thật làm hỏng cả lô, nên lô bị từ chối thì chẻ đôi để các mã còn lại vẫn có giá."""
+        if len(symbols) > 100:
+            return {s: q for k in range(0, len(symbols), 100) for s, q in self._quotes_crypto(symbols[k:k + 100]).items()}
+        try:
+            return self._ask_crypto(symbols)
+        except NotFound:
+            if len(symbols) < 2:
+                return {}
+            k = len(symbols) // 2
+            return {**self._quotes_crypto(symbols[:k]), **self._quotes_crypto(symbols[k:])}
+
+    def _ask_crypto(self, symbols):
         def binance(host):
             q = urllib.parse.quote(json.dumps(symbols, separators=(",", ":")))
             return {r["symbol"]: {"price": float(r["lastPrice"]), "ref": float(r["openPrice"]), "vol": float(r["volume"]), "h": float(r.get("highPrice") or 0) or None, "l": float(r.get("lowPrice") or 0) or None, "val": float(r.get("quoteVolume") or 0)}

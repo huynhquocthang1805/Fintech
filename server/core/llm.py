@@ -90,11 +90,16 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None   # không để khóa API đi theo sang máy chủ khác
 
 
+outside = None      # bản web gán hàm chỉ nối tới địa chỉ công khai, xem cloud/net.py
+
+
 def _open(url, headers, body=None, timeout=60):
     local = urllib.parse.urlsplit(url).hostname in ("127.0.0.1", "localhost", "::1")
     parts = [_NoRedirect(), urllib.request.HTTPSHandler(context=mk._CTX)] + ([urllib.request.ProxyHandler({})] if local else [])
     data = None if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(url, data=data, headers={"User-Agent": "so-giao-dich", "Accept": "application/json", **({"Content-Type": "application/json"} if data else {}), **headers})
+    if outside:
+        return outside(req, timeout)
     return urllib.request.build_opener(*parts).open(req, timeout=timeout)
 
 
@@ -113,7 +118,7 @@ def _detail(raw):
         e = j.get("error", j)
         return str(e.get("message") or e) if isinstance(e, dict) else str(e)
     except (ValueError, AttributeError):
-        return re.sub(r"<[^>]+>|\s+", " ", raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw)).strip()
+        return re.sub(r"<[^<>]+>|\s+", " ", raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw)).strip()
 
 
 def _explain(cfg, code, raw):
@@ -622,7 +627,7 @@ def _available(cfg):
         seen.add(path)
         page = _get(cfg, path)
         for m in (page.get("data") or [])[:MAX_MODELS]:
-            if not isinstance(m, dict):
+            if not isinstance(m, dict) or len(str(m.get("id") or "")) > 200:      # tên dài hàng triệu chữ làm các phép tìm phía sau rất chậm
                 continue
             name = str(m.get("id") or "").removeprefix("models/")
             caps = {}
