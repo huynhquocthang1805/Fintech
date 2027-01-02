@@ -101,7 +101,7 @@ export const learn = {
       slot(el, html`<p class="outcome ${dir(gain)}">${big(d.value)}</p><p style="margin-top:4px">từ ${big(d.put)} đã góp trong ${num(d.months)} tháng, ${gain >= 0 ? 'lãi' : 'lỗ'} ${big(Math.abs(gain))}${d.irr != null ? `, tương đương ${spct(d.irr)} mỗi năm` : ''}. Gửi tiết kiệm cùng số tiền thì có ${big(d.saved)}.</p>
         <p style="margin-top:4px">Lúc tệ nhất, tài khoản thấp hơn số đã góp ${pct(-d.low, 0)}.${w ? ` Góp đều ${num(w.months / 12)} năm thì ${w.lost > 0 ? `${pct(w.lost, 0)} số lần vẫn lỗ` : 'chưa lần nào lỗ'}: xui nhất ${spct(w.worst, 0)}, ở giữa ${spct(w.mid, 0)}, may nhất ${spct(w.best, 0)}.` : ''}</p><p class="sub" style="margin-top:4px">${d.name || d.symbol}, ${dmy(d.from)} đến ${dmy(d.to)}. Quá khứ không bảo đảm cho tương lai.</p>`)
       chart?.destroy()
-      chart = lineChart($('[data-month-chart]'), $('[data-month-legend]'), d.curve.d, [{ name: 'Đã góp', color: 'rest', data: d.curve.put }, { name: 'Gửi tiết kiệm', color: 'ma20', data: d.curve.saved }, { name: 'Giá trị quỹ', color: 'mine', data: d.curve.fund }], { format: v => short(v), log: false })
+      chart = lineChart($('[data-month-chart]'), $('[data-month-legend]'), d.curve.d, [{ name: 'Đã góp', color: 'rest', data: d.curve.put }, { name: 'Gửi tiết kiệm', color: 'ma200', data: d.curve.saved }, { name: 'Giá trị quỹ', color: 'mine', data: d.curve.fund }], { format: v => short(v), log: false })
     } catch (e) { if (turn === this.turn) { slot(el, html`<p class="err">${e.message}</p>`); chart?.destroy(); chart = null } }
   },
 }

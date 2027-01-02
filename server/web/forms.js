@@ -91,7 +91,7 @@ export function txForm(seed = {}) {
   // Mức giá do kế hoạch điền chỉ áp dụng cho mã ban đầu. Nhập tay từng ô sẽ giữ riêng ô đó.
   const planFields = new Set(!old && t.symbol ? [f.stop, f.target].filter(el => el.value) : [])
   for (const el of planFields) el.addEventListener('input', () => planFields.delete(el), { once: true })
-  let quote = null, asked = '', filledPrice = !old && t.symbol ? f.price.value : ''
+  let quote = null, asked = '', filledPrice = !old && t.symbol ? f.price.value : '', filledFee = null
   const symbol = () => { const s = f.symbol.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); return !s || vn ? s : /USD[TC]$/.test(s) ? s : s + 'USDT' }
   const held = () => S.st.positions.find(p => p.symbol === symbol())
 
@@ -102,8 +102,8 @@ export function txForm(seed = {}) {
       for (const el of planFields) el.value = ''
       planFields.clear()
     }
-    if (asked && filledPrice) {
-      if (f.price.value === filledPrice) f.price.value = ''
+    if (asked && (paper || filledPrice)) {
+      if (paper || f.price.value === filledPrice) f.price.value = ''
       filledPrice = ''
     }
     asked = s
@@ -131,9 +131,12 @@ export function txForm(seed = {}) {
     if (auto.fee) f.fee.value = suggestedFee
     if (recalc) {
       // Chỉ tính lại lần này khi người dùng chọn, không bật tự tính hoặc sửa thuế.
-      recalc.hidden = !(value > 0 && (v.qty !== old.qty || v.price !== old.price))
+      // Khối lượng và giá về như cũ thì phí do nút này tính cũng về như cũ, phí tự gõ thì giữ.
+      const same = v.qty === old.qty && v.price === old.price
+      if (same && filledFee !== null) { if (f.fee.value === filledFee) f.fee.value = qty(old.fee); filledFee = null }
+      recalc.hidden = !(value > 0 && !same)
       recalc.disabled = f.fee.value === suggestedFee
-      recalc.onclick = () => { f.fee.value = suggestedFee; draw() }
+      recalc.onclick = () => { f.fee.value = filledFee = suggestedFee; draw() }
     }
     if (auto.tax) f.tax.value = k === 'sell' && value ? qty(r(value * conf.tax_sell / 100)) : k === 'div' && v.amount && vn ? qty(Math.round(v.amount * .05)) : ''
     const fee = parse(f.fee.value, vn) || 0, tax = parse(f.tax.value, vn) || 0
@@ -227,7 +230,7 @@ export function paperForm(again = false) {
   const form = dialog(html`<form class="paper-form" novalidate>${head(again ? 'Mở lượt luyện tập mới' : 'Mở tài khoản luyện tập')}
     <p class="book-name">${icon('luyen-tap')} Tiền ảo · ${vn ? 'Cổ phiếu' : 'Crypto'}</p>
     <p>${again ? 'Lượt đang có được cất lại, vẫn xem được ở trang Lịch sử. Lệnh đang chờ sẽ bị hủy. Sổ thật không bị ảnh hưởng.' : 'Đặt đúng số vốn thật bạn định dùng. Tập với một tỷ rồi chơi thật với hai mươi triệu thì bài học không còn giống nhau.'}</p>
-    <label><span>Số tiền ảo ${vn ? '(đồng)' : '(USDT)'}</span><input name="amount" inputmode="decimal" autocomplete="off" autofocus value="${vn ? '50.000.000' : '2.000'}"></label>
+    <label><span>Số tiền ảo ${vn ? '(đồng)' : '(USDT)'}</span><input name="amount" inputmode="decimal" autocomplete="off" autofocus value="${vn ? '50.000.000' : '2000'}"></label>
     <p class="err" role="alert"></p>
     <footer><button type="button" class="quiet" data-close>Hủy</button><button class="primary">${again ? 'Mở lượt mới' : 'Mở tài khoản'}</button></footer></form>`)
   form.onsubmit = async e => {

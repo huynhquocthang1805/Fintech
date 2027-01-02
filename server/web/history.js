@@ -64,7 +64,7 @@ export const history = {
     if (this.tab !== 'tien') { this.chart?.destroy(); this.chart = null }
     if (!this.d.tx.length && !this.d.log.length) {
       this.count(0, 0)
-      return void slot(el, html`<div class="empty">${icon('nhat-ky')}<h2>Chưa có giao dịch</h2><p>${this.book === 'paper' ? 'Chưa mở tài khoản luyện tập. Mở xong, mọi lần đặt, khớp, hủy lệnh và tiền thay đổi đều hiện ở đây.' : 'Sổ chưa có gì. Ghi lệnh đầu tiên là lịch sử bắt đầu chạy, tiền được cộng trừ theo từng lệnh.'}</p>${this.book === 'paper' ? html`<button class="primary" data-paper-open>Mở tài khoản luyện tập</button>` : html`<button class="primary" data-do="deposit">Ghi vốn ban đầu</button>`}</div>`)
+      return void slot(el, html`<div class="empty">${icon('nhat-ky')}<h2>Chưa có giao dịch</h2><p>${this.book === 'paper' ? 'Chưa mở tài khoản luyện tập. Mở xong, mọi lần đặt, khớp, hủy lệnh và tiền thay đổi đều hiện ở đây.' : 'Sổ chưa có gì. Ghi lệnh đầu tiên là lịch sử bắt đầu chạy, tiền được cộng trừ theo từng lệnh.'}</p>${this.book === 'paper' ? html`<button class="primary" data-paper-open>Mở tài khoản luyện tập</button>` : S.book === 'paper' ? html`<button class="primary" data-book-go>Về sổ thật</button>` : html`<button class="primary" data-do="deposit">Ghi vốn ban đầu</button>`}</div>`)
     }
     this[{ lenh: 'orders', tien: 'cash', 'nhat-ky': 'log' }[this.tab]](el)
   },
